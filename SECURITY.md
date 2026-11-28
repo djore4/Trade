@@ -124,3 +124,5 @@ trade; se o trade mudar, a app mostra um aviso com o botão "Usar o início dest
 (acumulado e do dia) com as velas horárias. Cada dia completo é narrado uma vez pelo Claude (`ANTHROPIC_API_KEY`; modelo `DIARY_MODEL` →
 `BRIEF_MODEL` → `claude-sonnet-5-5`) e fica em `am_diary` (chave símbolo + início do trade + dia; RLS fechado). O dia em curso não é narrado
 (o browser escreve um texto automático). Notícias → "Diário APT".
+Início do trade (`am-trade` e `am-diary`): procura até 2 anos para trás (limite do histórico de execuções da Bybit); se a Bybit
+falhar a meio da procura, para e avisa em vez de assumir um início errado. A curva horária do `am-trade` é paginada (antes cortava aos ~41 dias).

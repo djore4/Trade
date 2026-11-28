@@ -16,7 +16,7 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
-const DAY = 86400000, MAX_BACK_DAYS = 63;
+const DAY = 86400000, MAX_BACK_DAYS = 728;   // a Bybit guarda 2 anos de execuções (janelas de 7 dias)
 
 async function pages(path: string, base: string, keys: any, notes: string[], maxPages = 80): Promise<any[]> {
   const out: any[] = []; let cursor = '';
@@ -50,10 +50,13 @@ Deno.serve(async (req) => {
     const execs: any[] = [];                       // do mais recente para o mais antigo
     let need = signed, startMs: number | null = null, startExecMs = 0, firstExec: any = null, qOpen = 0;
     const tol = Math.max(0.001, Math.abs(signed) * 1e-9);
+    let scanErr = false;
     outer: for (let w = 0; w * 7 < MAX_BACK_DAYS; w++) {
-      const end = now - w * 7 * DAY, start = end - 7 * DAY;
+      const end = now - w * 7 * DAY, start = end - 7 * DAY, n0 = notes.length;
       const list = (await pages('/v5/execution/list', `category=linear&endTime=${end}&limit=100&startTime=${start}&symbol=${p.symbol}`, keys, notes))
         .filter((e) => ['Trade', 'BustTrade', 'AdlTrade'].includes(String(e.execType))).sort((a, b) => num(b.execTime) - num(a.execTime));
+      // execuções em falta (erro/limite da Bybit) dariam um início errado: parar e avisar
+      if (notes.length > n0) { scanErr = true; break; }
       for (const e of list) {
         const q = num(e.execQty), s = e.side === 'Buy' ? 1 : -1;
         execs.push(e);
@@ -66,7 +69,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    if (startMs == null) return json({ open: true, symbol: p.symbol, start: null, notes: [...notes, `início não encontrado nos últimos ${MAX_BACK_DAYS} dias`] });
+    if (startMs == null) return json({ open: true, symbol: p.symbol, start: null, notes: [...notes, scanErr ? 'histórico de execuções da Bybit incompleto: início não determinado' : 'início não encontrado nos últimos 2 anos (limite do histórico da Bybit)'] });
 
     // 2) replay do início até agora
     const asc = execs.filter((e) => num(e.execTime) >= startExecMs).sort((a, b) => num(a.execTime) - num(b.execTime));
@@ -100,8 +103,13 @@ Deno.serve(async (req) => {
     // 4) curva horária do resultado do trade (realizado − comissões + funding + não realizado ao preço de fecho da hora)
     const curve: { t: number; pnl: number; px: number }[] = [];
     try {
-      const k = await fetch(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${p.symbol}&interval=60&start=${Math.floor(startMs / 3600000) * 3600000}&limit=1000`, { signal: AbortSignal.timeout(8000) });
-      const bars = ((await k.json())?.result?.list ?? []).map((r: string[]) => ({ t: num(r[0]), c: num(r[4]) })).sort((a: any, b: any) => a.t - b.t);
+      // paginado em blocos de 1000 horas (um pedido só cobria ~41 dias)
+      const byT = new Map<number, number>();
+      for (let s = Math.floor(startMs / 3600000) * 3600000; s <= now; s += 1000 * 3600000) {
+        const k = await fetch(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${p.symbol}&interval=60&start=${s}&end=${Math.min(now, s + 1000 * 3600000 - 1)}&limit=1000`, { signal: AbortSignal.timeout(8000) });
+        for (const r of (await k.json())?.result?.list ?? []) byT.set(num(r[0]), num(r[4]));
+      }
+      const bars = [...byT].map(([t, c]) => ({ t, c })).sort((a, b) => a.t - b.t);
       let si = -1, fi = 0, fcum = 0;
       for (const b of bars) {
         const tEnd = b.t + 3600000;
