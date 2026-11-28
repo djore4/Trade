@@ -115,3 +115,12 @@ reconstrói resultado, comissões, funding, risco e a curva hora a hora. O `crea
 quando a posição vai a zero (APTUSDT: 10/12/2024, mas o trade atual começou a 29/10/2026 07:44). `am_settings.analysis_start` segue o início do
 trade; se o trade mudar, a app mostra um aviso com o botão "Usar o início deste trade" (que apaga o anterior). A Análise passa a ser: Trade atual
 (resultado, evolução, risco, fluxos), Diário (operações fechadas desde o início) e Exposição.
+
+---
+
+# Diário de bordo APT (28/11/2026)
+`am-diary` (com `guard()`, em `GUARDED` no front-end) reconstrói o trade atual com a mesma regra do `am-trade` e devolve um resumo por dia
+(dia civil de Lisboa): OHLC do APT, BTC do dia, execuções agrupadas por ordem, posição/preço médio no fim do dia, funding e resultado
+(acumulado e do dia) com as velas horárias. Cada dia completo é narrado uma vez pelo Claude (`ANTHROPIC_API_KEY`; modelo `DIARY_MODEL` →
+`BRIEF_MODEL` → `claude-sonnet-5-5`) e fica em `am_diary` (chave símbolo + início do trade + dia; RLS fechado). O dia em curso não é narrado
+(o browser escreve um texto automático). Notícias → "Diário APT".
