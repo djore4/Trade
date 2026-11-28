@@ -18,7 +18,7 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
-const HOUR = 3600000, DAY = 86400000, MAX_BACK_DAYS = 63;
+const HOUR = 3600000, DAY = 86400000, MAX_BACK_DAYS = 728;   // a Bybit guarda 2 anos de execuções (janelas de 7 dias)
 const SYMBOL_RE = /^[A-Z0-9]{2,20}USDT?C?$/;
 
 let dayFmt: Intl.DateTimeFormat | null = null;
@@ -101,10 +101,13 @@ Deno.serve(async (req) => {
     const execs: any[] = [];
     let need = signed, startMs: number | null = null, startExecMs = 0, firstExec: any = null, qOpen = 0;
     const tol = Math.max(0.001, Math.abs(signed) * 1e-9);
+    let scanErr = false;
     outer: for (let w = 0; w * 7 < MAX_BACK_DAYS; w++) {
-      const end = now - w * 7 * DAY, start = end - 7 * DAY;
+      const end = now - w * 7 * DAY, start = end - 7 * DAY, n0 = notes.length;
       const list = (await pages('/v5/execution/list', `category=linear&endTime=${end}&limit=100&startTime=${start}&symbol=${want}`, keys, notes))
         .filter((e) => ['Trade', 'BustTrade', 'AdlTrade'].includes(String(e.execType))).sort((a, b) => num(b.execTime) - num(a.execTime));
+      // execuções em falta (erro/limite da Bybit) dariam um início errado: parar e avisar
+      if (notes.length > n0) { scanErr = true; break; }
       for (const e of list) {
         const q = num(e.execQty), s = e.side === 'Buy' ? 1 : -1;
         execs.push(e);
@@ -117,7 +120,7 @@ Deno.serve(async (req) => {
         }
       }
     }
-    if (startMs == null) return json({ open: true, symbol: want, start: null, days: [], notes: [...notes, `início não encontrado nos últimos ${MAX_BACK_DAYS} dias`] });
+    if (startMs == null) return json({ open: true, symbol: want, start: null, days: [], notes: [...notes, scanErr ? 'histórico de execuções da Bybit incompleto: início não determinado' : 'início não encontrado nos últimos 2 anos (limite do histórico da Bybit)'] });
 
     // 2) replay: estados e eventos (reforço / redução) por ordem
     const asc = execs.filter((e) => num(e.execTime) >= startExecMs).sort((a, b) => num(a.execTime) - num(b.execTime));
