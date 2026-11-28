@@ -196,6 +196,57 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .news .h{font-weight:600;line-height:1.35}
 .news .meta{font-size:11.5px;color:var(--mut);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .empty{padding:18px;color:var(--mut);text-align:center}
+.nhead{flex-wrap:wrap}
+/* Diário de bordo (trade APT) */
+.dy{--dyA:#2ecc8f;--dyB:#5b8cff}
+.dyhero{position:relative;overflow:hidden;border-radius:16px;padding:18px 18px 14px;margin:2px 0 16px;border:1px solid var(--line);
+  background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--dyB) 22%,transparent) 0%,transparent 55%),radial-gradient(90% 120% at 0% 100%,color-mix(in srgb,var(--accent) 18%,transparent) 0%,transparent 60%),var(--card2)}
+.dyhero .kick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.dybadge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-size:10.5px;letter-spacing:.08em;font-weight:700;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:color-mix(in srgb,currentColor 10%,transparent)}
+.dyhero .big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:10px}
+.dyhero .sub{color:var(--mut);font-size:12.5px;margin-top:4px}
+.dycurve{display:block;width:100%;height:84px;margin:12px 0 4px}
+.dystats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin-top:10px}
+.dystats>div{background:color-mix(in srgb,var(--card) 70%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+.dystats .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.dystats .v{font-weight:700;font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dystats .s{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dyheat{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
+.dyheat button{width:16px;height:16px;border-radius:4px;padding:0;border:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
+.dyheat button:hover{outline:2px solid var(--text);outline-offset:1px}
+.dyheat button.live{animation:dypulse 1.8s ease-in-out infinite}
+@keyframes dypulse{50%{opacity:.45}}
+.dyliveDot{animation:dypulse 1.6s ease-in-out infinite}
+.dybar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.dyfeed{position:relative;padding-left:0}
+.dyday{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;position:relative;scroll-margin-top:16px}
+.dyday::before{content:"";position:absolute;left:28px;top:0;bottom:0;width:2px;background:linear-gradient(var(--line),var(--line))}
+.dyday:first-child::before{top:22px}.dyday:last-child::before{bottom:calc(100% - 22px)}
+.dydate{position:relative;z-index:1;text-align:center;padding-top:6px}
+.dydate .dot{width:14px;height:14px;border-radius:50%;margin:0 auto 6px;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.dydate .d{font-size:22px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.dydate .m{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-top:2px}
+.dydate .w{font-size:10px;color:var(--mut);margin-top:6px;background:var(--card);padding:2px 0}
+.dycard{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-bottom:14px;min-width:0;transition:border-color .2s}
+.dycard:hover{border-color:color-mix(in srgb,var(--mut) 60%,var(--line))}
+.dyday.flash .dycard{animation:dyflash 1.4s ease-out}
+@keyframes dyflash{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--dyB) 60%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.dytags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:10.5px}
+.dytag{padding:2px 8px;border-radius:99px;font-weight:700;letter-spacing:.04em;border:1px solid color-mix(in srgb,currentColor 30%,transparent);background:color-mix(in srgb,currentColor 9%,transparent)}
+.dytitle{font-size:16.5px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.dybody{margin-top:6px;color:color-mix(in srgb,var(--text) 82%,var(--mut));line-height:1.55;font-size:13.5px}
+.dybody.auto{font-style:italic}
+.dybody.priv{filter:blur(5px);user-select:none}
+.dychart{display:block;width:100%;height:auto;margin:12px 0 6px;border-radius:12px;background:color-mix(in srgb,var(--card) 60%,transparent)}
+.dym{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin-top:10px}
+@media (min-width:900px){.dycard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:0 18px;align-items:start}.dycard .dytxt{grid-column:1}.dycard .dychart{grid-column:2;grid-row:1 / span 2;margin:0}}
+.dym .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.dym .v{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dyfills{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.dyfills div{display:flex;gap:8px;align-items:center}
+.dyfills i{font-style:normal;width:16px;height:16px;border-radius:5px;display:grid;place-items:center;font-size:10px;color:#fff;flex:none}
+@media (max-width:620px){.dym{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){.dyday{grid-template-columns:36px minmax(0,1fr);gap:8px}.dyday::before{left:17px}.dydate .d{font-size:18px}.dyhero .big{font-size:28px}.dycard{padding:12px}}
 
 /* What-if */
 .presets{display:flex;gap:8px;flex-wrap:wrap}
@@ -421,8 +472,9 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
   <!-- ══ NOTÍCIAS ══ -->
   <main class="view" id="v-news" hidden>
     <div class="card">
-      <h2>Notícias <span class="seg" id="newsSeg"><button data-n="assets" class="on">Os meus ativos</button><button data-n="market">Mercados</button></span></h2>
+      <h2 class="nhead"><span id="newsTitle">Notícias</span> <span class="seg" id="newsSeg"><button data-n="assets" class="on">Os meus ativos</button><button data-n="market">Mercados</button><button data-n="diary">Diário APT</button></span></h2>
       <div class="news" id="newsList"><div class="empty">A carregar…</div></div>
+      <div class="dy" id="diary" hidden></div>
     </div>
   </main>
 
@@ -533,7 +585,7 @@ function askSecret(msg) {
 // já permite; um header novo seria bloqueado pelo browser nas funções ainda não redeployadas). As funções novas aceitam também
 // `x-am-secret`. Sem código guardado: só as funções novas o pedem logo; as outras tentam sem ele e, se o servidor responder 401,
 // pede-se uma vez e repete-se. Chamadas `quiet` (segundo plano) nunca abrem o ecrã do código.
-const GUARDED = new Set(['am-data', 'am-journal', 'am-brief', 'get-etf-holdings']);
+const GUARDED = new Set(['am-data', 'am-journal', 'am-brief', 'get-etf-holdings', 'am-diary']);
 async function call(name, opts = {}, retried = false) {
   const { timeout = 25000, quiet = false, ...o } = opts;
   const guardedNew = GUARDED.has(String(name).split('?')[0]);
@@ -1172,12 +1224,183 @@ async function loadNews(force) {
 const tile = i => { const t = (i.tag || i.src || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || '?', h = [...(i.tag || i.src || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   return `<div class="nth nph" style="background:hsl(${h} 45% 32%)">${esc(t)}</div>`; };
 function renderNews() {
+  const dia = news.tab === 'diary';
+  $('newsList').hidden = dia; $('diary').hidden = !dia; $('newsTitle').textContent = dia ? 'Diário de bordo' : 'Notícias';
+  if (dia) { renderDiary(); loadDiary(); return; }
   const list = news.tab === 'assets' ? news.assets : news.market;
   if (news.loading && !list.length) { $('newsList').innerHTML = [1, 2, 3, 4, 5].map(() => `<div style="padding:12px 0"><div class="sk" style="height:14px;width:90%"></div><div class="sk" style="height:10px;width:40%;margin-top:8px"></div></div>`).join(''); return; }
   if (!list.length) { $('newsList').innerHTML = `<div class="empty">${news.tab === 'assets' ? 'Sem notícias recentes para os teus ativos (os feeds de ETFs são escassos). Vê “Mercados”.' : 'Sem notícias de momento.'}</div>`; return; }
   $('newsList').innerHTML = list.map(i => `<a href="${/^https?:/.test(i.link) ? esc(i.link) : '#'}" target="_blank" rel="noopener noreferrer">${i.img ? `<img class="nth" src="${esc(i.img)}" data-fb="${esc(tile(i))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.fb">` : tile(i)}<div class="nbody"><div class="h">${esc(i.title)}</div>
     <div class="meta">${i.tag ? `<span class="chip" style="margin:0">${esc(i.tag)}</span>` : ''}<span>${esc(i.src)}</span><span>${ago(i.ts)}</span></div></div></a>`).join('');
 }
+
+/* ── Diário de bordo APT (sub-separador das Notícias) ─────────────────────── */
+// Um resumo por dia do trade APT/USDT desde a abertura (am-diary): factos do replay das execuções + texto do Claude (dias completos).
+const dy = { d: store.get('diary_cache', null), at: 0, errAt: 0, busy: false, err: null, filter: store.get('diary_filter', 'all') };
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const dyDate = k => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d); };
+const dyUsd = (v, d = 2) => smoney(v, 'USD', d);
+async function loadDiary(force) {
+  if (dy.busy) return;
+  if (!force && ((dy.at && Date.now() - dy.at < 600000) || (dy.errAt && Date.now() - dy.errAt < 60000))) return;
+  dy.busy = true; dy.err = null; renderDiary();
+  try {
+    const d = await amPost('am-diary', { action: 'feed', symbol: 'APTUSDT' }, 150000, false);
+    dy.d = d; dy.at = Date.now(); dy.errAt = 0; store.set('diary_cache', d);
+  } catch (e) { dy.err = e.message; dy.errAt = Date.now(); }
+  finally { dy.busy = false; renderDiary(); }
+}
+function dyAuto(d) {
+  const mv = Math.abs(d.chg), up = d.chg >= 0;
+  const title = d.live ? 'Dia em curso' : d.n === 1 ? 'Abertura do trade' : d.adds && d.reds ? 'Dia de ajustes' : d.adds ? 'Reforço da posição'
+    : d.reds ? 'Redução da posição' : mv < 1 ? 'Sessão lateral' : up ? (mv >= 5 ? 'Subida forte do APT' : 'APT em alta') : (mv >= 5 ? 'Queda forte do APT' : 'APT em baixa');
+  const ops = d.fills.map(f => `${f.side === 'add' ? 'reforço' : 'redução'} de ${qv(fmt(f.qty, 0))} APT a ${price(f.px)}`);
+  const body = `APT ${pct(d.chg, 1)} (${price(d.o)} → ${price(d.c)})${d.btc != null ? `, com o BTC a ${pct(d.btc, 1)}` : ''}. `
+    + (ops.length ? ops.join('; ').replace(/^./, c => c.toUpperCase()) + '. ' : '')
+    + `${d.live ? 'Até agora' : 'No dia'}, o resultado variou ${dyUsd(d.dpnl)}; acumulado ${dyUsd(d.pnl)}.`;
+  return { title, body };
+}
+function dyTags(d, ext) {
+  const T = [];
+  const t = (txt, c) => T.push(`<span class="dytag" style="color:${c}">${esc(txt)}</span>`);
+  if (d.live) t('Em curso', 'var(--blue)');
+  if (d.n === 1) t('Abertura', 'var(--accent)');
+  if (d.adds) t(`Reforço +${qv(fmt(d.adds, 0))}`, 'var(--green)');
+  if (d.reds) t(`Redução −${qv(fmt(d.reds, 0))}`, 'var(--amber)');
+  if (d.day === ext.bestDay) t('Melhor dia', 'var(--green)');
+  if (d.day === ext.worstDay) t('Pior dia', 'var(--red)');
+  if (d.ath) t('Melhor fecho', 'var(--green)');
+  if (d.atl) t('Pior fecho', 'var(--red)');
+  if (d.day === ext.upDay) t('Maior subida do APT', 'var(--green)');
+  if (d.day === ext.downDay) t('Maior queda do APT', 'var(--red)');
+  if (Math.abs(d.funding) >= 1) t(`Funding ${dyUsd(d.funding)}`, d.funding >= 0 ? 'var(--green)' : 'var(--red)');
+  return T.join('');
+}
+// Mini-gráfico intradiário: preço (fecho horário + amplitude), preço médio e as tuas execuções.
+function dyChart(d, side) {
+  const sm = matchMedia('(max-width:620px)').matches, W = sm ? 300 : 600, H = sm ? 110 : 150, L = 4, R = sm ? 54 : 64, Tp = 10, B = sm ? 16 : 20, FS = sm ? 10 : 13, bars = d.bars || [];
+  if (bars.length < 2) return '';
+  const t0 = dyDate(d.day).getTime(), t1 = new Date(dyDate(d.day).getFullYear(), dyDate(d.day).getMonth(), dyDate(d.day).getDate() + 1).getTime();
+  let lo = Math.min(...bars.map(b => b[3]), ...d.fills.map(f => f.px)), hi = Math.max(...bars.map(b => b[2]), ...d.fills.map(f => f.px));
+  const avg = d.avg, rng0 = hi - lo || hi * 0.01, avgIn = avg > 0 && avg > lo - rng0 * 0.6 && avg < hi + rng0 * 0.6;
+  if (avgIn) { lo = Math.min(lo, avg); hi = Math.max(hi, avg); }
+  const pad = (hi - lo || hi * 0.01) * 0.1; lo -= pad; hi += pad;
+  const x = t => L + Math.max(0, Math.min(1, (t + 1800000 - t0) / (t1 - t0))) * (W - L - R), y = v => Tp + (1 - (v - lo) / (hi - lo)) * (H - Tp - B);
+  const up = d.chg >= 0, col = up ? 'var(--green)' : 'var(--red)', gid = 'dyg' + d.day.replace(/-/g, '');
+  const pts = bars.map(b => `${x(b[0]).toFixed(1)},${y(b[4]).toFixed(1)}`);
+  const line = 'M' + pts.join('L'), area = `${line}L${x(bars[bars.length - 1][0]).toFixed(1)},${H - B}L${x(bars[0][0]).toFixed(1)},${H - B}Z`;
+  const wicks = bars.map(b => `<line x1="${x(b[0]).toFixed(1)}" x2="${x(b[0]).toFixed(1)}" y1="${y(b[2]).toFixed(1)}" y2="${y(b[3]).toFixed(1)}"/>`).join('');
+  const ticks = [0, 6, 12, 18].map(h => { const xx = L + h / 24 * (W - L - R); return `<line x1="${xx}" x2="${xx}" y1="${Tp}" y2="${H - B}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${xx + 3}" y="${H - 6}">${h}h</text>`; }).join('');
+  const lab = (v, txt, c) => `<text x="${W - R + 6}" y="${(Math.max(Tp + 8, Math.min(H - B, y(v) + 4))).toFixed(1)}" fill="${c}">${txt}</text>`;
+  let avgSvg = '';
+  if (avg > 0) avgSvg = avgIn ? `<line x1="${L}" x2="${W - R}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}" stroke="var(--amber)" stroke-width="1.2" stroke-dasharray="5 4"/>${lab(avg, 'PM ' + price(avg), 'var(--amber)')}`
+    : `<text x="${W - R - 4}" y="${avg > hi ? Tp + 10 : H - B - 4}" text-anchor="end" fill="var(--amber)">PM ${price(avg)} ${avg > hi ? '↑' : '↓'}</text>`;
+  const buyIsAdd = side === 'long';
+  const marks = d.fills.map(f => {
+    const cx = x(f.t), cy = y(f.px), isBuy = f.side === 'add' ? buyIsAdd : !buyIsAdd, c = f.side === 'add' ? 'var(--green)' : 'var(--amber)';
+    const s6 = sm ? 4.5 : 6, tri = isBuy ? `M${cx - s6},${cy + s6 * 1.5}L${cx + s6},${cy + s6 * 1.5}L${cx},${cy + 1}Z` : `M${cx - s6},${cy - s6 * 1.5}L${cx + s6},${cy - s6 * 1.5}L${cx},${cy - 1}Z`;
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" fill="${c}"/><path d="${tri}" fill="${c}" stroke="var(--card2)" stroke-width="1"><title>${f.side === 'add' ? 'Reforço' : 'Redução'} ${fmt(f.qty, 0)} APT a ${price(f.px)}</title></path>`;
+  }).join('');
+  const last = bars[bars.length - 1];
+  return `<svg class="dychart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preço do APT em ${esc(d.day)}" style="font:${FS}px -apple-system,system-ui,sans-serif;fill:var(--mut)">
+    <defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${ticks}<g stroke="${col}" stroke-opacity=".28" stroke-width="2.4" stroke-linecap="round">${wicks}</g>
+    <path d="${area}" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${avgSvg}${marks}
+    <circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[4]).toFixed(1)}" r="3.5" fill="${col}"${d.live ? ' class="dyliveDot"' : ''}/>
+    ${lab(d.h, price(d.h), 'var(--mut)')}${lab(d.l, price(d.l), 'var(--mut)')}
+  </svg>`;
+}
+// Curva do resultado do trade inteiro (hora a hora) para a capa.
+function dyCurve(days) {
+  const P = days.flatMap(d => (d.bars || []).map(b => [b[0], b[6]]));
+  if (P.length < 2) return '';
+  const W = 600, H = 84, ts = P.map(p => p[0]), vs = P.map(p => p[1]);
+  const tmin = ts[0], tmax = ts[ts.length - 1] || tmin + 1, lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), r = hi - lo || 1;
+  const x = t => (t - tmin) / (tmax - tmin || 1) * W, y = v => 4 + (1 - (v - lo) / r) * (H - 8);
+  const line = 'M' + P.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('L'), z = y(0).toFixed(1);
+  return `<svg class="dycurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Evolução do resultado do trade">
+    <defs><clipPath id="dyAbove"><rect x="0" y="0" width="${W}" height="${z}"/></clipPath><clipPath id="dyBelow"><rect x="0" y="${z}" width="${W}" height="${H}"/></clipPath></defs>
+    <path d="${line}L${W},${z}L0,${z}Z" fill="var(--green)" fill-opacity=".16" clip-path="url(#dyAbove)"/><path d="${line}L${W},${z}L0,${z}Z" fill="var(--red)" fill-opacity=".16" clip-path="url(#dyBelow)"/>
+    <line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--mut)" stroke-opacity=".5" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+    <path d="${line}" fill="none" stroke="var(--green)" stroke-width="2" clip-path="url(#dyAbove)" vector-effect="non-scaling-stroke"/><path d="${line}" fill="none" stroke="var(--red)" stroke-width="2" clip-path="url(#dyBelow)" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+function renderDiary() {
+  const el = $('diary'); if (!el || el.hidden) return;
+  const D = dy.d;
+  if (!D) {
+    el.innerHTML = dy.err ? `<div class="empty">Não foi possível carregar o diário: ${esc(dy.err)}<br><button class="pill" data-dyr style="margin-top:10px">Tentar outra vez</button></div>`
+      : `<div class="sk" style="height:180px;border-radius:16px"></div><div class="empty">A reconstruir o trade e a escrever o diário… a primeira vez pode demorar até um minuto.</div>${[1, 2].map(() => `<div class="sk" style="height:220px;margin-top:12px;border-radius:16px"></div>`).join('')}`;
+    return;
+  }
+  if (D.open === false) { el.innerHTML = `<div class="empty">Sem posição ${esc(D.symbol || 'APTUSDT')} aberta na Bybit — o diário acompanha o trade atual.</div>`; return; }
+  const days = D.days || [];
+  if (!days.length) { el.innerHTML = `<div class="empty">Ainda sem dias para mostrar.${(D.notes || []).length ? '<br>' + esc(D.notes.join(' · ')) : ''}</div>`; return; }
+  const side = D.side || 'long', done = days.filter(d => !d.live), last = days[days.length - 1];
+  const pick = (arr, f) => arr.length ? arr.reduce((a, b) => f(b) > f(a) ? b : a) : null;
+  const best = pick(done, d => d.dpnl), worst = pick(done, d => -d.dpnl), upD = pick(done, d => d.chg), downD = pick(done, d => -d.chg);
+  const ext = { bestDay: best && best.dpnl > 0 ? best.day : null, worstDay: worst && worst.dpnl < 0 ? worst.day : null, upDay: upD && upD.chg > 0 ? upD.day : null, downDay: downD && downD.chg < 0 ? downD.day : null };
+  const peak = pick(days, d => d.pmax), trough = pick(days, d => -d.pmin);
+  const nAdds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'add').length, 0), qAdds = days.reduce((a, d) => a + d.adds, 0);
+  const nReds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'reduce').length, 0);
+  const st0 = new Date(D.start), mark = D.mark || last.c, aptChg = days[0].o ? (mark / days[0].o - 1) * 100 : 0;
+  const liqDist = D.liq > 0 && mark > 0 ? Math.abs(mark - D.liq) / mark * 100 : null;
+  const fmtDay = k => { const t = dyDate(k); return `${t.getDate()} ${MES[t.getMonth()]}`; };
+  const sv = (k, v, s, c) => `<div><div class="k">${k}</div><div class="v num ${c || ''}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const maxAbs = Math.max(1e-9, ...days.map(d => Math.abs(d.dpnl)));
+  const heat = days.map(d => { const k = Math.min(1, Math.abs(d.dpnl) / maxAbs), c = d.dpnl >= 0 ? 'var(--green)' : 'var(--red)';
+    return `<button data-go="${esc(d.day)}" class="${d.live ? 'live' : ''}" title="${esc(fmtDay(d.day))} · ${esc(dyUsd(d.dpnl))}" aria-label="Ir para ${esc(fmtDay(d.day))}" style="background:color-mix(in srgb,${c} ${Math.round(18 + k * 82)}%,var(--card))"></button>`; }).join('');
+  const hero = `<div class="dyhero">
+    <div class="kick"><span class="dybadge" style="color:${side === 'long' ? 'var(--green)' : 'var(--red)'}">${side === 'long' ? 'LONG' : 'SHORT'} ${D.lev ? fmt(D.lev, 0) + '×' : ''}</span><span>APT/USDT · dia ${last.n} do trade</span></div>
+    <div class="big num ${cls(D.net)}">${dyUsd(D.net)}</div>
+    <div class="sub">Aberto a ${st0.getDate()} ${MES[st0.getMonth()]} ${st0.getFullYear()}, ${String(st0.getHours()).padStart(2, '0')}:${String(st0.getMinutes()).padStart(2, '0')} · realizado ${dyUsd(D.realized - D.fees)} · funding ${dyUsd(D.funding)} · não realizado ${dyUsd(D.upl)}</div>
+    ${dyCurve(days)}
+    <div class="dystats">
+      ${sv('APT desde a abertura', pct(aptChg, 1), `${price(days[0].o)} → ${price(mark)}`, cls(aptChg))}
+      ${best && best.dpnl > 0 ? sv('Melhor dia', dyUsd(best.dpnl, 0), fmtDay(best.day), 'pos') : ''}
+      ${worst && worst.dpnl < 0 ? sv('Pior dia', dyUsd(worst.dpnl, 0), fmtDay(worst.day), 'neg') : ''}
+      ${sv('Pico / fundo', `${dyUsd(peak.pmax, 0)}`, `fundo ${dyUsd(trough.pmin, 0)}`)}
+      ${sv('Execuções', `${nAdds} ↑ · ${nReds} ↓`, `reforços: ${qv(fmt(qAdds, 0))} APT`)}
+      ${liqDist != null ? sv('Liquidação', price(D.liq), `a ${fmt(liqDist, 1)}% do preço`, liqDist < 15 ? 'neg' : liqDist < 30 ? 'amber' : '') : ''}
+    </div>
+    <div class="dyheat" aria-label="Um quadrado por dia: cor = resultado do dia">${heat}</div>
+  </div>`;
+  const isMark = d => d.n === 1 || d.live || d.ath || d.atl || [ext.bestDay, ext.worstDay, ext.upDay, ext.downDay].includes(d.day);
+  const list = days.filter(d => dy.filter === 'ops' ? d.fills.length : dy.filter === 'marks' ? isMark(d) : true).slice().reverse();
+  const m = (k, v, c) => `<div><div class="k">${k}</div><div class="v num ${c || ''}">${v}</div></div>`;
+  const feed = list.map(d => {
+    const t = dyDate(d.day), auto = !d.title, tx = auto ? dyAuto(d) : { title: d.title, body: d.body }, dc = d.dpnl >= 0 ? 'var(--green)' : 'var(--red)';
+    const fills = d.fills.length ? `<div class="dyfills">${d.fills.map(f => { const h = new Date(f.t);
+      return `<div><i style="background:${f.side === 'add' ? 'var(--green)' : 'var(--amber)'}">${f.side === 'add' ? '+' : '−'}</i><span class="num">${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}</span><span>${f.side === 'add' ? 'Reforço' : 'Redução'} de <b class="num">${qv(fmt(f.qty, 0))}</b> APT a <b class="num">${price(f.px)}</b></span></div>`; }).join('')}</div>` : '';
+    return `<article class="dyday" id="dy-${esc(d.day)}">
+      <div class="dydate"><div class="dot" style="background:${dc}"></div><div class="d num">${t.getDate()}</div><div class="m">${MES[t.getMonth()]}</div><div class="w">dia ${d.n}</div></div>
+      <div class="dycard">
+        <div class="dytxt"><div class="dytags">${dyTags(d, ext)}<span class="mut" style="margin-left:auto">${SEM[t.getDay()]}</span></div>
+        <div class="dytitle">${esc(tx.title)}</div>
+        <div class="dybody${auto ? ' auto' : ''}${hidden() && !auto ? ' priv' : ''}">${esc(tx.body)}</div></div>
+        ${dyChart(d, side)}
+        <div class="dytxt"><div class="dym">
+          ${m('APT', pct(d.chg, 1), cls(d.chg))}${m('BTC', d.btc == null ? '—' : pct(d.btc, 1), cls(d.btc || 0))}
+          ${m(d.live ? 'Hoje' : 'Resultado dia', dyUsd(d.dpnl), cls(d.dpnl))}${m('Acumulado', dyUsd(d.pnl), cls(d.pnl))}
+          ${m('Posição', qv(fmt(d.size, 0)) + ' APT')}${m('Preço médio', price(d.avg))}
+        </div>${fills}</div>
+      </div></article>`;
+  }).join('') || `<div class="empty">Nenhum dia com este filtro.</div>`;
+  const pend = days.filter(d => !d.live && !d.title).length;
+  el.innerHTML = hero + `<div class="dybar"><div class="seg" id="dyFilter">${[['all', 'Todos'], ['ops', 'Com operações'], ['marks', 'Marcos']].map(([k, l]) => `<button data-f="${k}" class="${dy.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <span class="mut" style="font-size:11.5px">${dy.busy ? 'A atualizar…' : dy.at ? 'Atualizado ' + ago(dy.at) : 'Da última visita'}${dy.err ? ' · erro: ' + esc(dy.err) : ''}</span></div>
+    <div class="dyfeed">${feed}</div>
+    <div class="foot">Dias em hora de Lisboa. Resultado = realizado − comissões + funding + não realizado ao fecho de cada hora (replay das execuções da Bybit). ▲/▼ no gráfico = as tuas execuções; tracejado âmbar = preço médio. Textos escritos pelo Claude a partir só destes números, uma vez por dia completo${pend ? ` (${pend} por escrever: texto automático em itálico)` : ''}.${(D.notes || []).length ? ' Notas: ' + esc(D.notes.join(' · ')) : ''}</div>`;
+}
+matchMedia('(max-width:620px)').addEventListener?.('change', () => renderDiary());   // o gráfico muda de proporção ao rodar o ecrã
+$('diary').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { const a = $('dy-' + g.dataset.go); if (!a) { dy.filter = 'all'; store.set('diary_filter', 'all'); renderDiary(); }
+    const t = $('dy-' + g.dataset.go); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } return; }
+  const f = e.target.closest('[data-f]'); if (f) { dy.filter = f.dataset.f; store.set('diary_filter', dy.filter); renderDiary(); return; }
+  if (e.target.closest('[data-dyr]')) loadDiary(true);
+});
 
 /* ── Histórico do câmbio (janela ao clicar em Câmbio / EUR/USD) ──────────── */
 async function showFx() {
