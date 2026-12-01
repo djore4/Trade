@@ -2,7 +2,7 @@
 // POST { action, ... } (browser com x-am-secret; crons com o mesmo header):
 //   snapshot                 grava o valor total (Bybit + T212 + PPR) — cron a cada 4h; recusa gravar se uma fonte falhar
 //   list { days? }           -> { snapshots, flows }
-//   flows_sync { days? }     capital que entra/sai do perímetro: Bybit (livro de transações da conta de trading: transferências + staking), T212 (depósitos/levantamentos) e compras de PPR
+//   flows_sync { days? }     capital que entra/sai do perímetro: Bybit (livro de transações da conta de trading: transferências + staking + saldo já na conta no início = "capital inicial"), T212 (depósitos/levantamentos) e compras de PPR
 //   flow_add { eur, ts?, note? } | flow_del { id }   fluxos manuais (compras com cartão/P2P, transferências, etc.)
 //   t212_capital { force? }  -> { items:[{ref,ts,eur}], complete, at } depósitos (+) e levantamentos (−) T212 de SEMPRE (sem corte da análise); sincroniza por etapas e guarda em pf_cache
 //   income                   -> dividendos T212 (cache 12h)
@@ -51,6 +51,48 @@ async function usdValue(coin: string, amount: number, ts: number): Promise<numbe
     const c = Number((await r.json())?.result?.list?.[0]?.[4]);
     return c > 0 ? amount * c : null;
   } catch (_e) { return null; }
+}
+
+// Saldo da conta de trading (UTA) imediatamente ANTES de `cutoff`: o capital que já lá estava quando o trade abriu.
+// Veio de transferências anteriores ao início da análise, por isso conta como depositado (senão a margem fica maior do que o "depositado").
+// O livro traz `cashBalance` (saldo da moeda depois de cada movimento): o movimento mais recente antes do corte, por moeda, é o saldo nesse instante.
+// Moedas: USDT/USDC + as que a carteira tem hoje com ≥ 5 $ (uma moeda vendida a zero depois do corte fica de fora). Recua até 26 semanas por moeda.
+async function openingBalance(keys: any, cutoff: number): Promise<{ usd: number; parts: string[]; notes: string[]; ok: boolean }> {
+  const notes: string[] = [], parts: string[] = [];
+  const coins = new Set(['USDT', 'USDC']);
+  try {
+    const w = await bybitGet('/v5/account/wallet-balance', 'accountType=UNIFIED', keys);
+    for (const c of w?.result?.list?.[0]?.coin ?? []) if (c?.coin && num(c.usdValue) >= 5) coins.add(String(c.coin));   // ignora pó
+  } catch (_e) { /* fica só com as stables */ }
+  const end = cutoff - 1;
+  let ok = true;
+  const one = async (coin: string): Promise<number> => {
+    for (let wk = 0; wk < 26; wk++) {
+      const e = end - wk * 7 * DAY, s = e - 7 * DAY + 1;
+      const q = `accountType=UNIFIED&currency=${coin}&endTime=${e}&limit=50&startTime=${s}`;
+      let d: any = null;
+      for (let t = 0; t < 4; t++) { d = await bybitGet('/v5/account/transaction-log', q, keys); if (d?.retCode !== 10006) break; await sleep(1200 * (t + 1)); }
+      if (d?.retCode !== 0) { ok = false; notes.push(`capital inicial ${coin}: ${d?.retCode} ${d?.retMsg}`); return 0; }
+      const list = d.result?.list ?? [];
+      if (list.length) {
+        const last = list.reduce((a: any, x: any) => num(x.transactionTime) > num(a.transactionTime) ? x : a);
+        return num(last.cashBalance);
+      }
+    }
+    return 0;
+  };
+  let usd = 0;
+  const cs = [...coins];
+  for (let i = 0; i < cs.length; i += 4) {
+    const res = await Promise.all(cs.slice(i, i + 4).map(async (c) => ({ c, b: await one(c) })));
+    for (const { c, b } of res) {
+      if (!(b > 0)) continue;
+      const v = await usdValue(c, b, cutoff);
+      if (v == null) { ok = false; notes.push(`capital inicial: ${c} sem preço`); continue; }
+      usd += v; parts.push(`${c} ${+b.toFixed(c === 'USDT' || c === 'USDC' ? 2 : 6)}`);
+    }
+  }
+  return { usd, parts, notes, ok };
 }
 
 Deno.serve(async (req) => {
@@ -108,6 +150,7 @@ Deno.serve(async (req) => {
       const epuNow = await eurPerUsd();
       const cutoff = await getAnalysisStart(supa);
       const keys = bybitMainKeys();
+      let opening: number | null = null;
       if (keys) {
         // O perímetro é a conta de trading (UTA), a mesma que o snapshot valoriza. O capital que a atravessa vem do LIVRO DE TRANSAÇÕES:
         // transferências para/da conta (cobre cartão, P2P e depósitos que passam pelo Funding — os registos de depósito não os mostram)
@@ -138,6 +181,21 @@ Deno.serve(async (req) => {
           }
         };
         for (let i = 0; i < wins.length; i += 3) await Promise.all(wins.slice(i, i + 3).map(doWin));
+        // capital que já estava na conta no início da análise = depósito no instante do corte (id fixo: recalcula sempre e segue a data de início)
+        if (cutoff > 0) {
+          const ob = await openingBalance(keys, cutoff);
+          notes.push(...ob.notes);
+          if (ob.ok) {
+            if (ob.usd > 0.01) {
+              const e = await eurPerUsd(isoDay(cutoff)) ?? epuNow;
+              if (e) {
+                const { error } = await supa.from('am_flows').upsert({ id: 'bybit:opening', ts: new Date(cutoff).toISOString(), source: 'bybit', eur: ob.usd * e, usd: ob.usd,
+                  coin: ob.parts.length === 1 ? ob.parts[0].split(' ')[0] : 'MIX', note: `capital inicial (${ob.parts.join(', ')})`.slice(0, 200), auto: true }, { onConflict: 'id' });
+                if (error) notes.push(`capital inicial: ${error.message}`); else opening = ob.usd;
+              } else notes.push('capital inicial: sem câmbio');
+            } else { await supa.from('am_flows').delete().eq('id', 'bybit:opening'); opening = 0; }
+          }
+        }
       }
       // PPR (manual): cada compra é capital que entra no perímetro (o valor do PPR está no snapshot)
       try {
@@ -171,7 +229,7 @@ Deno.serve(async (req) => {
         if (error) return json({ error: error.message }, 400);
         inserted = data?.length ?? 0;
       }
-      return json({ found: rows.length, inserted, unpriced, notes });
+      return json({ found: rows.length, inserted, opening_usd: opening, unpriced, notes });
     }
 
     /* ── fluxos manuais ── */

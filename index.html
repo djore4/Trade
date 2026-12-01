@@ -979,10 +979,11 @@ function heroCapital(hs, selValue) {
     if (flw.list == null) out.push(`<div class="hcap"><div class="hcapt">Bybit · capital depositado</div><div class="hcapn">${flw.busy || !flw.at ? 'a carregar…' : 'indisponível (código de acesso ou ligação)'}</div></div>`);
     else {
       const items = flw.list.map(f => ({ ts: Date.parse(f.ts), eur: toBase(+f.eur, +f.usd) })).filter(x => x.eur != null);
-      const r = AMP.netCapital(items, hb.value), last = [...flw.list].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))[0];
+      const r = AMP.netCapital(items, hb.value), last = flw.list.filter(f => f.id !== 'bybit:opening').sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))[0];
+      const op = flw.list.find(f => f.id === 'bybit:opening');
       const since = flw.start ? `desde ${dShort(Date.parse(flw.start))} (início do trade)` : '';
       out.push(capBlock(`Bybit · capital na conta de futuros ${since}`, r, hb.value,
-        `${r.n} movimentos${last ? ` · último ${dShort(Date.parse(last.ts))}: <b class="num">${smoney(toBase(+last.eur, +last.usd), base, 0)}</b>` : ''} · valor = equity da conta ${money(hb.value, base, 0)} · inclui staking`, 'Resultado vs líquido'));
+        `${op ? `inclui capital inicial <b class="num">${money(toBase(+op.eur, +op.usd), base, 0)}</b> (saldo já na conta ao abrir o trade) · ` : ''}${r.n - (op ? 1 : 0)} movimentos${last ? ` · último ${dShort(Date.parse(last.ts))}: <b class="num">${smoney(toBase(+last.eur, +last.usd), base, 0)}</b>` : ''} · valor = equity da conta ${money(hb.value, base, 0)} · inclui staking`, 'Resultado vs líquido'));
     }
   }
   if (has('ppr')) {
