@@ -936,7 +936,7 @@ function renderAlloc(loadingFirst) {
   if (!M) return;
   const slices = allocSlices(M), tot = slices.reduce((a, s) => a + s.value, 0);
   const m = curMode();
-  if (allocSel != null && !slices.some(x => x.label === allocSel)) allocSel = null;
+  if (allocSel != null && !slices.some(x => x.label === allocSel)) { allocSel = null; paintPf(); }
   $('alloc').innerHTML = tot > 0 ? `
     <h2>Alocação <span class="seg" id="allocSeg">
       ${[['cat', 'Categoria'], ['asset', 'Ativo'], ['ccy', 'Moeda']].map(([k, l]) => `<button data-a="${k}" class="${allocBy === k ? 'on' : ''}">${l}</button>`).join('')}</span></h2>
@@ -2229,7 +2229,7 @@ const PFR = {
   '24h': { step: 900,  win: 86400,  by: '15', yi: '15m', yr: '5d',  lim: 110, label: '24H' },
   '1w':  { step: 3600, win: 604800, by: '60', yi: '60m', yr: '1mo', lim: 180, label: '1W' },
 };
-const pf = { chart: null, series: null, line: null, range: store.get('pf-range', '24h'), key: '', at: 0, busy: false, data: [], missing: 0 };
+const pf = { chart: null, series: null, line: null, range: store.get('pf-range', '24h'), key: '', at: 0, busy: false, data: [], missing: 0, times: [], comp: new Map() };
 if (!PFR[pf.range]) pf.range = '24h';
 const histCache = new Map();
 function histCandles(source, symbol, R) {
@@ -2281,18 +2281,28 @@ function applyPfTheme() {
   pf.chart.applyOptions({ layout: { textColor: cv('--mut') }, grid: { horzLines: { color: cv('--line') } } });
   paintPf();
 }
+// grupo selecionado no donut/legenda (null = portefólio todo): o gráfico mostra só a soma das componentes desse grupo
+const pfSel = () => allocSel != null && M ? allocSlices(M).find(x => x.label === allocSel) || null : null;
+function pfBuild() {
+  const sel = pfSel(), ids = (sel ? sel.hs : (M ? M.holdings : [])).map(h => h.id).filter(id => pf.comp.has(id));
+  pf.data = ids.length ? pf.times.map((t, i) => ({ time: t, value: ids.reduce((a, id) => a + pf.comp.get(id)[i], 0) })) : [];
+  return sel;
+}
 function paintPf() {
-  if (!pf.chart || !pf.data.length) return;
+  if (!pf.chart || !pf.times.length) return;
+  const sel = pfBuild();
+  if (!pf.data.length) { pf.series.setData([]); $('pfDelta').textContent = '—'; return; }
   const first = pf.data[0].value, last = pf.data[pf.data.length - 1].value, up = last >= first;
   const col = up ? cv('--green') : cv('--red');
   pf.series.applyOptions({ lineColor: col, topColor: hexA(col, '55'), bottomColor: hexA(col, '08'),
     priceFormat: { type: 'custom', formatter: v => money(v, base, Math.abs(v) >= 1000 || base === 'BTC' ? 0 : 2), minMove: 0.000001 } });
   pf.series.setData(pf.data);
   if (pf.line) { try { pf.series.removePriceLine(pf.line); } catch (e) {} pf.line = null; }
-  if (M && M.cost > 0) pf.line = pf.series.createPriceLine({ price: M.cost, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Investido' });
+  const cost = sel ? sel.hs.reduce((a, h) => a + h.cost, 0) : M ? M.cost : 0;
+  if (cost > 0) pf.line = pf.series.createPriceLine({ price: cost, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Investido' });
   pf.chart.timeScale().fitContent();
   const d = last - first;
-  $('pfDelta').innerHTML = `<span class="${cls(d)}">${smoney(d, base, base === 'BTC' ? 6 : 2)} · ${pct(first ? d / first * 100 : 0, 2)}</span> <span class="mut" style="font-weight:400">nas últimas ${PFR[pf.range].label}</span>`;
+  $('pfDelta').innerHTML = `<span class="${cls(d)}">${smoney(d, base, base === 'BTC' ? 6 : 2)} · ${pct(first ? d / first * 100 : 0, 2)}</span> <span class="mut" style="font-weight:400">${sel ? esc(sel.label) + ' · ' : ''}nas últimas ${PFR[pf.range].label}</span>`;
 }
 async function loadPfHistory() {
   if (pf.busy || !M || !M.holdings.length || !ensurePfChart()) return;
@@ -2317,7 +2327,7 @@ async function loadPfHistory() {
     if (pf.key !== `${pf.range}|${base}|${sig}`) { pf.busy = false; return; }   // mudou de período/moeda entretanto
     const assetKeys = Object.keys(idx).filter(k => !k.startsWith('fx:'));
     if (assetKeys.length && assetKeys.every(k => !res[idx[k]])) {   // nenhuma série de preços chegou: não desenhar uma linha plana a fingir
-      pf.data = []; pf.series.setData([]); $('pfDelta').textContent = '—'; $('pfNote').textContent = '';
+      pf.data = []; pf.times = []; pf.comp = new Map(); pf.series.setData([]); $('pfDelta').textContent = '—'; $('pfNote').textContent = '';
       pfSetMsg('Sem histórico de preços disponível de momento. Tenta novamente daqui a pouco.'); pf.at = Date.now(); pf.busy = false; return;
     }
     const get = k => idx[k] === undefined ? null : priceAtFn(res[idx[k]]);
@@ -2334,20 +2344,24 @@ async function loadPfHistory() {
     const rate = (from, t) => { const a = toEurT(from, t), b = toEurT(base, t); return a && b ? a / b : 1; };
 
     pf.missing = 0;
-    const parts = t212.map(h => { const P = get('s:' + h.id); if (!P) pf.missing++; return { h, P, r0: rate(h.pxCcy || h.ccy, now), p0: P ? P(now) : 1 }; });
-    const constVal = M.holdings.filter(h => h.kind === 'cash' || h.kind === 'ppr').reduce((a, h) => a + h.value, 0);
-    const fut = M.fut.map(f => { const P = get('f:' + f.symbol); if (!P) pf.missing++; return { f, P, p0: P ? P(now) : 0, dir: f.long ? 1 : -1 }; });
-    const eq0 = M.b ? M.b.equityUsd : 0, u0 = rate('USD', now);
-
-    pf.data = times.map(t => {
-      let v = constVal;
-      parts.forEach(({ h, P, r0, p0 }) => { const ratio = P && p0 ? P(t) / p0 : 1; v += h.value * ratio * (rate(h.pxCcy || h.ccy, t) / r0); });
-      if (M.b) {
-        const eq = Math.max(0, eq0 + fut.reduce((a, x) => a + (x.P ? x.f.size * (x.P(t) - x.p0) * x.dir : 0), 0));
-        v += M.b.value * (eq0 > 0 ? eq / eq0 : 0) * (rate('USD', t) / u0);
-      }
-      return { time: t, value: v };
+    // uma série por posição (id da holding) — o gráfico soma as do grupo selecionado sem voltar a pedir preços
+    const comp = new Map();
+    t212.forEach(h => {
+      const P = get('s:' + h.id); if (!P) pf.missing++;
+      const r0 = rate(h.pxCcy || h.ccy, now), p0 = P ? P(now) : 1;
+      comp.set(h.id, times.map(t => h.value * (P && p0 ? P(t) / p0 : 1) * (rate(h.pxCcy || h.ccy, t) / r0)));
     });
+    M.holdings.filter(h => h.kind === 'cash' || h.kind === 'ppr').forEach(h => comp.set(h.id, times.map(() => h.value)));
+    const fut = M.fut.map(f => { const P = get('f:' + f.symbol); if (!P) pf.missing++; return { f, P, p0: P ? P(now) : 0, dir: f.long ? 1 : -1 }; });
+    const hb = M.holdings.find(h => h.kind === 'bybit');
+    if (M.b && hb) {
+      const eq0 = M.b.equityUsd, u0 = rate('USD', now);
+      comp.set(hb.id, times.map(t => {
+        const eq = Math.max(0, eq0 + fut.reduce((a, x) => a + (x.P ? x.f.size * (x.P(t) - x.p0) * x.dir : 0), 0));
+        return M.b.value * (eq0 > 0 ? eq / eq0 : 0) * (rate('USD', t) / u0);
+      }));
+    }
+    pf.times = times; pf.comp = comp;
     pf.at = Date.now(); pfSetMsg(''); paintPf();
     $('pfNote').textContent = pf.missing ? `${pf.missing} ativo${pf.missing > 1 ? 's' : ''} sem histórico (valor constante).` : '';
   } catch (e) { pfSetMsg('Sem histórico: ' + e.message); }
@@ -2524,12 +2538,12 @@ $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.d
 // o switch usa pointerup (e não click): se a lista for redesenhada a meio do toque, o click perdia-se
 $('alloc').addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const sl = e.target.closest('[data-s]'); if (sl) { allocSel = allocSel === sl.dataset.s ? null : sl.dataset.s; renderAlloc(); renderHero(); return; }
+  const sl = e.target.closest('[data-s]'); if (sl) { allocSel = allocSel === sl.dataset.s ? null : sl.dataset.s; renderAlloc(); renderHero(); paintPf(); return; }
   const g = e.target.closest('[data-gm]'); if (g) { allocMode = { _d: g.dataset.gm }; store.set('allocMode', allocMode); renderAlloc(); return; }
 });
-$('heroBody').addEventListener('click', e => { if (e.target.closest('[data-hclr]')) { allocSel = null; renderAlloc(); renderHero(); } });
+$('heroBody').addEventListener('click', e => { if (e.target.closest('[data-hclr]')) { allocSel = null; renderAlloc(); renderHero(); paintPf(); } });
 $('alloc').onclick = e => {
-   const b = e.target.closest('[data-a]'); if (b) { allocBy = b.dataset.a; allocSel = null; store.set('allocBy', allocBy); renderPortfolio(); } };
+   const b = e.target.closest('[data-a]'); if (b) { allocBy = b.dataset.a; allocSel = null; store.set('allocBy', allocBy); renderPortfolio(); paintPf(); } };
 $('newsSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; news.tab = b.dataset.n; document.querySelectorAll('#newsSeg button').forEach(x => x.classList.toggle('on', x === b)); renderNews(); };
 $('presets').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { PRESETS[+b.dataset.p][1](); saveScen(); renderWhatIf(); } };
 $('fxShock').oninput = e => { scen.fx = +e.target.value; saveScen(); $('fxShockV').textContent = (scen.fx > 0 ? '+' : '') + scen.fx + '%'; renderWhatIfSummary(); };
