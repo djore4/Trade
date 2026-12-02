@@ -123,12 +123,12 @@ button:active{transform:scale(.96)}
 .hclr{margin-left:auto;font-size:11px;letter-spacing:.04em;text-transform:none;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font-weight:600}
 .hclr:hover{color:var(--text);border-color:var(--mut)}
 .hcap{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;animation:slide .3s ease-out}
-.hcapt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.hcapt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.hcapm{letter-spacing:0;text-transform:none;font-size:11px;white-space:nowrap}
 .hcapg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media (max-width:520px){.hcapg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hcapg span{display:block;font-size:10.5px;color:var(--mut)}
 .hcapg b{font-size:13.5px;white-space:nowrap}
-.hcapn{font-size:11px;color:var(--mut);margin-top:6px;line-height:1.5}
 .cmp .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;margin:6px 0;font-size:13px}
 .cmp .row.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;white-space:nowrap}
 .cmp .track{height:10px;border-radius:6px;background:var(--card2);overflow:hidden}
@@ -1037,25 +1037,26 @@ async function loadT212Cap() {
 }
 const toBase = (eur, usd) => base === 'EUR' ? eur : base === 'USD' ? usd : conv(usd, 'USD', base);
 const dShort = ts => { const d = new Date(ts); return `${d.getDate()} ${MES[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; };
-function capBlock(title, r, value, note, extra) {
-  const gain = value - r.net, pc = r.net > 0 ? gain / r.net * 100 : null;
-  return `<div class="hcap"><div class="hcapt">${title}</div>
-    <div class="hcapg"><div><span>Depositado</span><b class="num">${money(r.deposits, base, 0)}</b></div><div><span>Levantado</span><b class="num">${money(r.withdrawals, base, 0)}</b></div>
-    <div><span>Líquido</span><b class="num">${money(r.net, base, 0)}</b></div><div><span>${extra || 'Resultado'}</span><b class="num ${cls(gain)}">${r.net > 0 ? smoney(gain, base, 0) + (pc != null ? ` · ${pct(pc, 1)}` : '') : '—'}</b></div></div>
-    ${note ? `<div class="hcapn">${note}</div>` : ''}</div>`;
+/* Bloco de capital (mesmo formato para Bybit, Trading 212 e PPR): título · período à direita · 4 métricas */
+function capBlock(title, r, value, meta) {
+  const gain = r ? value - r.net : null, pc = r && r.net > 0 ? gain / r.net * 100 : null;
+  const cell = (k, v, c) => `<div><span>${k}</span><b class="num ${c || ''}">${v}</b></div>`;
+  const sk = '<i class="sk" style="display:block;height:13px;width:70%;margin-top:3px"></i>';
+  return `<div class="hcap"><div class="hcapt"><span>${title}</span>${meta ? `<span class="hcapm">${meta}</span>` : ''}</div>
+    <div class="hcapg">${r ? cell('Depositado', money(r.deposits, base, 0)) + cell('Levantado', money(r.withdrawals, base, 0)) + cell('Líquido', money(r.net, base, 0))
+      + cell('Resultado', r.net > 0 ? smoney(gain, base, 0) + (pc != null ? ` · ${pct(pc, 1)}` : '') : '—', r.net > 0 ? cls(gain) : '')
+      : ['Depositado', 'Levantado', 'Líquido', 'Resultado'].map(k => `<div><span>${k}</span>${meta === 'indisponível' ? '<b>—</b>' : sk}</div>`).join('')}</div></div>`;
 }
-function heroCapital(hs, selValue) {
+const capSince = ts => ts ? `desde ${dShort(ts)}` : '';
+function heroCapital(hs) {
   const out = [], has = k => hs.some(h => h.kind === k);
   if (has('bybit')) {
     const hb = hs.find(h => h.kind === 'bybit');
-    if (flw.list == null) out.push(`<div class="hcap"><div class="hcapt">Bybit · capital depositado</div><div class="hcapn">${flw.busy || !flw.at ? 'a carregar…' : 'indisponível (código de acesso ou ligação)'}</div></div>`);
+    if (flw.list == null) out.push(capBlock('Bybit', null, 0, flw.busy || !flw.at ? '' : 'indisponível'));
     else {
       const items = flw.list.map(f => ({ ts: Date.parse(f.ts), eur: toBase(+f.eur, +f.usd) })).filter(x => x.eur != null);
-      const r = AMP.netCapital(items, hb.value), last = flw.list.filter(f => f.id !== 'bybit:opening').sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))[0];
-      const op = flw.list.find(f => f.id === 'bybit:opening');
-      const since = flw.start ? `desde ${dShort(Date.parse(flw.start))} (início do trade)` : '';
-      out.push(capBlock(`Bybit · capital na conta de futuros ${since}`, r, hb.value,
-        `${op ? `inclui capital inicial <b class="num">${money(toBase(+op.eur, +op.usd), base, 0)}</b> (saldo já na conta ao abrir o trade) · ` : ''}${r.n - (op ? 1 : 0)} movimentos${last ? ` · último ${dShort(Date.parse(last.ts))}: <b class="num">${smoney(toBase(+last.eur, +last.usd), base, 0)}</b>` : ''} · valor = equity da conta ${money(hb.value, base, 0)} · inclui staking`, 'Resultado vs líquido'));
+      const r = AMP.netCapital(items, hb.value);
+      out.push(capBlock('Bybit', r, hb.value, capSince(flw.start ? Date.parse(flw.start) : r.first)));
     }
   }
   if (has('ppr')) {
@@ -1063,19 +1064,14 @@ function heroCapital(hs, selValue) {
     const buys = pprFunds.filter(f => ids.has(String(f.id))).flatMap(f => f.buys || []);
     const items = buys.map(b => ({ ts: Date.parse(b.d), eur: conv(+b.amt, 'EUR', base) })).filter(x => x.eur != null && isFinite(x.ts));
     const v = hs.filter(h => h.kind === 'ppr').reduce((a, h) => a + h.value, 0), r = AMP.netCapital(items, v);
-    const last = items.sort((a, b) => b.ts - a.ts)[0];
-    out.push(capBlock('PPR · entregas', r, v, `${r.n} entregas${last ? ` · última ${dShort(last.ts)}` : ''}`));
+    out.push(capBlock('PPR', r, v, capSince(r.first)));
   }
   if (has('t212') || has('cash')) {
-    const tAll = M.holdings.filter(h => h.kind === 't212' || h.kind === 'cash'), tSel = hs.filter(h => h.kind === 't212' || h.kind === 'cash');
-    const whole = tAll.length && tSel.length === tAll.length;
-    if (!flw.t) out.push(`<div class="hcap"><div class="hcapt">Trading 212 · capital depositado</div><div class="hcapn">${flw.tBusy || !flw.tAt ? 'a carregar…' : 'indisponível'}</div></div>`);
+    if (!flw.t) out.push(capBlock('Trading 212', null, 0, flw.tBusy || !flw.tAt ? '' : 'indisponível'));
     else {
       const items = flw.t.items.map(x => ({ ts: Date.parse(x.ts), eur: conv(+x.eur, 'EUR', base) })).filter(x => x.eur != null);
-      const tv = tAll.reduce((a, h) => a + h.value, 0), r = AMP.netCapital(items, tv), part = flw.t.complete ? '' : ' · <span class="amber">histórico a sincronizar</span>';
-      out.push(capBlock(whole ? 'Trading 212 · capital da conta' : 'Trading 212 · capital da conta (todas as posições)', r, tv,
-        (whole ? `${r.n} movimentos desde ${r.first ? dShort(r.first) : '—'}` : `Na T212 o dinheiro entra na conta, não num ativo: para esta seleção, o “investido” acima é o custo médio das posições. A conta inteira vale ${money(tv, base, 0)}.`) + part,
-        whole ? 'Resultado vs líquido' : 'Conta vs líquido'));
+      const tv = M.holdings.filter(h => h.kind === 't212' || h.kind === 'cash').reduce((a, h) => a + h.value, 0), r = AMP.netCapital(items, tv);
+      out.push(capBlock('Trading 212', r, tv, flw.t.complete ? capSince(r.first) : 'a sincronizar'));
     }
   }
   return out.join('');
@@ -1095,7 +1091,7 @@ function renderHero(loadingFirst) {
     <div class="cmp">
       <div class="row"><span class="mut">Investido</span><div class="track"><div class="fill" style="width:${cost / mx * 100}%;background:var(--mut)"></div></div><b class="num">${money(cost)}</b></div>
       <div class="row"><span class="mut">Atual</span><div class="track"><div class="fill" style="width:${value / mx * 100}%;background:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}"></div></div><b class="num">${money(value)}</b></div>
-    </div>${sel ? heroCapital(hs, value) : ''}`;
+    </div>${sel ? heroCapital(hs) : ''}`;
   tween($('heroVal'), lastHero, value, v => money(v)); lastHero = value;   // anima do valor anterior (total ↔ série)
 }
 function renderPortfolio() {
@@ -1910,7 +1906,7 @@ function renderTradePpr() {
     return `<div style="margin-bottom:14px"><div style="font-weight:650;margin-bottom:6px">${esc(f.name)} <span class="chip">PPR</span></div>
       <div class="fgrid">${m('Valor', money(c.value, 'EUR'))}${m('Investido', money(c.inv, 'EUR'))}${m('Resultado', c.priced ? smoney(c.pnl, 'EUR') + ' · ' + pct(c.pct, 1) : '—', c.priced ? cls(c.pnl) : '')}${m('Unidades', fmt(c.units, 4))}${m('Custo médio', c.units ? fmt(c.avg, 4) + ' €' : '—')}${m('Valor da unidade', c.priced ? fmt(f.price.v, 4) + ' €' : '—')}</div>
       <div style="margin-top:8px">${pprSpark(pprSeries(f))}</div></div>`;
-  }).join('') + '<div class="foot">Sem cotação em tempo real: o valor da unidade é o que indicaste no Portefólio.</div>';
+  }).join('');
 }
 
 /* Calculadora de margem: quanto recua a liquidação ao adicionar margem (estimativa: cada 1 USD de margem desloca a liquidação 1/tamanho) */
@@ -2159,8 +2155,7 @@ function actRender() {
   const days = Math.max(1, Math.round((Date.now() - from) / 86400000));
   el.hidden = false;
   el.innerHTML = `<h2>Atividade · ${since > cut ? 'desde o início do trade atual' : 'últimos 30 dias'} <span class="mut">${days}d</span></h2>
-    <div class="fgrid">${m('Fechos', T.length)}${m('Acertos', fmt(w / T.length * 100, 0) + '%')}${m('PnL bruto', usd(gross), cls(gross))}${m('Comissões', usd(-fees), fees > 0 ? 'neg' : '')}${m('PnL líquido', usd(net), cls(net))}${m('Comissões / PnL bruto', gross > 0 ? fmt(fees / gross * 100, 0) + '%' : '—', fees > Math.abs(gross) * 0.3 ? 'amber' : '')}</div>
-    <div class="foot">Valores em USD, só futuros lineares Bybit (closed-pnl). As liquidações não aparecem discriminadas e o funding pode não estar incluído.</div>`;
+    <div class="fgrid">${m('Fechos', T.length)}${m('Acertos', fmt(w / T.length * 100, 0) + '%')}${m('PnL bruto', usd(gross), cls(gross))}${m('Comissões', usd(-fees), fees > 0 ? 'neg' : '')}${m('PnL líquido', usd(net), cls(net))}${m('Comissões / PnL bruto', gross > 0 ? fmt(fees / gross * 100, 0) + '%' : '—', fees > Math.abs(gross) * 0.3 ? 'amber' : '')}</div>`;
 }
 function openTrade() {
   actLoad();
@@ -2532,7 +2527,7 @@ async function loadPfHistory() {
     }
     pf.times = times; pf.comp = comp;
     pf.at = Date.now(); pfSetMsg(''); paintPf();
-    $('pfNote').textContent = pf.missing ? `${pf.missing} ativo${pf.missing > 1 ? 's' : ''} sem histórico (valor constante).` : '';
+    $('pfNote').textContent = '';
   } catch (e) { pfSetMsg('Sem histórico: ' + e.message); }
   pf.busy = false;
 }
@@ -2675,7 +2670,7 @@ function renderBrief() {
   const el = $('aiBrief'); if (!el) return;
   const b = an.brief;
   el.innerHTML = `<summary>☀ Briefing <span class="mut">${b ? new Date(b.created_at).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ainda não gerado'}</span><button class="pill" data-an="brief" style="padding:3px 10px;font-size:11px">${b ? 'Gerar agora' : 'Gerar'}</button></summary>`
-    + (b ? `<div class="briefbody">${esc(b.body).replace(/\n+/g, '<br>')}<div class="foot" style="margin-top:6px">Gerado de manhã pelo servidor</div></div>`
+    + (b ? `<div class="briefbody">${esc(b.body).replace(/\n+/g, '<br>')}</div>`
       : '<div class="briefbody mut">Ainda sem briefing. É gerado todas as manhãs e enviado por notificação (precisa do cron e da chave Anthropic no servidor).</div>');
 }
 
