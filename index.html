@@ -44,11 +44,11 @@ button:active{transform:scale(.96)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 0 16px;position:relative}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .logo{flex:none;width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#f7931a 0%,#ff5d6c 100%);display:grid;place-items:center;box-shadow:0 6px 20px rgba(247,147,26,.3)}
-.wordmark{font-size:27px;line-height:1;letter-spacing:-.035em;white-space:nowrap}
-.wordmark .a{font-weight:300} .wordmark .b{font-weight:800}
-.tagline{margin-top:5px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
-@media (max-width:440px){.wordmark{font-size:21px}.logo{width:38px;height:38px;border-radius:11px}.tagline{font-size:9.5px;letter-spacing:.12em}.iconbtn{width:34px;height:34px}.ctrl{gap:6px}.brand{gap:10px}}
-@media (max-width:340px){.wordmark{font-size:17px}.logo{width:30px;height:30px}.logo svg{width:18px;height:18px}.tagline{display:none}.iconbtn{width:32px;height:32px}.ctrl{gap:5px}.brand{gap:8px}body{padding-left:12px;padding-right:12px}}
+.wordmark{margin:0;font-size:26px;line-height:1;letter-spacing:-.04em;white-space:nowrap;display:flex;align-items:baseline;gap:.22em}
+.wordmark .a{font-weight:300;color:color-mix(in srgb,var(--text) 78%,var(--mut))}
+.wordmark .b{font-weight:820;background:linear-gradient(100deg,#f7931a 0%,#ff5d6c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (max-width:440px){.wordmark{font-size:21px}.logo{width:38px;height:38px;border-radius:11px}.iconbtn{width:34px;height:34px}.ctrl{gap:6px}.brand{gap:10px}}
+@media (max-width:340px){.wordmark{font-size:17px}.logo{width:30px;height:30px}.logo svg{width:18px;height:18px}.iconbtn{width:32px;height:32px}.ctrl{gap:5px}.brand{gap:8px}body{padding-left:12px;padding-right:12px}}
 .ctrl{display:flex;align-items:center;gap:8px;flex:none}
 .iconbtn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
 .iconbtn:hover{border-color:var(--mut)}
@@ -75,7 +75,9 @@ button:active{transform:scale(.96)}
 .nitem:last-child{border-bottom:0}
 .nitem .ic{font-size:14px;line-height:1.4;text-align:center}
 .nitem.red .ic{color:var(--red)} .nitem.amber .ic{color:var(--amber)} .nitem.info .ic{color:var(--blue)}
-.status{display:flex;gap:12px;color:var(--mut);font-size:11.5px;margin:-6px 0 14px;flex-wrap:wrap;align-items:center}
+.status{display:flex;gap:10px;color:var(--mut);font-size:11.5px;margin:-6px 0 14px;flex-wrap:wrap;align-items:center}
+.status>*{flex:none;white-space:nowrap}
+@media (max-width:560px){.status{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px;gap:8px}.status::-webkit-scrollbar{display:none}}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--mut)}
 .dot.ok{background:var(--green)} .dot.bad{background:var(--red)}
 .dot.live{animation:pulse 1.6s infinite}
@@ -113,6 +115,9 @@ button:active{transform:scale(.96)}
 /* Investido vs atual */
 .cmp{margin:14px 0 4px}
 .hlbl{display:flex;align-items:center;gap:8px;min-height:22px}
+.pnlrow{font-weight:600;display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px}
+.be{font-size:11px;font-weight:600;color:var(--amber);padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--amber) 13%,transparent);white-space:nowrap}
+@media (max-width:480px){.pnlrow .vsi{display:none}}
 .hlbl .sw{width:10px;height:10px;border-radius:3px;flex:none}
 .hlbl b{color:var(--text)}
 .hclr{margin-left:auto;font-size:11px;letter-spacing:.04em;text-transform:none;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font-weight:600}
@@ -200,11 +205,40 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .news .nth{flex:none;width:72px;height:54px;object-fit:cover;border-radius:8px;background:var(--card2)}
 .nph{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:.03em}
 .oneline{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.fxlink{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
-.fxov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
-.fxbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(360px,100%);max-height:80vh;overflow:auto}
-.fxbox h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
-.fxbox .x{background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer}
+.fxlink{cursor:pointer;display:inline-flex;align-items:center;gap:0;padding:3px 9px 3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);transition:border-color .15s,background .15s}
+.fxlink:hover,.fxlink:focus-visible{border-color:var(--mut);outline:0}
+.fxlink::after{content:"";width:5px;height:5px;margin-left:7px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(-45deg);opacity:.8}
+.fxlink small{font-size:10.5px;margin-left:5px;opacity:.85}
+/* Janelas de detalhe (câmbio / Fear & Greed) */
+.fxov{position:fixed;inset:0;z-index:60;background:rgba(5,5,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease-out}
+.fxbox{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-height:88vh;overflow:auto;box-shadow:0 -20px 50px var(--shadow);animation:sheetup .28s cubic-bezier(.2,.9,.3,1)}
+.fxbox::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px}
+@media (min-width:600px){.fxov{align-items:center;padding:16px}.fxbox{width:min(420px,100%);border-radius:20px;padding:18px 20px 20px;box-shadow:0 24px 60px var(--shadow);animation:popin .22s ease-out}.fxbox::before{display:none}}
+@keyframes fade{from{opacity:0}}
+@keyframes sheetup{from{transform:translateY(40px);opacity:.4}}
+@keyframes popin{from{transform:scale(.96);opacity:0}}
+.sh-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh-t{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:650}
+.sh-x{width:30px;height:30px;border-radius:50%;background:var(--card2);color:var(--mut);font-size:18px;line-height:1;display:grid;place-items:center}
+.sh-x:hover{color:var(--text)}
+.sh-now{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:8px 0 2px}
+.sh-v{font-size:34px;font-weight:760;letter-spacing:-.03em;line-height:1.05}
+.sh-d{font-size:12.5px;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--card2)}
+.sh-d.pos{background:color-mix(in srgb,var(--green) 14%,transparent)} .sh-d.neg{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.sh-sub{font-size:12.5px;color:var(--mut);line-height:1.45;min-height:18px}
+.sh-sub b:not(.pos):not(.neg){color:var(--text)}
+.sh-sub b{font-weight:600}
+.sh-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 4px}
+.sh-read{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-read b:not(.pos):not(.neg){color:var(--text)}
+.sh-chart{position:relative;touch-action:pan-y;margin:0 -4px;cursor:crosshair}
+.sh-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.sh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.sh-stats>div{background:var(--card2);border-radius:12px;padding:8px 10px}
+.sh-stats .l{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.sh-stats .v{font-size:14px;font-weight:650;margin-top:2px}
+.sh-note{font-size:11.5px;color:var(--mut);line-height:1.5;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.gauge{display:block;width:100%;max-width:260px;margin:6px auto -6px;height:auto}
 .news .h{font-weight:600;line-height:1.35}
 .news .meta{font-size:11.5px;color:var(--mut);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .empty{padding:18px;color:var(--mut);text-align:center}
@@ -341,14 +375,52 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .liqins{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 9%,var(--card2));border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);font-size:13px;line-height:1.5;margin:10px 0}
 
 /* Chat */
-.msgs{display:flex;flex-direction:column;gap:10px;min-height:200px}
+.msgs{display:flex;flex-direction:column;gap:10px}
 .msg{max-width:92%;padding:10px 13px;border-radius:14px;line-height:1.5;word-wrap:break-word;animation:slide .25s ease-out}
 .msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
 .msg.a{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px}
 .msg p{margin:0 0 8px} .msg p:last-child{margin:0} .msg ul{margin:4px 0 8px;padding-left:18px}
-.chatbar{position:sticky;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;margin-top:12px;background:var(--bg);padding:6px 0}
-.chatbar textarea{flex:1;resize:none;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:11px 13px;font:inherit;max-height:120px}
-.send{width:46px;border-radius:14px;background:linear-gradient(135deg,#f7931a,#ff5d6c);color:#fff;font-weight:700}
+.chatbar{display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.chatbar textarea{flex:1;resize:none;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:10px 13px;font:inherit;max-height:120px;min-height:42px}
+.send{flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#f7931a,#ff5d6c);color:#fff;display:grid;place-items:center}
+/* Assistente flutuante */
+.aifab{position:fixed;right:16px;bottom:calc(var(--tabh) + env(safe-area-inset-bottom) + 14px);z-index:30;width:54px;height:54px;border-radius:18px;color:#fff;
+  background:linear-gradient(135deg,#f7931a 0%,#ff5d6c 100%);box-shadow:0 10px 28px rgba(247,147,26,.38),0 2px 6px rgba(0,0,0,.25);display:grid;place-items:center}
+.aifab svg{width:25px;height:25px}
+.aifab:hover{transform:translateY(-2px)}
+.aifab.dot::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #ff5d6c}
+.aifab[hidden]{display:none}
+.aipanel{position:fixed;z-index:45;inset:0;display:flex;flex-direction:column;background:var(--card);animation:sheetup .28s cubic-bezier(.2,.9,.3,1)}
+.aipanel[hidden]{display:none}
+@media (min-width:700px){
+  .aifab{right:24px;bottom:calc(var(--tabh) + 30px)}
+  .aipanel{inset:auto 24px 24px auto;width:410px;height:min(660px,calc(100vh - 48px));border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 70px var(--shadow),0 4px 14px rgba(0,0,0,.18);overflow:hidden;transform-origin:bottom right;animation:popin .22s ease-out}
+  .aipanel.max{width:min(760px,calc(100vw - 48px));height:calc(100vh - 48px)}
+}
+@media (max-width:699px){#aiMax{display:none}}
+.aihd{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px 14px;border-bottom:1px solid var(--line)}
+@media (min-width:700px){.aihd{padding-top:12px}}
+.aiic{flex:none;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#f7931a,#ff5d6c);color:#fff;display:grid;place-items:center}
+.aiic svg{width:19px;height:19px}
+.aitl{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.aitl b{font-size:15px}
+.aitl span{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aibtn{flex:none;width:34px;height:34px;border-radius:10px;color:var(--mut);display:grid;place-items:center}
+.aibtn:hover{background:var(--card2);color:var(--text)}
+.aibtn svg{width:17px;height:17px}
+.aiscroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px}
+.aibrief{border:1px solid var(--line);border-radius:14px;background:var(--card2);margin-bottom:14px}
+.aibrief summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px;font-weight:650}
+.aibrief summary::-webkit-details-marker{display:none}
+.aibrief summary .mut{font-weight:400;font-size:11.5px;flex:1}
+.aibrief summary::after{content:"";width:6px;height:6px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin:0 4px 3px}
+.aibrief[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+.aibrief .briefbody{padding:0 12px 12px;font-size:13px;line-height:1.55}
+.aisug{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+.aisug .pill{flex:none;font-size:12px;padding:6px 11px}
+.aisug:empty{display:none}
+body.ai-open{overflow:hidden}
+@media (min-width:700px){body.ai-open{overflow:auto}}
 .send:disabled{opacity:.5}
 .typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin-right:4px;animation:bl 1.2s infinite}
 .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
@@ -413,10 +485,7 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
       <div class="logo" aria-hidden="true">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20v-4"/><path d="M12 20v-7"/><path d="M18 20V10"/><path d="M4 11l5-4 4 2 7-6"/><path d="M15 3h5v5"/></svg>
       </div>
-      <div>
-        <div class="wordmark"><span class="a">Asset</span> <span class="b">Manager</span></div>
-        <div class="tagline">Bybit · T212</div>
-      </div>
+      <h1 class="wordmark"><span class="a">Asset</span><span class="b">Manager</span></h1>
     </div>
     <div class="ctrl">
       <button class="iconbtn" id="refresh" title="Atualizar agora" aria-label="Atualizar">
@@ -505,20 +574,6 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
       <div class="card" style="margin:0"><h2>Simular saída por ativo</h2><div id="wiRows"></div></div>
     </div>
   </main>
-
-  <!-- ══ ASSISTENTE IA ══ -->
-  <main class="view" id="v-ai" hidden>
-    <div class="card" id="aiBrief"></div>
-    <div class="card">
-      <h2>Assistente IA <button class="pill" id="aiClear" style="padding:3px 10px;font-size:11px">Limpar</button></h2>
-      <div class="presets" id="aiSug" style="margin-bottom:14px"></div>
-      <div class="msgs" id="msgs"></div>
-    </div>
-    <div class="chatbar">
-      <textarea id="aiIn" rows="1" placeholder="Pergunta sobre o teu portefólio ou o mercado…"></textarea>
-      <button class="send" id="aiSend" aria-label="Enviar">➤</button>
-    </div>
-  </main>
 </div>
 
 <nav class="tabbar" id="tabbar">
@@ -526,8 +581,28 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
   <button data-t="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M7 14v3M7 6h0"/><rect x="4.5" y="6" width="5" height="8" rx="1"/><path d="M17 7v3M17 18v3"/><rect x="14.5" y="10" width="5" height="8" rx="1"/></svg>Trade</button>
   <button data-t="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Notícias</button>
   <button data-t="whatif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>What-if</button>
-  <button data-t="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Assistente</button>
 </nav>
+
+<!-- ══ ASSISTENTE IA (janela flutuante, disponível em todos os separadores) ══ -->
+<button class="aifab" id="aiFab" aria-label="Abrir assistente IA" aria-expanded="false" aria-controls="aiPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
+<section class="aipanel" id="aiPanel" role="dialog" aria-label="Assistente IA" hidden>
+  <header class="aihd">
+    <div class="aiic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+    <div class="aitl"><b>Assistente IA</b><span id="aiSt">Contexto do portefólio ao vivo</span></div>
+    <button class="aibtn" id="aiClear" title="Limpar conversa" aria-label="Limpar conversa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    <button class="aibtn" id="aiMax" title="Expandir" aria-label="Expandir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    <button class="aibtn" id="aiClose" title="Fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="aiscroll" id="aiScroll">
+    <details class="aibrief" id="aiBrief"></details>
+    <div class="msgs" id="msgs"></div>
+  </div>
+  <div class="aisug" id="aiSug"></div>
+  <div class="chatbar">
+    <textarea id="aiIn" rows="1" placeholder="Pergunta ao assistente…"></textarea>
+    <button class="send" id="aiSend" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </div>
+</section>
 
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="lib/perf.js"></script>
@@ -910,7 +985,6 @@ let M = null, lastHero = null, firstDraw = true;
 function renderStatus() {
   // col (opcional): cor semântica do indicador (substitui verde/vermelho de "ligado/erro")
   const chip = (name, ok, err, at, col) => `<span title="${esc(err || '')}"><i class="dot ${col ? '' : ok ? 'ok' : err ? 'bad' : ''} ${ok && st.loading ? 'live' : ''}"${col ? ` style="background:${col}"` : ''}></i>${col ? `<span style="color:${col}">${name}</span>` : name}</span>`;
-  const fgCol = v => v <= 24 ? 'var(--red)' : v <= 44 ? 'var(--accent)' : v <= 55 ? 'var(--amber)' : v <= 75 ? 'color-mix(in srgb,var(--green) 65%,var(--amber))' : 'var(--green)';
   // Câmbio: cor = impacto no portefólio (EUR/USD a subir => ativos em USD valem menos em €)
   const fxCh = fx.eurusd && fx.eurusdPrev ? (fx.eurusd / fx.eurusdPrev - 1) * 100 : null;
   const fxCol = fxCh == null ? null : Math.abs(fxCh) < 0.05 ? 'var(--amber)' : fxCh > 0 ? 'var(--red)' : 'var(--green)';
@@ -918,9 +992,8 @@ function renderStatus() {
   const liqF = M && M.fut ? M.fut.filter(f => f.liqDist != null).sort((a, b) => a.liqDist - b.liqDist)[0] : null;
   const lastAt = Math.max(st.at.bb || 0, st.at.t || 0), ageS = lastAt ? (Date.now() - lastAt) / 1000 : 0;
   const stale = ageS > 120 ? `<span class="amber" title="Última atualização com sucesso">⚠ dados de há ${ageS < 3600 ? Math.round(ageS / 60) + ' min' : Math.round(ageS / 3600) + ' h'}</span>` : '';
-  const fgLbl = v => v <= 24 ? 'Medo extremo' : v <= 44 ? 'Medo' : v <= 55 ? 'Neutro' : v <= 75 ? 'Ganância' : 'Ganância extrema';
   $('status').innerHTML = chip('Bybit', !!st.bbWal, st.err.bb, st.at.bb) + chip('T212' + (st.tStale || st.tLocal ? ' (cache)' : ''), !!st.t212, st.err.t, st.at.t)
-    + chip(fx.eurusd ? `EUR/USD ${fmt(fx.eurusd, 4)}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
+    + chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
     + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
     + (liqF ? chip(`${esc(liqF.coin)} liq <b class="num">${fmt(liqF.liqDist, 1)}%</b>`, true, `Distância do preço atual ao preço de liquidação (${price(liqF.liq)})`, 0, liqF.liqDist < 15 ? 'var(--red)' : liqF.liqDist < 25 ? 'var(--amber)' : 'var(--green)') : '')
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
@@ -1019,8 +1092,7 @@ function renderHero(loadingFirst) {
   $('heroBody').innerHTML = `
     <div class="lbl hlbl">${sel ? `<i class="sw" style="background:${sel.color}"></i><span>${esc(sel.label)} · <b class="num">${fmt(value / M.value * 100, 1)}%</b> do portefólio</span><button class="hclr" data-hclr aria-label="Ver o portefólio todo">× Tudo</button>` : 'Valor atual do portefólio'}</div>
     <div class="big num" id="heroVal">${money(value)}</div>
-    <div class="num ${cls(pnl)}" style="font-weight:600">${smoney(pnl)} · ${pct(pc)} <span class="mut" style="font-weight:400">vs investido</span></div>
-    ${pnl < 0 && value > 0 ? `<div class="mut" style="font-size:12px;margin-top:2px">precisa de <b class="num">+${fmt((cost / value - 1) * 100, 1)}%</b> para empatar</div>` : ''}
+    <div class="pnlrow num ${cls(pnl)}">${smoney(pnl)} · ${pct(pc)} <span class="mut${pnl < 0 && value > 0 ? ' vsi' : ''}" style="font-weight:400">vs investido</span>${pnl < 0 && value > 0 ? `<span class="be" title="Subida necessária para recuperar o investido">+${fmt((cost / value - 1) * 100, 1)}% para breakeven</span>` : ''}</div>
     <div class="cmp">
       <div class="row"><span class="mut">Investido</span><div class="track"><div class="fill" style="width:${cost / mx * 100}%;background:var(--mut)"></div></div><b class="num">${money(cost)}</b></div>
       <div class="row"><span class="mut">Atual</span><div class="track"><div class="fill" style="width:${value / mx * 100}%;background:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}"></div></div><b class="num">${money(value)}</b></div>
@@ -1484,46 +1556,135 @@ $('diary').addEventListener('click', e => {
   if (e.target.closest('[data-dyr]')) loadDiary(true);
 });
 
-/* ── Histórico do câmbio (janela ao clicar em Câmbio / EUR/USD) ──────────── */
-async function showFx() {
+/* ── Janelas de detalhe: câmbio EUR/USD e Fear & Greed BTC ─────────────── */
+const fgCol = v => v <= 24 ? 'var(--red)' : v <= 44 ? 'var(--accent)' : v <= 55 ? 'var(--amber)' : v <= 75 ? 'color-mix(in srgb,var(--green) 65%,var(--amber))' : 'var(--green)';
+const fgLbl = v => v <= 24 ? 'Medo extremo' : v <= 44 ? 'Medo' : v <= 55 ? 'Neutro' : v <= 75 ? 'Ganância' : 'Ganância extrema';
+const dSec = t => new Date(t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' });
+let shUid = 0;
+/* Abre uma janela (bottom sheet no telemóvel, diálogo no desktop). cfg: { title, ranges:[[k,lbl]], range, load(k)->pts[{t,v}], draw(pts) } */
+function openSheet(cfg) {
   const ov = document.createElement('div'); ov.className = 'fxov';
-  ov.innerHTML = `<div class="fxbox" role="dialog" aria-label="Histórico EUR/USD"><h3>EUR/USD · últimos dias <button class="x" aria-label="Fechar">×</button></h3><div id="fxBody"><div class="sk" style="height:90px"></div></div></div>`;
-  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  ov.innerHTML = `<div class="fxbox" role="dialog" aria-modal="true" aria-label="${esc(cfg.title)}">
+    <div class="sh-hd"><span class="sh-t">${esc(cfg.title)}</span><button class="sh-x" aria-label="Fechar">×</button></div>
+    <div class="sh-body"><div class="sk" style="height:44px;width:60%;margin:10px 0"></div><div class="sk" style="height:120px"></div></div></div>`;
+  const prevFocus = document.activeElement;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') close(); };
-  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.x')) close(); });
-  document.addEventListener('keydown', onKey); document.body.appendChild(ov);
-  try {
-    const d = await call('get-stock-history?symbol=EURUSD%3DX&range=1mo&interval=1d');
-    const p = (d.points || []).slice(-10);
-    if (p.length < 2) throw new Error('sem dados');
-    const lo = Math.min(...p.map(x => x.c)), hi = Math.max(...p.map(x => x.c)), W = 320, H = 80, sp = hi - lo || 1;
-    const pts = p.map((x, i) => `${(i / (p.length - 1) * W).toFixed(1)},${(H - 6 - (x.c - lo) / sp * (H - 12)).toFixed(1)}`).join(' ');
-    const up = p[p.length - 1].c >= p[0].c;
-    $('fxBody').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="2" stroke-linejoin="round"/></svg>`
-      + [...p].reverse().map((x, i, a) => { const prev = a[i + 1], ch = prev ? (x.c / prev.c - 1) * 100 : null;
-        return `<div class="kv"><span>${new Date(x.t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })}</span><span class="num"><b>${fmt(x.c, 4)}</b> ${ch != null ? `<span class="${cls(ch)}" style="font-size:12px">${pct(ch, 2)}</span>` : ''}</span></div>`; }).join('');
-  } catch (e) { const b = $('fxBody'); if (b) b.innerHTML = `<div class="mut neg" style="font-size:13px">Não consegui carregar o histórico${fx.eurusd ? ` (atual ${fmt(fx.eurusd, 4)})` : ''}.</div>`; }
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.sh-x')) close(); });
+  document.addEventListener('keydown', onKey); document.body.appendChild(ov); ov.querySelector('.sh-x').focus({ preventScroll: true });
+  const body = ov.querySelector('.sh-body');
+  let range = cfg.range;
+  async function draw() {
+    try {
+      const pts = await cfg.load(range);
+      if (!ov.isConnected) return;
+      if (!pts || pts.length < 2) throw new Error('sem dados');
+      body.innerHTML = cfg.draw(pts, range);
+      const seg = body.querySelector('.seg'); if (seg) seg.onclick = e => { const b = e.target.closest('[data-rg]'); if (b && b.dataset.rg !== range) { range = b.dataset.rg; draw(); } };
+      wireScrub(body, pts, cfg);
+    } catch (e) { if (ov.isConnected) body.innerHTML = `<div class="sh-sub neg" style="margin:14px 0">Não consegui carregar o histórico.</div>${cfg.fallback ? cfg.fallback() : ''}`; }
+  }
+  draw();
 }
-/* Histórico do Fear & Greed BTC (janela ao clicar no chip F&G) */
-async function showFng() {
-  const ov = document.createElement('div'); ov.className = 'fxov';
-  ov.innerHTML = `<div class="fxbox" role="dialog" aria-label="Histórico Fear & Greed"><h3>Fear & Greed BTC · últimos dias <button class="x" aria-label="Fechar">×</button></h3><div id="fgBody"><div class="sk" style="height:90px"></div></div></div>`;
-  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
-  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.x')) close(); });
-  document.addEventListener('keydown', onKey); document.body.appendChild(ov);
-  const lbl = v => v <= 24 ? 'Medo extremo' : v <= 44 ? 'Medo' : v <= 55 ? 'Neutro' : v <= 75 ? 'Ganância' : 'Ganância extrema';
-  try {
-    const d = await (await fetch('https://api.alternative.me/fng/?limit=10')).json();
-    const p = (d?.data || []).map(x => ({ t: +x.timestamp, v: parseInt(x.value, 10) })).filter(x => x.v >= 0).reverse();   // cronológico
-    if (p.length < 2) throw new Error('sem dados');
-    const W = 320, H = 80;
-    const pts = p.map((x, i) => `${(i / (p.length - 1) * W).toFixed(1)},${(H - 6 - x.v / 100 * (H - 12)).toFixed(1)}`).join(' ');
-    const up = p[p.length - 1].v >= p[0].v;
-    $('fgBody').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="2" stroke-linejoin="round"/></svg>`
-      + [...p].reverse().map((x, i, a) => { const prev = a[i + 1], ch = prev ? x.v - prev.v : null;
-        return `<div class="kv"><span>${new Date(x.t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })}</span><span class="num"><b>${x.v}</b> <span class="mut" style="font-size:12px">${lbl(x.v)}</span> ${ch ? `<span class="${cls(ch)}" style="font-size:12px">${ch > 0 ? '+' : ''}${ch}</span>` : ''}</span></div>`; }).join('');
-  } catch (e) { const b = $('fgBody'); if (b) b.innerHTML = `<div class="mut neg" style="font-size:13px">Não consegui carregar o histórico${fng.v != null ? ` (atual ${fng.v})` : ''}.</div>`; }
+const rangeSeg = (ranges, cur) => `<div class="seg" role="group" aria-label="Período">${ranges.map(([k, l]) => `<button data-rg="${k}" class="${k === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+/* Gráfico de área (SVG) com gradiente, mín/máx e ponto atual. opt: { lo, hi, col, fmtV, bands } */
+function areaChart(pts, opt) {
+  const W = 340, H = 120, P = 8, id = 'shg' + (++shUid);
+  const vs = pts.map(p => p.v), lo = opt.lo ?? Math.min(...vs), hi = opt.hi ?? Math.max(...vs), sp = hi - lo || 1;
+  const X = i => (i / (pts.length - 1) * W), Y = v => (H - P - (v - lo) / sp * (H - 2 * P));
+  const line = pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
+  const iMin = vs.indexOf(Math.min(...vs)), iMax = vs.indexOf(Math.max(...vs)), last = pts.length - 1;
+  const lab = (i, above) => { const x = Math.min(Math.max(X(i), 18), W - 18), y = Y(pts[i].v) + (above ? -7 : 14);
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="9.5" fill="var(--mut)" class="num">${opt.fmtV(pts[i].v)}</text>`; };
+  return `<div class="sh-chart" data-w="${W}"><svg viewBox="0 -14 ${W} ${H + 22}" role="img" aria-label="Gráfico do período">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${opt.col}" stop-opacity=".32"/><stop offset="1" stop-color="${opt.col}" stop-opacity="0"/></linearGradient></defs>
+    ${(opt.bands || []).map(b => `<line x1="0" x2="${W}" y1="${Y(b.v).toFixed(1)}" y2="${Y(b.v).toFixed(1)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${W}" y="${(Y(b.v) - 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="var(--mut)">${b.l}</text>`).join('')}
+    <polygon points="0,${H} ${line} ${W},${H}" fill="url(#${id})"/>
+    <polyline points="${line}" fill="none" stroke="${opt.col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    ${iMax !== last ? lab(iMax, true) : ''}${iMin !== last && iMin !== iMax ? lab(iMin, false) : ''}
+    <circle cx="${X(last).toFixed(1)}" cy="${Y(pts[last].v).toFixed(1)}" r="7" fill="${opt.col}" opacity=".18"/><circle cx="${X(last).toFixed(1)}" cy="${Y(pts[last].v).toFixed(1)}" r="3.6" fill="${opt.col}" stroke="var(--card)" stroke-width="1.5"/>
+    <g class="sh-cur" style="display:none"><line y1="-6" y2="${H}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="2 3"/><circle r="4" fill="var(--text)" stroke="var(--card)" stroke-width="1.5"/></g>
+  </svg></div>`;
+}
+/* Tocar/arrastar no gráfico mostra o valor desse dia na linha de leitura */
+function wireScrub(body, pts, cfg) {
+  const box = body.querySelector('.sh-chart'), rd = body.querySelector('.sh-read'); if (!box || !rd) return;
+  const svg = box.querySelector('svg'), g = svg.querySelector('.sh-cur'), poly = svg.querySelector('polyline'), def = rd.innerHTML;
+  const xy = poly.getAttribute('points').split(' ').map(s => s.split(',').map(Number));
+  const at = e => { const r = svg.getBoundingClientRect(), i = Math.round(Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1) * (pts.length - 1));
+    g.style.display = ''; g.querySelector('line').setAttribute('x1', xy[i][0]); g.querySelector('line').setAttribute('x2', xy[i][0]);
+    g.querySelector('circle').setAttribute('cx', xy[i][0]); g.querySelector('circle').setAttribute('cy', xy[i][1]); rd.innerHTML = cfg.read(pts, i); };
+  const off = () => { g.style.display = 'none'; rd.innerHTML = def; };
+  box.addEventListener('pointerdown', at); box.addEventListener('pointermove', at);
+  box.addEventListener('pointerleave', off); box.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(off, 1400); });
+}
+const stats3 = cells => `<div class="sh-stats">${cells.map(([l, v, c]) => `<div><div class="l">${l}</div><div class="v num ${c || ''}">${v}</div></div>`).join('')}</div>`;
+
+const fxCache = {};
+function showFx() {
+  openSheet({
+    title: 'Câmbio EUR/USD', range: '30', ranges: [['7', '7D'], ['30', '1M'], ['90', '3M']],
+    async load(k) {
+      const yr = k === '90' ? '3mo' : '1mo';
+      if (!fxCache[yr] || Date.now() - fxCache[yr].at > 600000) fxCache[yr] = { at: Date.now(), p: ((await call(`get-stock-history?symbol=EURUSD%3DX&range=${yr}&interval=1d`)).points || []).map(x => ({ t: x.t, v: x.c })).filter(x => x.v > 0) };
+      const p = fxCache[yr].p.slice(-(+k + 1));
+      if (fx.eurusd && p.length && Math.abs(p[p.length - 1].v - fx.eurusd) > 1e-6 && Date.now() / 1000 - p[p.length - 1].t > 3600) p.push({ t: Date.now() / 1000, v: fx.eurusd });
+      return p;
+    },
+    read: (p, i) => `${dSec(p[i].t)} · <b class="num">${fmt(p[i].v, 4)}</b>${i ? ` <span class="${cls(-(p[i].v / p[i - 1].v - 1))}">${pct((p[i].v / p[i - 1].v - 1) * 100, 2)}</span>` : ''}`,
+    draw(p, k) {
+      const now = fx.eurusd || p[p.length - 1].v, first = p[0].v, chg = (now / first - 1) * 100, day = fx.eurusdPrev ? (now / fx.eurusdPrev - 1) * 100 : (now / p[p.length - 2].v - 1) * 100;
+      const vs = p.map(x => x.v), col = Math.abs(chg) < 0.05 ? 'var(--amber)' : chg > 0 ? 'var(--red)' : 'var(--green)';   // cor = impacto nos ativos em USD
+      const usdPct = M && M.value > 0 ? M.holdings.filter(h => h.ccy === 'USD').reduce((a, h) => a + h.value, 0) / M.value * 100 : null;
+      const lbl = { 7: '7 dias', 30: '1 mês', 90: '3 meses' }[k];
+      return `<div class="sh-now"><span class="sh-v num">${fmt(now, 4)}</span><span class="sh-d num ${cls(-day)}">${pct(day, 2)} hoje</span></div>
+        <div class="sh-sub">1 € = <b class="num">${fmt(now, 4)}</b> US$ · 1 US$ = <b class="num">${fmt(1 / now, 4)}</b> €</div>
+        <div class="sh-bar"><span class="sh-read">${lbl}: <b class="num ${cls(-chg)}">${pct(chg, 2)}</b></span>${rangeSeg(this.ranges, k)}</div>
+        ${areaChart(p, { col, fmtV: v => fmt(v, 4) })}
+        ${stats3([['Mínimo', fmt(Math.min(...vs), 4)], ['Máximo', fmt(Math.max(...vs), 4)], ['Amplitude', fmt((Math.max(...vs) / Math.min(...vs) - 1) * 100, 2) + '%']])}
+        <div class="sh-note">EUR/USD a <b class="neg">subir</b> desvaloriza em euros os ativos cotados em dólares; a <b class="pos">descer</b> valoriza-os.${usdPct != null && isFinite(usdPct) ? ` Cerca de <b class="num">${fmt(usdPct, 0)}%</b> do portefólio está exposto ao dólar.` : ''}</div>`;
+    },
+    fallback: () => fx.eurusd ? `<div class="sh-now"><span class="sh-v num">${fmt(fx.eurusd, 4)}</span></div>` : '',
+  });
+}
+let fngHist = null;
+function showFng() {
+  openSheet({
+    title: 'Fear & Greed · Bitcoin', range: '30', ranges: [['7', '7D'], ['30', '1M'], ['90', '3M']],
+    async load(k) {
+      if (!fngHist || Date.now() - fngHist.at > 600000) {
+        const d = await (await fetch('https://api.alternative.me/fng/?limit=91')).json();
+        fngHist = { at: Date.now(), p: (d?.data || []).map(x => ({ t: +x.timestamp, v: parseInt(x.value, 10) })).filter(x => x.v >= 0).reverse() };
+      }
+      return fngHist.p.slice(-(+k + 1));
+    },
+    read: (p, i) => `${dSec(p[i].t)} · <b class="num" style="color:${fgCol(p[i].v)}">${p[i].v}</b> ${fgLbl(p[i].v)}`,
+    draw(p, k) {
+      const v = p[p.length - 1].v, prev = p[p.length - 2].v, d = v - prev, wk = p.length > 7 ? v - p[p.length - 8].v : null;
+      const avg = p.reduce((a, x) => a + x.v, 0) / p.length, lbl = { 7: '7 dias', 30: '1 mês', 90: '3 meses' }[k];
+      const streak = (() => { let n = 0; for (let i = p.length - 1; i >= 0 && fgLbl(p[i].v) === fgLbl(v); i--) n++; return n; })();
+      return `${gauge(v)}
+        <div class="sh-now" style="justify-content:center;margin-top:0"><span class="sh-v num" style="color:${fgCol(v)}">${v}</span><span class="sh-d num ${cls(d)}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)} vs ontem</span></div>
+        <div class="sh-sub" style="text-align:center"><b style="color:${fgCol(v)}">${fgLbl(v)}</b> há ${streak >= p.length ? `${streak}+` : streak} dia${streak === 1 ? '' : 's'}</div>
+        <div class="sh-bar"><span class="sh-read">Média ${lbl}: <b class="num">${fmt(avg, 0)}</b></span>${rangeSeg(this.ranges, k)}</div>
+        ${areaChart(p, { lo: 0, hi: 100, col: fgCol(v), fmtV: x => String(x), bands: [{ v: 25, l: 'medo extremo' }, { v: 75, l: 'ganância extrema' }] })}
+        ${stats3([['Há 1 semana', wk == null ? '—' : String(p[p.length - 8].v), ''], ['Mínimo', String(Math.min(...p.map(x => x.v))), ''], ['Máximo', String(Math.max(...p.map(x => x.v))), '']])}
+        <div class="sh-note">Índice contrário: medo extremo tem coincidido com zonas de compra e ganância extrema com topos locais — não é sinal de entrada por si só.</div>`;
+    },
+    fallback: () => fng.v != null ? gauge(fng.v) : '',
+  });
+}
+/* Velocímetro 0–100 com as 5 zonas do índice */
+function gauge(v) {
+  const cx = 110, cy = 104, r = 86, pt = (val, rr) => { const a = Math.PI * (1 - val / 100); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+  const arc = (a, b) => { const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
+  const zones = [[0, 24.5], [25.5, 44.5], [45.5, 55.5], [56.5, 75.5], [76.5, 100]];
+  const [nx, ny] = pt(v, r - 20);
+  return `<svg class="gauge" viewBox="0 0 220 116" aria-hidden="true">
+    ${zones.map(([a, b]) => `<path d="${arc(a, b)}" fill="none" stroke="${fgCol((a + b) / 2)}" stroke-width="12" stroke-linecap="butt" opacity="${v >= a - 1 && v <= b + 1 ? 1 : .28}"/>`).join('')}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="6" fill="var(--text)"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="var(--card)"/>
+  </svg>`;
 }
 $('status').addEventListener('click', e => { if (e.target.closest('[data-fx]')) showFx(); else if (e.target.closest('[data-fng]')) showFng(); });
 $('status').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; if (e.target.closest('[data-fx]')) { e.preventDefault(); showFx(); } else if (e.target.closest('[data-fng]')) { e.preventDefault(); showFng(); } });
@@ -1640,9 +1801,10 @@ function aiContext_() {
 }
 function renderChat() {
   $('msgs').innerHTML = (chat.length ? chat.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}</div>`).join('')
-    : '<div class="empty">Olá! Posso analisar o teu portefólio, correlacioná-lo com o mercado e discutir estratégia. Começa por uma sugestão acima ou escreve a tua pergunta.</div>')
+    : '<div class="empty" style="padding:8px 4px 4px;text-align:left">Olá! Tenho acesso ao teu portefólio, posições, risco e manchetes em tempo real. Escolhe uma sugestão abaixo ou escreve a tua pergunta.</div>')
     + (aiBusy ? '<div class="msg a typing"><span></span><span></span><span></span></div>' : '');
-  if (!$('v-ai').hidden) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  $('aiSug').innerHTML = chat.length ? '' : SUGG.map(x => `<button class="pill">${esc(x)}</button>`).join('');
+  const sc = $('aiScroll'); if (!$('aiPanel').hidden) requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }));
 }
 const SUGG = ['Analisa o meu portefólio', 'Qual é o meu maior risco agora?', 'Devo manter a posição em APT?', 'Como me protejo de um crash?', 'Onde alocar capital novo no contexto macro atual?', 'O que dizem as notícias sobre os meus ativos?'];
 async function aiSend(text) {
@@ -1656,7 +1818,15 @@ async function aiSend(text) {
     clearTimeout(to); chat.push({ role: 'assistant', content: d.insight || 'Sem resposta.' });
   } catch (e) { chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.name === 'AbortError' ? 'demorou demasiado' : e.message}` }); }
   aiBusy = false; $('aiSend').disabled = false; store.set('chat', chat.slice(-30)); renderChat();
+  if ($('aiPanel').hidden) $('aiFab').classList.add('dot');   // resposta chegou com a janela fechada
 }
+function aiOpen(on) {
+  $('aiPanel').hidden = !on; $('aiFab').hidden = on; $('aiFab').setAttribute('aria-expanded', String(on));
+  document.body.classList.toggle('ai-open', on);
+  if (on) { $('aiFab').classList.remove('dot'); renderChat(); renderBrief(); if (!an.brief) anLoadBrief(); if (matchMedia('(min-width:700px)').matches) $('aiIn').focus({ preventScroll: true }); }
+  else $('aiFab').focus({ preventScroll: true });
+}
+function aiGrow() { const t = $('aiIn'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 120) + 'px'; }
 
 /* ── definições: tema, moeda, instalar app ───────────────────────────────── */
 function applyTheme(t) {
@@ -2496,6 +2666,7 @@ const amPost = (name, body, timeout = 30000, quiet = an.quiet) => call(name, { m
 async function anLoadBrief() { try { an.brief = (await amPost('am-brief', { action: 'latest' }, 15000, true)).brief; } catch (e) {} renderBrief(); }
 async function anBriefAct(e) {
   const b = e.target.closest('[data-an="brief"]'); if (!b) return;
+  e.preventDefault();   // o botão está dentro do <summary>: não abrir/fechar o painel
   try { b.disabled = true; b.textContent = 'A gerar…'; const d = await amPost('am-brief', { action: 'run', force: true, push: false }, 120000); an.brief = d.brief || an.brief; } catch (er) {}
   renderBrief();
 }
@@ -2504,9 +2675,9 @@ async function anBriefAct(e) {
 function renderBrief() {
   const el = $('aiBrief'); if (!el) return;
   const b = an.brief;
-  el.innerHTML = `<h2>Briefing <button class="pill" data-an="brief" style="padding:3px 10px;font-size:11px">${b ? 'Gerar agora' : 'Gerar'}</button></h2>`
-    + (b ? `<div class="briefbody">${esc(b.body).replace(/\n+/g, '<br>')}</div><div class="foot" style="margin-top:6px">${new Date(b.created_at).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} · gerado de manhã pelo servidor</div>`
-      : '<div class="mut" style="font-size:13px">Ainda sem briefing. É gerado todas as manhãs e enviado por notificação (precisa do cron e da chave Anthropic no servidor).</div>');
+  el.innerHTML = `<summary>☀ Briefing <span class="mut">${b ? new Date(b.created_at).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ainda não gerado'}</span><button class="pill" data-an="brief" style="padding:3px 10px;font-size:11px">${b ? 'Gerar agora' : 'Gerar'}</button></summary>`
+    + (b ? `<div class="briefbody">${esc(b.body).replace(/\n+/g, '<br>')}<div class="foot" style="margin-top:6px">Gerado de manhã pelo servidor</div></div>`
+      : '<div class="briefbody mut">Ainda sem briefing. É gerado todas as manhãs e enviado por notificação (precisa do cron e da chave Anthropic no servidor).</div>');
 }
 
 // contexto adicional para o assistente (risco dinâmico)
@@ -2520,8 +2691,9 @@ function anContext() {
   return L.length ? '\n' + L.join('\n') : '';
 }
 
-const TABS = ['portfolio', 'trade', 'news', 'whatif', 'ai'];
+const TABS = ['portfolio', 'trade', 'news', 'whatif'];
 function go(t) {
+  if (t === 'ai') { aiOpen(true); t = 'portfolio'; }   // antigo separador: abre a janela flutuante
   if (!TABS.includes(t)) t = 'portfolio';
   TABS.forEach(x => { $('v-' + x).hidden = x !== t; });
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -2530,9 +2702,8 @@ function go(t) {
   if (t === 'portfolio') pfEnsure();
   if (t === 'news') loadNews();
   if (t === 'whatif') renderWhatIf();
-  if (t === 'ai') { renderChat(); renderBrief(); anLoadBrief(); }
   if (t === 'whatif') rkLoad();
-  if (t !== 'ai') window.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0 });
 }
 $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 // o switch usa pointerup (e não click): se a lista for redesenhada a meio do toque, o click perdia-se
@@ -2552,10 +2723,14 @@ $('wiRows').addEventListener('input', e => {
   else if (e.target.dataset.px) { const v = parseFloat(String(e.target.value).replace(',', '.')), cur = +e.target.dataset.cur; if (isFinite(v) && cur > 0 && v >= 0) setPct(e.target.dataset.px, (v / cur - 1) * 100, true); }
 });
 $('aiBrief').addEventListener('click', anBriefAct);
-$('aiSug').innerHTML = SUGG.map(s => `<button class="pill">${esc(s)}</button>`).join('');
 $('aiSug').onclick = e => { const b = e.target.closest('.pill'); if (b) aiSend(b.textContent); };
-$('aiSend').onclick = () => aiSend($('aiIn').value);
-$('aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend($('aiIn').value); } });
+$('aiSend').onclick = () => { aiSend($('aiIn').value); aiGrow(); };
+$('aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend($('aiIn').value); aiGrow(); } });
+$('aiIn').addEventListener('input', aiGrow);
+$('aiFab').onclick = () => aiOpen(true);
+$('aiClose').onclick = () => aiOpen(false);
+$('aiMax').onclick = () => $('aiPanel').classList.toggle('max');
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('aiPanel').hidden && !document.querySelector('.fxov')) aiOpen(false); });
 $('aiClear').onclick = () => { chat = []; store.set('chat', []); renderChat(); };
 
 function renderAll() {
