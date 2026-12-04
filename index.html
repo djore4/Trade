@@ -605,7 +605,7 @@ body.ai-open{overflow:hidden}
 </section>
 
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
-<script src="lib/perf.js"></script>
+<script src="lib/perf.js?v=2026-12-04"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -913,7 +913,7 @@ async function loadDayDelta() {
       const tk = h.id.slice(2);
       jobs.push(histCandles('yahoo', yahooSym(tk, (st.instr[tk] || {}).shortName), R).then(c => { const f = priceAtFn(c); const p0 = f && h.price > 0 ? f(ago) : 0; if (p0 > 0) out.set(h.id, h.value * (1 - p0 / h.price)); else dd.miss = true; }).catch(() => { dd.miss = true; }));
     });
-    if (M.fut.length) jobs.push(Promise.all(M.fut.map(f => histCandles('bybit', f.symbol, R).then(c => { const g = priceAtFn(c); const p0 = g ? g(ago) : 0; return p0 > 0 ? f.size * (f.mark - p0) * (f.long ? 1 : -1) : null; }).catch(() => null)))
+    if (M.fut.length) jobs.push(Promise.all(M.fut.map(f => histCandles('bybit', f.symbol, R).then(c => { const g = priceAtFn(c); return g ? AMP.futPnlUsd(f, g(ago), f.mark) : null; }).catch(() => null)))
       .then(arr => {
         if (arr.some(x => x == null)) dd.miss = true;
         const ok = arr.filter(x => x != null); if (!ok.length) return;     // soma as posições com dados (melhor que nada)
@@ -1725,7 +1725,7 @@ function scenario() {
       M.fut.forEach(f => {
         const p = scen.pct[f.id] || 0, nm = f.mark * (1 + p / 100), dir = f.long ? 1 : -1;
         const crossed = f.liq > 0 && (f.long ? nm <= f.liq : nm >= f.liq);
-        const dP = crossed ? -(f.im + f.upl) : (nm - f.mark) * f.size * dir;
+        const dP = crossed ? -(f.im + f.upl) : (AMP.isInverse(f.symbol) ? f.size * (nm / f.mark - 1) * dir : (nm - f.mark) * f.size * dir);
         if (crossed) liq.push(f);
         eq += dP; per[f.id] = { nm, crossed, dPnl: dP };
       });
@@ -2526,7 +2526,7 @@ async function loadPfHistory() {
     if (M.b && hb) {
       const eq0 = M.b.equityUsd, u0 = rate('USD', now);
       comp.set(hb.id, times.map(t => {
-        const eq = Math.max(0, eq0 + fut.reduce((a, x) => a + (x.P ? x.f.size * (x.P(t) - x.p0) * x.dir : 0), 0));
+        const eq = Math.max(0, eq0 + fut.reduce((a, x) => a + (x.P ? AMP.futPnlUsd(x.f, x.p0, x.P(t)) || 0 : 0), 0));
         return M.b.value * (eq0 > 0 ? eq / eq0 : 0) * (rate('USD', t) / u0);
       }));
     }
