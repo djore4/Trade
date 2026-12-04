@@ -95,3 +95,18 @@ test('netCapital: ignora lixo e sem valor não calcula ganho', () => {
   close(r.net, 100); assert.equal(r.gain, null); assert.equal(r.pct, null); assert.equal(r.n, 1);
   assert.equal(P.netCapital([], 10).pct, null);
 });
+
+test('futPnlUsd: linear usa size em moedas', () => {
+  close(P.futPnlUsd({ symbol: 'APTUSDT', size: 1000, long: true }, 2, 2.2), 200);
+  close(P.futPnlUsd({ symbol: 'BTCUSDT', size: 0.03, long: false }, 60000, 59000), 30);
+});
+test('futPnlUsd: inverso usa size em contratos USD (sem PnL de milhões)', () => {
+  // 5 000 contratos BTCUSD long, BTC 60 000 → 57 000 (−5 %): perde 250 USD, não 15 M
+  close(P.futPnlUsd({ symbol: 'BTCUSD', size: 5000, long: true }, 60000, 57000), -250);
+  close(P.futPnlUsd({ symbol: 'APTUSD', size: 2000, long: false }, 2, 1.9), 100);
+  assert.equal(P.isInverse('BTCUSDH26'), true); assert.equal(P.isInverse('BTC-26DEC25'), false);
+});
+test('futPnlUsd: preço inválido ou salto absurdo devolve null', () => {
+  assert.equal(P.futPnlUsd({ symbol: 'APTUSDT', size: 1, long: true }, 0, 2), null);
+  assert.equal(P.futPnlUsd({ symbol: 'APTUSDT', size: 1, long: true }, 2, 2000), null);
+});
