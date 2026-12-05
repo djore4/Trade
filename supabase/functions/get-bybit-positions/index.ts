@@ -50,8 +50,8 @@ async function fetchPositions(queryString: string, apiKey: string, apiSecret: st
 }
 
 // Ordens abertas (limite) dos futuros lineares — /v5/order/realtime também exige symbol OU settleCoin.
-// Falha silenciosa: sem ordens a app continua a funcionar só com as posições.
-async function fetchOpenOrders(settleCoin: string, apiKey: string, apiSecret: string) {
+// Nunca rebenta a resposta: em caso de erro devolve lista vazia + motivo (campo ordersError), e a app continua só com as posições.
+async function fetchOpenOrders(settleCoin: string, apiKey: string, apiSecret: string): Promise<{ list: unknown[]; err: string | null }> {
   try {
     const queryString = `category=linear&limit=50&settleCoin=${settleCoin}`;
     const timestamp = Date.now().toString();
@@ -61,9 +61,9 @@ async function fetchOpenOrders(settleCoin: string, apiKey: string, apiSecret: st
       headers: { 'X-BAPI-API-KEY': apiKey, 'X-BAPI-SIGN': signature, 'X-BAPI-TIMESTAMP': timestamp, 'X-BAPI-RECV-WINDOW': recvWindow },
     });
     const data = await response.json();
-    return data?.retCode === 0 ? (data?.result?.list ?? []) : [];
-  } catch (_e) {
-    return [];
+    return data?.retCode === 0 ? { list: data?.result?.list ?? [], err: null } : { list: [], err: `Bybit ${data?.retCode}: ${data?.retMsg}` };
+  } catch (e) {
+    return { list: [], err: String((e as Error)?.message ?? e) };
   }
 }
 
@@ -128,7 +128,7 @@ Deno.serve(async (req: Request) => {
 
     const allPositions = [...linearUsdt, ...linearUsdc, ...inverseList];
 
-    return new Response(JSON.stringify({ result: { list: allPositions }, orders: [...ordUsdt, ...ordUsdc] }), {
+    return new Response(JSON.stringify({ result: { list: allPositions }, orders: [...ordUsdt.list, ...ordUsdc.list], ordersError: ordUsdt.err ?? ordUsdc.err }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
