@@ -70,13 +70,27 @@ let memInstr: { at: number; map: Record<string, any> } | null = null;
 let instrLastTry = 0;
 
 async function fetchLive(base: string, headers: Record<string, string>, prev: Snap | null): Promise<Snap> {
-  const [pos, summary] = await Promise.all([
+  const [pos, summary, wallet] = await Promise.all([
     getJson(`${base}/equity/portfolio`, headers),
     getJson(`${base}/equity/account/summary`, headers),
+    getJson(`${base}/equity/positions`, headers).catch(() => null),
   ]);
   if (!pos.ok || !Array.isArray(pos.data)) {
     throw new Error(`Trading 212 API: ${pos.status} ${pos.text.slice(0, 120)}`);
   }
+  // Custo real de cada posição na moeda da conta (walletImpact.totalCost: câmbio da data de compra + comissões).
+  // Sem isto o browser reconstruía o custo como valor − ppl − fxPpl, o que contava o efeito cambial a dobrar
+  // nas ações em USD (ex.: MSTR). Se o pedido falhar, mantém o wi anterior em vez de o perder.
+  const wiBy: Record<string, unknown> = {};
+  if (wallet?.ok && Array.isArray(wallet.data)) {
+    for (const w of wallet.data) {
+      const t = w?.instrument?.ticker, wi = w?.walletImpact;
+      if (t && wi) wiBy[t] = { ccy: wi.currency ?? null, cost: num(wi.totalCost), value: num(wi.currentValue), pnl: num(wi.unrealizedProfitLoss), fx: num(wi.fxImpact) };
+    }
+  } else if (prev) {
+    for (const p of prev.positions) if (p?.wi) wiBy[p.ticker] = p.wi;
+  }
+  for (const p of pos.data) if (wiBy[p.ticker]) p.wi = wiBy[p.ticker];
   let account: Record<string, unknown> | null = null;
   let accountError: string | null = null;
   if (summary.ok && summary.data) {

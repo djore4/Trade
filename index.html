@@ -801,6 +801,7 @@ async function loadT212(force) {
 const T_GUESS = t => /_US_EQ$/.test(t) ? 'USD' : /d_EQ$/.test(t) ? 'EUR' : /l_EQ$/.test(t) ? 'GBX' : null;
 const cleanTicker = t => { let s = String(t || '?').split('_')[0]; if (/^[A-Z0-9]{2,}[a-z]$/.test(s)) s = s.slice(0, -1); return s; };
 
+const wiOk = (w, ac) => !!w && w.cost > 0 && w.value > 0 && (!w.ccy || w.ccy === ac);
 function buildModel() {
   const M = { holdings: [], fut: [], t: null, b: null, fxMissing: false, adj: 0 };
 
@@ -813,16 +814,17 @@ function buildModel() {
       const qty = n(p.quantity), px = n(p.currentPrice), avg = n(p.averagePrice);
       const vAc = conv(qty * px, ccy, ac);
       if (vAc == null) M.fxMissing = true;
-      return { p, ins, ccy, qty, px, avg, vAc, pnlAc: n(p.ppl) + n(p.fxPpl) };
+      return { p, ins, ccy, qty, px, avg, vAc, pnlAc: n(p.ppl) + n(p.fxPpl), wi: wiOk(p.wi, ac) ? p.wi : null };
     });
     const sum = rows.reduce((a, r) => a + (r.vAc || 0), 0);
     const real = st.acct && st.acct.value > 0 ? st.acct.value : null;
     const k = real && sum > 0 ? real / sum : 1;    // normaliza para o valor oficial da T212
     let tVal = 0, tCost = 0;
     rows.forEach(r => {
-      if (r.vAc == null) return;
-      const vAc = r.vAc * k, cAc = vAc - r.pnlAc;
-      const v = conv(vAc, ac, base), c = conv(cAc, ac, base), pl = conv(r.pnlAc, ac, base);
+      if (r.vAc == null && !r.wi) return;
+      // Com walletImpact (T212) usa o custo e o valor oficiais da posição; senão reconstrói a partir do ppl.
+      const vAc = r.wi ? r.wi.value : r.vAc * k, cAc = r.wi ? r.wi.cost : vAc - r.pnlAc, pAc = vAc - cAc;
+      const v = conv(vAc, ac, base), c = conv(cAc, ac, base), pl = conv(pAc, ac, base);
       if (v == null) { M.fxMissing = true; return; }
       const type = (r.ins.type || '').toUpperCase();
       M.holdings.push({
