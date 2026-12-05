@@ -990,12 +990,10 @@ function renderStatus() {
   const fxCh = fx.eurusd && fx.eurusdPrev ? (fx.eurusd / fx.eurusdPrev - 1) * 100 : null;
   const fxCol = fxCh == null ? null : Math.abs(fxCh) < 0.05 ? 'var(--amber)' : fxCh > 0 ? 'var(--red)' : 'var(--green)';
   const fxTip = fxCh == null ? '' : `${fxCh > 0 ? '+' : ''}${fmt(fxCh, 2)}% vs dia anterior · ${fxCh > 0 ? 'prejudica' : fxCh < -0.05 ? 'favorece' : 'sem impacto relevante em'} ativos em USD`;
-  const liqF = M && M.fut ? M.fut.filter(f => f.liqDist != null).sort((a, b) => a.liqDist - b.liqDist)[0] : null;
   const lastAt = Math.max(st.at.bb || 0, st.at.t || 0), ageS = lastAt ? (Date.now() - lastAt) / 1000 : 0;
   const stale = ageS > 120 ? `<span class="amber" title="Última atualização com sucesso">⚠ dados de há ${ageS < 3600 ? Math.round(ageS / 60) + ' min' : Math.round(ageS / 3600) + ' h'}</span>` : '';
   $('status').innerHTML = chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
     + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
-    + (liqF ? chip(`${esc(liqF.coin)} liq <b class="num">${fmt(liqF.liqDist, 1)}%</b>`, true, `Distância do preço atual ao preço de liquidação (${price(liqF.liq)})`, 0, liqF.liqDist < 15 ? 'var(--red)' : liqF.liqDist < 25 ? 'var(--amber)' : 'var(--green)') : '')
     + (M && M.fut && M.fut.some(f => f.symbol === 'APTUSDT') ? '<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade APT" style="margin-left:auto">Diário APT</span>' : '')
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
