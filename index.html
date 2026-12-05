@@ -1500,6 +1500,10 @@ function renderDiary() {
   const nReds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'reduce').length, 0);
   const st0 = new Date(D.start), mark = D.mark || last.c, aptChg = days[0].o ? (mark / days[0].o - 1) * 100 : 0;
   const liqDist = D.liq > 0 && mark > 0 ? Math.abs(mark - D.liq) / mark * 100 : null;
+  // lucro estimado se o preço chegar ao TP definido (posição atual, vs. preço médio; não inclui comissões de fecho)
+  const pf = M && M.fut && M.fut.find(f => f.symbol === (D.symbol || 'APTUSDT')), tpPx = pf ? pf.tp : 0;
+  const tpPnl = tpPx > 0 && pf.avg > 0 && pf.size > 0 ? (pf.long ? tpPx - pf.avg : pf.avg - tpPx) * pf.size : null;
+  const tpMv = tpPnl != null && mark > 0 ? (tpPx / mark - 1) * 100 : null;
   const fmtDay = k => { const t = dyDate(k); return `${t.getDate()} ${MES[t.getMonth()]}`; };
   const sv = (k, v, s, c) => `<div><div class="k">${k}</div><div class="v num ${c || ''}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
   const maxAbs = Math.max(1e-9, ...days.map(d => Math.abs(d.dpnl)));
@@ -1516,6 +1520,7 @@ function renderDiary() {
       ${worst && worst.dpnl < 0 ? sv('Pior dia', dyUsd(worst.dpnl, 0), fmtDay(worst.day), 'neg') : ''}
       ${sv('Pico / fundo', `${dyUsd(peak.pmax, 0)}`, `fundo ${dyUsd(trough.pmin, 0)}`)}
       ${sv('Execuções', `${nAdds} ↑ · ${nReds} ↓`, `reforços: ${qv(fmt(qAdds, 0))} APT`)}
+      ${tpPnl != null ? sv('Lucro no TP', qv(dyUsd(tpPnl, 0)), `TP ${price(tpPx)} · ${pct(tpMv, 1)} do preço${pf.im > 0 ? ` · ${qv(pct(tpPnl / pf.im * 100, 0))} da margem` : ''}`, cls(tpPnl)) : ''}
       ${liqDist != null ? sv('Liquidação', price(D.liq), `a ${fmt(liqDist, 1)}% do preço`, liqDist < 15 ? 'neg' : liqDist < 30 ? 'amber' : '') : ''}
     </div>
     <div class="dyheat" aria-label="Um quadrado por dia: cor = resultado do dia">${heat}</div>
