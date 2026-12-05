@@ -214,6 +214,8 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .fxbox{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-height:88vh;overflow:auto;box-shadow:0 -20px 50px var(--shadow);animation:sheetup .28s cubic-bezier(.2,.9,.3,1)}
 .fxbox::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px}
 @media (min-width:600px){.fxov{align-items:center;padding:16px}.fxbox{width:min(420px,100%);border-radius:20px;padding:18px 20px 20px;box-shadow:0 24px 60px var(--shadow);animation:popin .22s ease-out}.fxbox::before{display:none}}
+@media (min-width:600px){.fxbox.dybox{width:min(760px,100%)}}
+.fxbox.dybox{max-height:90vh}
 @keyframes fade{from{opacity:0}}
 @keyframes sheetup{from{transform:translateY(40px);opacity:.4}}
 @keyframes popin{from{transform:scale(.96);opacity:0}}
@@ -544,7 +546,7 @@ body.ai-open{overflow:hidden}
           </div>
     <div class="card" id="tLiq" hidden></div>
     <div class="card" id="tDetail"></div>
-    <div class="card" id="tDiary" hidden><h2>Diário de bordo APT</h2><div class="dy" id="diary"></div></div>
+    <div id="diaryHold" hidden><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
     <div class="card" id="tAlerts"><h2>Alertas <span class="mut" id="alCount"></span></h2><div id="alPush"></div><div id="alForm"></div><div id="alList"></div></div>
     <div class="card" id="tPpr" hidden></div>
@@ -1384,7 +1386,7 @@ function renderNews() {
     <div class="meta">${i.tag ? `<span class="chip" style="margin:0">${esc(i.tag)}</span>` : ''}<span>${esc(i.src)}</span><span>${ago(i.ts)}</span></div></div></a>`).join('');
 }
 
-/* ── Diário de bordo APT (card no separador Trade) ─────────────────────── */
+/* ── Diário de bordo APT (janela aberta a partir da posição APT, no separador Trade) ─────────────────────── */
 // Um resumo por dia do trade APT/USDT desde a abertura (am-diary): factos do replay das execuções + texto do Claude (dias completos).
 const dy = { d: store.get('diary_cache', null), at: 0, errAt: 0, busy: false, err: null, filter: store.get('diary_filter', 'all') };
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -1477,7 +1479,7 @@ function dyCurve(days) {
   </svg>`;
 }
 function renderDiary() {
-  const el = $('diary'); if (!el || $('tDiary').hidden || $('v-trade').hidden) return;
+  const el = $('diary'); if (!el || !$('dyOv')) return;   // só desenha com a janela aberta
   const D = dy.d;
   if (!D) {
     el.innerHTML = dy.err ? `<div class="empty">Não foi possível carregar o diário: ${esc(dy.err)}<br><button class="pill" data-dyr style="margin-top:10px">Tentar outra vez</button></div>`
@@ -1544,6 +1546,20 @@ function renderDiary() {
     <div class="foot">Dias em hora de Lisboa. Resultado = realizado − comissões + funding + não realizado ao fecho de cada hora (replay das execuções da Bybit). ▲/▼ no gráfico = as tuas execuções; tracejado âmbar = preço médio. Textos escritos pelo Claude a partir só destes números, uma vez por dia completo${pend ? ` (${pend} por escrever: texto automático em itálico)` : ''}.${(D.notes || []).length ? ' Notas: ' + esc(D.notes.join(' · ')) : ''}</div>`;
 }
 matchMedia('(max-width:620px)').addEventListener?.('change', () => renderDiary());   // o gráfico muda de proporção ao rodar o ecrã
+function openDiary() {
+  if ($('dyOv')) return;
+  const ov = document.createElement('div'); ov.className = 'fxov'; ov.id = 'dyOv';
+  ov.innerHTML = `<div class="fxbox dybox" role="dialog" aria-modal="true" aria-label="Diário de bordo APT"><div class="sh-hd"><span class="sh-t">Diário de bordo · APT</span><button class="sh-x" aria-label="Fechar">×</button></div><div class="sh-body"></div></div>`;
+  const hold = $('diaryHold'), prevFocus = document.activeElement;
+  const close = () => { hold.appendChild($('diary')); ov.remove(); document.removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus(); } catch (e) {} };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.sh-x')) close(); });
+  document.addEventListener('keydown', onKey);
+  ov.querySelector('.sh-body').appendChild($('diary')); document.body.appendChild(ov);
+  ov.querySelector('.sh-x').focus({ preventScroll: true });
+  renderDiary(); loadDiary();
+}
+$('tDetail').addEventListener('click', e => { if (e.target.closest('[data-dyopen]')) openDiary(); });
 $('diary').addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) { const a = $('dy-' + g.dataset.go); if (!a) { dy.filter = 'all'; store.set('diary_filter', 'all'); renderDiary(); }
@@ -1940,14 +1956,11 @@ function renderTrade() {
   renderTradePpr();
   if (!items.length) {
     $('tSummary').innerHTML = '<div class="empty">Sem posições com gráfico (ações, ETFs ou futuros).</div>';
-    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; $('tDiary').hidden = true; renderMarginCalc(null); return;
+    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; renderMarginCalc(null); return;
   }
   let sel = curItem(items);
   if (!sel) { sel = items[0]; ui.sel = sel.id; saveUi(); if (!$('v-trade').hidden) loadCandles(true); }
 
-  // o diário só existe para o trade APT/USDT: aparece apenas com esse ativo selecionado
-  const dyOn = sel.kind === 'fut' && sel.full === 'APTUSDT';
-  if (dyOn === $('tDiary').hidden) { $('tDiary').hidden = !dyOn; if (dyOn) { renderDiary(); loadDiary(); } }
   const pprIt = pprTradeItems(), pos = items.concat(pprIt);
   const totPnl = pos.reduce((a, i) => a + (i.pnl || 0), 0);
   const futs = items.filter(i => i.kind === 'fut');
@@ -1970,7 +1983,7 @@ function renderTrade() {
   if (sel.kind === 'fut') {
     const f = sel.f, roe = f.im > 0 ? f.upl / f.im * 100 : 0;
     const dc = f.liqDist == null ? '' : f.liqDist < 15 ? 'neg' : f.liqDist < 25 ? 'amber' : 'pos';
-    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></h2>
+    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span>${f.symbol === 'APTUSDT' ? ' <button class="pill" data-dyopen style="margin-left:auto;padding:4px 12px;font-size:12px">Diário de bordo</button>' : ''}</h2>
       <div class="fgrid">${m('PnL aberto', smoney(sel.pnl) + ' · ' + pct(roe, 1), cls(f.upl))}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
@@ -2165,7 +2178,6 @@ function actRender() {
 function openTrade() {
   actLoad();
   renderTrade();
-  if (!$('tDiary').hidden) { renderDiary(); loadDiary(); }
   if (!ensureChart()) return;
   liqEnsure();
   const it = curItem(tradeItems());
