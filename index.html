@@ -537,6 +537,7 @@ body.ai-open{overflow:hidden}
       <div class="ctools">
         <div class="seg" id="tfSeg"></div>
         <div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button></div>
+        <span class="seg" id="liqSeg" hidden title="Janela do mapa de liquidações"><button data-lw="1d">24H</button><button data-lw="1w">1W</button><button data-lw="1m">1M</button></span>
         <span class="grow"></span>
         <button class="iconbtn" id="fsBtn" title="Ecrã inteiro" aria-label="Ecrã inteiro" style="width:32px;height:32px">⛶</button>
       </div>
@@ -544,13 +545,10 @@ body.ai-open{overflow:hidden}
       <div class="subpane" id="paneRsi" hidden><div class="sublbl" id="lblRsi">RSI (14)</div><div class="subchart" id="subRsi"></div></div>
       <div class="subpane" id="paneMacd" hidden><div class="sublbl" id="lblMacd">MACD (12,26,9)</div><div class="subchart" id="subMacd"></div></div>
           </div>
-    <div class="card" id="tLiq" hidden></div>
     <div class="card" id="tDetail"></div>
+    <div class="card" id="tDiaryCard" hidden><h2>Diário de bordo APT <button class="pill" data-dyopen style="margin-left:auto">Abrir diário</button></h2></div>
     <div id="diaryHold" hidden><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
-    <div class="card" id="tAlerts"><h2>Alertas <span class="mut" id="alCount"></span></h2><div id="alPush"></div><div id="alForm"></div><div id="alList"></div></div>
-    <div class="card" id="tPpr" hidden></div>
-    <div class="card" id="tAct" hidden></div>
   </main>
 
   <!-- ══ NOTÍCIAS ══ -->
@@ -1559,7 +1557,7 @@ function openDiary() {
   ov.querySelector('.sh-x').focus({ preventScroll: true });
   renderDiary(); loadDiary();
 }
-$('tDetail').addEventListener('click', e => { if (e.target.closest('[data-dyopen]')) openDiary(); });
+$('tDiaryCard').addEventListener('click', e => { if (e.target.closest('[data-dyopen]')) openDiary(); });
 $('diary').addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) { const a = $('dy-' + g.dataset.go); if (!a) { dy.filter = 'all'; store.set('diary_filter', 'all'); renderDiary(); }
@@ -1912,20 +1910,6 @@ function tradeItems() {
 }
 const curItem = items => items.find(i => i.id === ui.sel) || null;
 // PPR não têm cotação nem velas: ficam fora dos itens com gráfico e aparecem em cartão próprio e nos totais
-function pprTradeItems() {
-  return ((M && M.holdings) || []).filter(h => h.kind === 'ppr').map(h => ({ id: h.id, kind: 'ppr', label: h.label, tag: 'PPR', pnl: h.pnl, pct: h.pnlPct, h }));
-}
-function renderTradePpr() {
-  const funds = pprFunds.filter(f => f.buys.length), el = $('tPpr');
-  el.hidden = !funds.length; if (!funds.length) return;
-  el.innerHTML = `<h2>PPR <span>${funds.length}</span></h2>` + funds.map(f => {
-    const c = pprCalc(f), m = (k, v, cl) => `<div class="m"><div class="k">${k}</div><div class="v num ${cl || ''}">${v}</div></div>`;
-    return `<div style="margin-bottom:14px"><div style="font-weight:650;margin-bottom:6px">${esc(f.name)} <span class="chip">PPR</span></div>
-      <div class="fgrid">${m('Valor', money(c.value, 'EUR'))}${m('Investido', money(c.inv, 'EUR'))}${m('Resultado', c.priced ? smoney(c.pnl, 'EUR') + ' · ' + pct(c.pct, 1) : '—', c.priced ? cls(c.pnl) : '')}${m('Unidades', fmt(c.units, 4))}${m('Custo médio', c.units ? fmt(c.avg, 4) + ' €' : '—')}${m('Valor da unidade', c.priced ? fmt(f.price.v, 4) + ' €' : '—')}</div>
-      <div style="margin-top:8px">${pprSpark(pprSeries(f))}</div></div>`;
-  }).join('') + '<div class="foot">Sem cotação em tempo real: o valor da unidade é o que indicaste no Portefólio.</div>';
-}
-
 /* Calculadora de margem: quanto recua a liquidação ao adicionar margem (estimativa: cada 1 USD de margem desloca a liquidação 1/tamanho) */
 let calcF = null, calcVal = '';
 function marginCalcUpdate() {
@@ -1953,20 +1937,19 @@ function renderMarginCalc(f) {
 }
 function renderTrade() {
   const items = tradeItems();
-  renderTradePpr();
   if (!items.length) {
     $('tSummary').innerHTML = '<div class="empty">Sem posições com gráfico (ações, ETFs ou futuros).</div>';
-    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; renderMarginCalc(null); return;
+    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; $('tDiaryCard').hidden = true; renderMarginCalc(null); return;
   }
   let sel = curItem(items);
   if (!sel) { sel = items[0]; ui.sel = sel.id; saveUi(); if (!$('v-trade').hidden) loadCandles(true); }
 
-  const pprIt = pprTradeItems(), pos = items.concat(pprIt);
+  const pos = items;
   const totPnl = pos.reduce((a, i) => a + (i.pnl || 0), 0);
   const futs = items.filter(i => i.kind === 'fut');
   $('tSummary').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div><div class="lbl">Posições abertas</div><div class="big num" style="font-size:30px">${pos.length}</div>
-      <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length - pprIt.length} ação/ETF${pprIt.length ? ` · ${pprIt.length} PPR` : ''}</div></div>
+      <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div></div>
     <div style="text-align:right"><div class="lbl">PnL aberto</div><div class="num ${cls(totPnl)}" style="font-size:24px;font-weight:700">${smoney(totPnl)}</div>
       ${M && M.effLev != null ? `<div class="mut" style="font-size:12px">alavancagem Bybit ${fmt(M.effLev, 1)}×</div>` : ''}</div></div>`;
 
@@ -1983,7 +1966,7 @@ function renderTrade() {
   if (sel.kind === 'fut') {
     const f = sel.f, roe = f.im > 0 ? f.upl / f.im * 100 : 0;
     const dc = f.liqDist == null ? '' : f.liqDist < 15 ? 'neg' : f.liqDist < 25 ? 'amber' : 'pos';
-    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span>${f.symbol === 'APTUSDT' ? ' <button class="pill" data-dyopen style="margin-left:auto;padding:4px 12px;font-size:12px">Diário de bordo</button>' : ''}</h2>
+    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></h2>
       <div class="fgrid">${m('PnL aberto', smoney(sel.pnl) + ' · ' + pct(roe, 1), cls(f.upl))}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
@@ -1998,8 +1981,8 @@ function renderTrade() {
       ${m('Quantidade', qv(fmt(h.qty, h.qty % 1 ? 4 : 0)))}${m('Preço médio', av)}${m('Preço', px)}${m('Investido', money(h.cost))}${h.price > 0 && h.avg > 0 ? m('Para empatar', (h.avg / h.price >= 1 ? '+' : '') + fmt((h.avg / h.price - 1) * 100, 1) + '%', h.avg > h.price ? 'amber' : 'pos') : ''}</div>`;
   }
 
+  $('tDiaryCard').hidden = !(sel.kind === 'fut' && sel.full === 'APTUSDT');
   renderLevels();
-  renderAlerts(items, sel);
   liqEnsure();
 }
 function renderTfSeg() {
@@ -2152,31 +2135,7 @@ function selectTrade(id) {
   if (ui.sel === id) return;                         // sem scroll: a página fica onde o utilizador a deixou
   ui.sel = id; saveUi(); renderTrade(); loadCandles(true); startLive();
 }
-/* Atividade dos últimos 30 dias (diário Bybit: closed-pnl, já líquido de comissões) */
-const act = { trades: null, at: 0, busy: false, since: null };
-async function actLoad(force) {
-  if (act.busy || (!force && act.trades && Date.now() - act.at < 600000)) return;
-  act.busy = true;
-  try { const d = await amPost('am-journal', { action: 'list', limit: 2000 }, 20000, true); act.trades = d.trades || []; act.since = d.start || null; act.at = Date.now(); } catch (e) {} finally { act.busy = false; }
-  actRender();
-}
-function actRender() {
-  const el = $('tAct'); if (!el) return;
-  if (!act.trades) { el.hidden = true; return; }
-  const cut = Date.now() - 30 * 86400000, since = act.since ? Date.parse(act.since) : 0, from = Math.max(cut, since);
-  const T = act.trades.filter(t => Date.parse(t.closed_at) >= from);
-  if (!T.length) { el.hidden = true; return; }
-  const net = T.reduce((a, t) => a + (+t.pnl || 0), 0), fees = T.reduce((a, t) => a + (+t.fees || 0), 0), gross = net + fees;
-  const w = T.filter(t => +t.pnl > 0).length;
-  const usd = v => smoney(v, 'USD', 0), m = (k, v, c) => `<div class="m"><div class="k">${k}</div><div class="v num ${c || ''}">${v}</div></div>`;
-  const days = Math.max(1, Math.round((Date.now() - from) / 86400000));
-  el.hidden = false;
-  el.innerHTML = `<h2>Atividade · ${since > cut ? 'desde o início do trade atual' : 'últimos 30 dias'} <span class="mut">${days}d</span></h2>
-    <div class="fgrid">${m('Fechos', T.length)}${m('Acertos', fmt(w / T.length * 100, 0) + '%')}${m('PnL bruto', usd(gross), cls(gross))}${m('Comissões', usd(-fees), fees > 0 ? 'neg' : '')}${m('PnL líquido', usd(net), cls(net))}${m('Comissões / PnL bruto', gross > 0 ? fmt(fees / gross * 100, 0) + '%' : '—', fees > Math.abs(gross) * 0.3 ? 'amber' : '')}</div>
-    <div class="foot">Valores em USD, só futuros lineares Bybit (closed-pnl). As liquidações não aparecem discriminadas e o funding pode não estar incluído.</div>`;
-}
 function openTrade() {
-  actLoad();
   renderTrade();
   if (!ensureChart()) return;
   liqEnsure();
@@ -2296,110 +2255,8 @@ const alertText = a => {
 async function loadAlerts() {
   al.at = Date.now();
   try { const d = await alertApi({ action: 'list' }); al.list = d.alerts || []; al.subs = d.subscribers || 0; al.err = null; } catch (e) { al.err = e.message; }
-  if (!$('v-trade').hidden) renderAlerts();
   renderNotifs(); renderLevels();
 }
-const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const b64u = s => { const raw = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
-const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('service worker indisponível (abre a app por https)')), 8000))]);
-async function pushStatus() {
-  if (!pushSupported()) return 'unsupported';
-  if (Notification.permission === 'denied') return 'denied';
-  try { const sub = await (await swReady()).pushManager.getSubscription(); return sub ? 'on' : 'off'; } catch (e) { return 'off'; }
-}
-async function enablePush() {
-  if (!pushSupported()) throw new Error('este navegador não suporta notificações push');
-  if (await Notification.requestPermission() !== 'granted') throw new Error('permissão recusada — ativa as notificações nas definições do navegador');
-  const reg = await swReady(), cfg = await alertApi({ action: 'config' });
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cfg.vapidPublic) });
-  await alertApi({ action: 'subscribe', subscription: sub.toJSON() });
-}
-async function disablePush() {
-  const sub = await (await swReady()).pushManager.getSubscription();
-  if (sub) { await alertApi({ action: 'unsubscribe', subscription: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
-}
-function alMsg(t, bad) { al.msg = t; al.msgBad = !!bad; const el = $('alMsg'); if (el) { el.textContent = t; el.className = 'mut ' + (bad ? 'neg' : ''); } }
-function lastPrice(it) {
-  if (!it) return 0;
-  if (it.kind === 'fut') return it.f.mark;
-  if (it.kind === 'stock') return it.h.price;
-  return 0;
-}
-function renderPushRow() {
-  const s = al.push;
-  const txt = { unsupported: 'Este navegador não suporta notificações push.' + (isIOS() && !isStandalone() ? ' No iPhone, instala primeiro a app (Partilhar → Adicionar ao ecrã principal).' : ''),
-    denied: 'Notificações bloqueadas nas definições do navegador.', on: `Notificações ativas neste dispositivo · ${al.subs} dispositivo${al.subs === 1 ? '' : 's'} registado${al.subs === 1 ? '' : 's'}`,
-    off: 'Notificações desligadas neste dispositivo: os alertas só aparecem aqui na app.', null: 'A verificar notificações…' }[s];
-  $('alPush').innerHTML = `<div class="alrow" style="margin-top:0"><span style="flex:1;min-width:180px;font-size:13px" class="${s === 'on' ? 'pos' : 'mut'}">${s === 'on' ? '🔔' : '🔕'} ${esc(txt)}</span>
-    ${s === 'off' ? '<button class="btn" data-act="push-on">Ativar notificações</button>' : ''}
-    ${s === 'on' ? '<button class="pill" data-act="push-test">Enviar teste</button><button class="pill" data-act="push-off">Desligar</button>' : ''}</div>
-    <div class="mut" id="alMsg" style="font-size:12px;min-height:16px;margin-top:6px">${esc(al.msg)}</div>`;
-  const m = $('alMsg'); if (m && al.msgBad) m.classList.add('neg');
-}
-function renderAlertForm(sel) {
-  if (!sel) { $('alForm').innerHTML = ''; al.formFor = null; return; }
-  if (al.formFor === sel.id) return;                       // não reconstrói: preserva o que o utilizador está a escrever
-  al.formFor = sel.id;
-  const px = lastPrice(sel), p = prec(px || 1);
-  $('alForm').innerHTML = `<div class="alform"><div class="lbl">Novo alerta · ${esc(sel.label)}${px ? ` <span style="text-transform:none;letter-spacing:0">(preço atual ${price(px)})</span>` : ''}</div>
-    <div class="alrow"><div class="seg" id="alOp"><button data-op="above" class="on">Acima de</button><button data-op="below">Abaixo de</button></div>
-      <input class="px num" id="alPx" inputmode="decimal" value="${px ? px.toFixed(p) : ''}" aria-label="Preço do alerta">
-      <label class="rep"><input type="checkbox" id="alRep"> repetir</label><button class="btn" data-act="al-price">Criar</button></div>
-    <div class="presets" style="margin-top:8px">${[2, 5, 10, -2, -5, -10].map(v => `<button class="pill" data-act="al-chip" data-pct="${v}" style="padding:4px 10px;font-size:12px">${v > 0 ? '+' : '−'}${Math.abs(v)}%</button>`).join('')}</div>
-    ${sel.kind === 'fut' ? `<div class="alrow" style="margin-top:14px"><span style="font-size:13px">Avisar quando faltar menos de</span><input class="px num" id="alLiq" style="width:64px" value="10" inputmode="decimal" aria-label="% à liquidação"><span style="font-size:13px">% para a liquidação</span><button class="btn" data-act="al-liq">Criar</button></div>` : ''}</div>`;
-}
-function renderAlertList() {
-  const act = al.list.filter(a => a.active), done = al.list.filter(a => !a.active);
-  $('alCount').textContent = act.length ? `${act.length} ativo${act.length > 1 ? 's' : ''}` : '';
-  const row = a => {
-    const what = a.kind === 'liq' ? `${esc(a.label)} · menos de ${fmt(Number(a.level), 0)}% da liquidação` : `${esc(a.label)} ${a.op === 'above' ? 'acima de' : 'abaixo de'} ${price(Number(a.level))}`;
-    const meta = a.triggered_at ? `disparado ${ago(Date.parse(a.triggered_at))} · ${a.kind === 'liq' ? fmt(Number(a.trigger_value), 1) + '%' : price(Number(a.trigger_value))}${a.active ? ' · repete' : ''}` : `ativo${a.repeat ? ' · repete' : ''}`;
-    return `<div class="alitem"><span style="font-size:16px">${a.kind === 'liq' ? '⚠' : a.op === 'above' ? '↑' : '↓'}</span><div><div style="font-weight:600">${what}</div><div class="mut" style="font-size:12px">${meta}</div></div>
-      <span style="display:flex;gap:4px">${!a.active ? `<button class="x" data-act="al-rearm" data-id="${a.id}" title="Re-armar" aria-label="Re-armar">↻</button>` : ''}<button class="x" data-act="al-del" data-id="${a.id}" title="Apagar" aria-label="Apagar">×</button></span></div>`;
-  };
-  $('alList').innerHTML = al.err ? `<div class="mut neg" style="font-size:12.5px">Alertas indisponíveis: ${esc(al.err)}</div>`
-    : (act.length || done.length) ? (act.length ? act.map(row).join('') : '') + (done.length ? `<div class="ngroup">Disparados</div>` + done.slice(0, 8).map(row).join('') : '')
-    : '<div class="empty" style="padding:12px">Sem alertas. Cria o primeiro acima.</div>';
-}
-function renderAlerts(items, sel) {
-  items = items || tradeItems(); sel = sel || curItem(items);
-  renderPushRow(); renderAlertForm(sel); renderAlertList();
-  pushStatus().then(s => { if (s !== al.push) { al.push = s; renderPushRow(); } });
-}
-async function createAlert(alert) {
-  try {
-    const d = await alertApi({ action: 'create', alert });
-    await loadAlerts();
-    const cur = alert.kind === 'price' ? lastPrice(curItem(tradeItems())) : 0;
-    const already = alert.kind === 'price' && cur && (alert.op === 'above' ? cur >= alert.level : cur <= alert.level);
-    alMsg(already ? 'Alerta criado, mas a condição já se verifica: dispara no próximo minuto.' : 'Alerta criado ✓', false);
-    return d;
-  } catch (e) { alMsg('Não consegui criar o alerta: ' + e.message, true); }
-}
-$('tAlerts').addEventListener('click', async e => {
-  const b = e.target.closest('[data-act],[data-op]'); if (!b) return;
-  if (b.dataset.op) { document.querySelectorAll('#alOp button').forEach(x => x.classList.toggle('on', x === b)); return; }
-  const act = b.dataset.act, sel = curItem(tradeItems());
-  try {
-    if (act === 'push-on') { b.disabled = true; alMsg('A ativar…'); await enablePush(); al.push = 'on'; await loadAlerts(); alMsg('Notificações ativadas ✓', false); renderPushRow(); }
-    else if (act === 'push-off') { await disablePush(); al.push = 'off'; await loadAlerts(); alMsg('Notificações desligadas.', false); renderPushRow(); }
-    else if (act === 'push-test') { const r = await alertApi({ action: 'test' }); alMsg(r.sent ? `Teste enviado a ${r.sent} dispositivo${r.sent > 1 ? 's' : ''} ✓` : 'Nenhum dispositivo registado.', !r.sent); }
-    else if (act === 'al-chip') { const px = lastPrice(sel), v = Number(b.dataset.pct); if (px) { $('alPx').value = (px * (1 + v / 100)).toFixed(prec(px)); document.querySelectorAll('#alOp button').forEach(x => x.classList.toggle('on', x.dataset.op === (v > 0 ? 'above' : 'below'))); } }
-    else if (act === 'al-price' && sel) {
-      const level = parseFloat(String($('alPx').value).replace(',', '.')), op = document.querySelector('#alOp .on').dataset.op;
-      if (!(level > 0)) return alMsg('Indica um preço válido.', true);
-      await createAlert({ kind: 'price', source: sel.src.source, symbol: sel.src.symbol, label: sel.label, op, level, repeat: $('alRep').checked });
-    }
-    else if (act === 'al-liq' && sel) {
-      const level = parseFloat(String($('alLiq').value).replace(',', '.'));
-      if (!(level > 0 && level < 100)) return alMsg('Indica uma percentagem entre 0 e 100.', true);
-      await createAlert({ kind: 'liq', source: 'bybit', symbol: sel.src.symbol, label: sel.label, level });
-    }
-    else if (act === 'al-del') { await alertApi({ action: 'delete', id: Number(b.dataset.id) }); await loadAlerts(); }
-    else if (act === 'al-rearm') { await alertApi({ action: 'rearm', id: Number(b.dataset.id) }); await loadAlerts(); }
-  } catch (err) { alMsg(err.message, true); if (b.disabled) b.disabled = false; }
-});
 
 /* ── Evolução do portefólio por período (1H / 4H / 24H / 1W) ─────────────────────
    Reconstruída a partir do histórico de preços de mercado das posições atuais (velas Bybit/Yahoo + câmbio),
@@ -2598,8 +2455,7 @@ function liqSymbolFor(it) {
 const liqWin = () => ui.liqWin || '1w';
 function liqClear() { if (ch.liq) ch.liq.setData([], 0); }
 function liqEnsure() {
-  $('tLiq').hidden = !ui.ind.liq;
-  if (!ui.ind.liq) { liqClear(); return; }
+  if (!ui.ind.liq) { liqClear(); renderLiqPanel(null, null); return; }
   if (!ch.chart) return;
   const it = curItem(tradeItems()), sym = liqSymbolFor(it), key = sym ? `${sym}|${liqWin()}` : '';
   if (!sym) { liq.key = ''; liq.data = null; liq.err = null; liqClear(); renderLiqPanel(it, null); return; }
@@ -2617,29 +2473,11 @@ async function loadLiq(sym, key) {
   liq.busy = false; renderLiqPanel(curItem(tradeItems()), sym);
 }
 const usdK = v => v >= 1e6 ? '$' + fmt(v / 1e6, 2) + 'M' : v >= 1e3 ? '$' + fmt(v / 1e3, 0) + 'k' : '$' + fmt(v, 0);
-function renderLiqPanel(it, sym) {
-  const d = liq.data, el = $('tLiq');
-  const seg = `<span class="seg" id="liqSeg">${[['1d', '24H'], ['1w', '1W'], ['1m', '1M']].map(([v, l]) => `<button data-lw="${v}" class="${liqWin() === v ? 'on' : ''}">${l}</button>`).join('')}</span>`;
-  const head = `<h2>Mapa de liquidações${sym ? ' · ' + esc(sym) : ''} ${sym ? seg : ''}</h2>`;
-  if (!sym) { el.hidden = true; el.innerHTML = ''; return; }
-  if (liq.err) { el.innerHTML = head + `<div class="mut neg" style="font-size:13px">Não consegui carregar o mapa: ${esc(liq.err)}</div>`; return; }
-  if (!d) { el.innerHTML = head + `<div class="sk" style="height:90px"></div>`; return; }
-  const P = d.price, f = it && it.kind === 'fut' ? it.f : null;
-  let ins = '';
-  if (f && f.liq > 0) {
-    const side = f.long ? d.clusters.long : d.clusters.short;
-    const far = side.length ? (f.long ? Math.min(...side.map(c => c.p)) : Math.max(...side.map(c => c.p))) : null;
-    const sameSide = d.bins.filter(b => f.long ? (b.l > 0 && b.p >= f.liq) : (b.s > 0 && b.p <= f.liq)).reduce((a, b) => a + (f.long ? b.l : b.s), 0);
-    const tot = f.long ? d.totals.long : d.totals.short, share = tot > 0 ? sameSide / tot * 100 : 0;
-    const beyond = far != null && (f.long ? f.liq < far : f.liq > far);
-    ins = `<div class="liqins">A tua liquidação (<b>${price(f.liq)}</b>, ${pct((f.liq / P - 1) * 100, 1)}) ${far == null ? 'não tem aglomerados estimados do mesmo lado.' : beyond
-      ? `fica <b>${fmt(Math.abs(f.liq / far - 1) * 100, 1)}% para lá</b> do aglomerado ${f.long ? 'mais fundo' : 'mais alto'} estimado (${price(far)}): o preço tem de atravessar ${fmt(share, 0)}% das liquidações estimadas do teu lado antes de chegar a ti.`
-      : `está <b>dentro da zona de aglomerados</b> estimados (o mais ${f.long ? 'fundo' : 'alto'} está em ${price(far)}): zona onde é provável o preço ser puxado.`}</div>`;
-  }
-  el.innerHTML = head + `<div class="liqleg"><span><i style="background:rgba(255,93,108,.8)"></i>Longs (liquidam se o preço cair)</span><span><i style="background:rgba(57,197,212,.8)"></i>Shorts (liquidam se subir)</span></div>
-    <div style="font-size:13px;margin-bottom:10px">Estimado na janela: <b class="num neg">longs ${usdK(d.totals.long)}</b> abaixo do preço · <b class="num" style="color:#39c5d4">shorts ${usdK(d.totals.short)}</b> acima · open interest total <b class="num">${usdK(d.oiUsd)}</b></div>${ins}`;
+function renderLiqPanel(it, sym) {      // o painel de texto foi removido: só resta o seletor de janela junto ao gráfico
+  const seg = $('liqSeg'); seg.hidden = !ui.ind.liq || !sym;
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lw === liqWin()));
 }
-$('tLiq').addEventListener('click', e => { const b = e.target.closest('[data-lw]'); if (!b) return; ui.liqWin = b.dataset.lw; saveUi(); liq.key = ''; liqEnsure(); });
+$('liqSeg').addEventListener('click', e => { const b = e.target.closest('[data-lw]'); if (!b) return; ui.liqWin = b.dataset.lw; saveUi(); liq.key = ''; liqEnsure(); });
 
 /* ── navegação / eventos ─────────────────────────────────────────────────── */
 /* ── Risco dinâmico (item 3): beta/volatilidade vs BTC e funding ─────────── */
