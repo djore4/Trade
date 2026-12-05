@@ -544,11 +544,11 @@ body.ai-open{overflow:hidden}
           </div>
     <div class="card" id="tLiq" hidden></div>
     <div class="card" id="tDetail"></div>
+    <div class="card" id="tDiary" hidden><h2>Diário de bordo APT</h2><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
     <div class="card" id="tAlerts"><h2>Alertas <span class="mut" id="alCount"></span></h2><div id="alPush"></div><div id="alForm"></div><div id="alList"></div></div>
     <div class="card" id="tPpr" hidden></div>
     <div class="card" id="tAct" hidden></div>
-    <div class="card"><h2>Diário de bordo APT</h2><div class="dy" id="diary"></div></div>
   </main>
 
   <!-- ══ NOTÍCIAS ══ -->
@@ -1477,7 +1477,7 @@ function dyCurve(days) {
   </svg>`;
 }
 function renderDiary() {
-  const el = $('diary'); if (!el || $('v-trade').hidden) return;
+  const el = $('diary'); if (!el || $('tDiary').hidden || $('v-trade').hidden) return;
   const D = dy.d;
   if (!D) {
     el.innerHTML = dy.err ? `<div class="empty">Não foi possível carregar o diário: ${esc(dy.err)}<br><button class="pill" data-dyr style="margin-top:10px">Tentar outra vez</button></div>`
@@ -1940,11 +1940,14 @@ function renderTrade() {
   renderTradePpr();
   if (!items.length) {
     $('tSummary').innerHTML = '<div class="empty">Sem posições com gráfico (ações, ETFs ou futuros).</div>';
-    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; renderMarginCalc(null); return;
+    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; $('tDiary').hidden = true; renderMarginCalc(null); return;
   }
   let sel = curItem(items);
   if (!sel) { sel = items[0]; ui.sel = sel.id; saveUi(); if (!$('v-trade').hidden) loadCandles(true); }
 
+  // o diário só existe para o trade APT/USDT: aparece apenas com esse ativo selecionado
+  const dyOn = sel.kind === 'fut' && sel.full === 'APTUSDT';
+  if (dyOn === $('tDiary').hidden) { $('tDiary').hidden = !dyOn; if (dyOn) { renderDiary(); loadDiary(); } }
   const pprIt = pprTradeItems(), pos = items.concat(pprIt);
   const totPnl = pos.reduce((a, i) => a + (i.pnl || 0), 0);
   const futs = items.filter(i => i.kind === 'fut');
@@ -2162,7 +2165,7 @@ function actRender() {
 function openTrade() {
   actLoad();
   renderTrade();
-  renderDiary(); loadDiary();
+  if (!$('tDiary').hidden) { renderDiary(); loadDiary(); }
   if (!ensureChart()) return;
   liqEnsure();
   const it = curItem(tradeItems());
