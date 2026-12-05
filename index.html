@@ -994,7 +994,10 @@ function renderStatus() {
   const stale = ageS > 120 ? `<span class="amber" title="Última atualização com sucesso">⚠ dados de há ${ageS < 3600 ? Math.round(ageS / 60) + ' min' : Math.round(ageS / 3600) + ' h'}</span>` : '';
   $('status').innerHTML = chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
     + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
-    + (M && M.fut && M.fut.some(f => f.symbol === 'APTUSDT') ? '<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade APT" style="margin-left:auto">Diário APT</span>' : '')
+    + (() => { const apt = M && M.fut && M.fut.find(f => f.symbol === 'APTUSDT'); if (!apt) return '';
+      // luz: cor = distância à liquidação (vermelho < 15%, laranja < 25%, verde acima)
+      const lc = apt.liqDist == null ? 'var(--mut)' : apt.liqDist < 15 ? 'var(--red)' : apt.liqDist < 25 ? 'var(--amber)' : 'var(--green)';
+      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade APT" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário APT</span>`; })()
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
