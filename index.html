@@ -995,6 +995,7 @@ function renderStatus() {
   $('status').innerHTML = chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
     + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
     + (liqF ? chip(`${esc(liqF.coin)} liq <b class="num">${fmt(liqF.liqDist, 1)}%</b>`, true, `Distância do preço atual ao preço de liquidação (${price(liqF.liq)})`, 0, liqF.liqDist < 15 ? 'var(--red)' : liqF.liqDist < 25 ? 'var(--amber)' : 'var(--green)') : '')
+    + (M && M.fut && M.fut.some(f => f.symbol === 'APTUSDT') ? '<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade APT" style="margin-left:auto">Diário APT</span>' : '')
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
@@ -1557,7 +1558,6 @@ function openDiary() {
   ov.querySelector('.sh-x').focus({ preventScroll: true });
   renderDiary(); loadDiary();
 }
-$('tDetail').addEventListener('click', e => { if (e.target.closest('[data-dyopen]')) openDiary(); });
 $('diary').addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) { const a = $('dy-' + g.dataset.go); if (!a) { dy.filter = 'all'; store.set('diary_filter', 'all'); renderDiary(); }
@@ -1696,8 +1696,8 @@ function gauge(v) {
     <circle cx="${cx}" cy="${cy}" r="6" fill="var(--text)"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="var(--card)"/>
   </svg>`;
 }
-$('status').addEventListener('click', e => { if (e.target.closest('[data-fx]')) showFx(); else if (e.target.closest('[data-fng]')) showFng(); });
-$('status').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; if (e.target.closest('[data-fx]')) { e.preventDefault(); showFx(); } else if (e.target.closest('[data-fng]')) { e.preventDefault(); showFng(); } });
+$('status').addEventListener('click', e => { if (e.target.closest('[data-dy]')) openDiary(); else if (e.target.closest('[data-fx]')) showFx(); else if (e.target.closest('[data-fng]')) showFng(); });
+$('status').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; if (e.target.closest('[data-dy]')) { e.preventDefault(); openDiary(); return; } if (e.target.closest('[data-fx]')) { e.preventDefault(); showFx(); } else if (e.target.closest('[data-fng]')) { e.preventDefault(); showFng(); } });
 
 /* ── What-if ─────────────────────────────────────────────────────────────── */
 const scen = Object.assign({ pct: {}, fx: 0 }, store.get('scen', {}));
@@ -1966,7 +1966,7 @@ function renderTrade() {
   if (sel.kind === 'fut') {
     const f = sel.f, roe = f.im > 0 ? f.upl / f.im * 100 : 0;
     const dc = f.liqDist == null ? '' : f.liqDist < 15 ? 'neg' : f.liqDist < 25 ? 'amber' : 'pos';
-    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span>${f.symbol === 'APTUSDT' ? ' <button class="pill" data-dyopen style="margin-left:auto;padding:4px 12px;font-size:12px">Diário APT</button>' : ''}</h2>
+    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></h2>
       <div class="fgrid">${m('PnL aberto', smoney(sel.pnl) + ' · ' + pct(roe, 1), cls(f.upl))}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
