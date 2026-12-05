@@ -49,6 +49,24 @@ async function fetchPositions(queryString: string, apiKey: string, apiSecret: st
   return data?.result?.list ?? [];
 }
 
+// Ordens abertas (limite) dos futuros lineares — /v5/order/realtime também exige symbol OU settleCoin.
+// Falha silenciosa: sem ordens a app continua a funcionar só com as posições.
+async function fetchOpenOrders(settleCoin: string, apiKey: string, apiSecret: string) {
+  try {
+    const queryString = `category=linear&limit=50&settleCoin=${settleCoin}`;
+    const timestamp = Date.now().toString();
+    const recvWindow = '5000';
+    const signature = await hmacSign(`${timestamp}${apiKey}${recvWindow}${queryString}`, apiSecret);
+    const response = await fetch(`https://api.bybit.com/v5/order/realtime?${queryString}`, {
+      headers: { 'X-BAPI-API-KEY': apiKey, 'X-BAPI-SIGN': signature, 'X-BAPI-TIMESTAMP': timestamp, 'X-BAPI-RECV-WINDOW': recvWindow },
+    });
+    const data = await response.json();
+    return data?.retCode === 0 ? (data?.result?.list ?? []) : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
 // settleCoins inversos = moedas-base de todos os contratos inversos (catalogo
 // publico, sem auth). Fallback para os principais se a chamada falhar.
 async function inverseSettleCoins(): Promise<string[]> {
@@ -100,15 +118,17 @@ Deno.serve(async (req: Request) => {
     }
 
     // Ordem alfabetica: category vem antes de settleCoin.
-    const [linearUsdt, linearUsdc, inverseList] = await Promise.all([
+    const [linearUsdt, linearUsdc, inverseList, ordUsdt, ordUsdc] = await Promise.all([
       fetchPositions('category=linear&settleCoin=USDT', apiKey, apiSecret, true),
       fetchPositions('category=linear&settleCoin=USDC', apiKey, apiSecret, true),
       fetchInverse(apiKey, apiSecret),
+      fetchOpenOrders('USDT', apiKey, apiSecret),
+      fetchOpenOrders('USDC', apiKey, apiSecret),
     ]);
 
     const allPositions = [...linearUsdt, ...linearUsdc, ...inverseList];
 
-    return new Response(JSON.stringify({ result: { list: allPositions } }), {
+    return new Response(JSON.stringify({ result: { list: allPositions }, orders: [...ordUsdt, ...ordUsdc] }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });

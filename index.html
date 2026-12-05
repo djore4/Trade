@@ -768,8 +768,9 @@ async function loadBybit() {
     const acc = w?.balance?.result?.list?.[0];
     if (!acc) throw new Error(w?.balance?.retMsg || 'Wallet Bybit sem dados');
     st.bbPos = (p?.result?.list || []).filter(x => n(x.size) > 0);
+    st.bbOrd = (p?.orders || []).filter(o => o.side === 'Buy' && !o.reduceOnly && !o.stopOrderType && n(o.price) > 0);   // ordens de compra abertas (limite)
     st.bbWal = acc; st.err.bb = null; st.at.bb = Date.now();
-  } catch (e) { st.err.bb = e.message; st.bbPos = null; st.bbWal = null; }
+  } catch (e) { st.err.bb = e.message; st.bbPos = null; st.bbWal = null; st.bbOrd = null; }
 }
 const T_CACHE = 't212cache';
 function applyT212(d) {
@@ -2097,6 +2098,7 @@ function drawLevels(it, add) {
   if (it.kind === 'fut') {
     const f = it.f; add(f.avg, 'Entrada', '#5b8cff', 2); if (f.liq) add(f.liq, 'Liquidação', cv('--red'), 0);
     if (f.sl) add(f.sl, 'Stop-loss', cv('--red'), 3); if (f.tp) add(f.tp, 'Take-profit', cv('--green'), 3);
+    (st.bbOrd || []).filter(o => o.symbol === f.symbol).forEach(o => add(n(o.price), `Compra ${qv(fmt(n(o.qty) - n(o.cumExecQty), 2))}`, cv('--green'), 1));
   } else add(it.h.avg, 'Preço médio', '#5b8cff', 2);
   (al.list || []).filter(a => a.active && a.kind === 'price' && a.symbol === it.src.symbol && a.source === it.src.source)
     .forEach(a => add(Number(a.level), `Alerta ${a.op === 'above' ? '≥' : '≤'}`, '#f5b83d', 1));
