@@ -55,6 +55,7 @@ button:active{transform:scale(.96)}
 .iconbtn.spin svg{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .seg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
+.seg[hidden]{display:none}
 .seg button{padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;color:var(--mut)}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px var(--shadow)}
 .menu{position:absolute;right:0;top:48px;width:min(330px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;z-index:40;box-shadow:0 18px 50px var(--shadow);animation:pop .16s ease-out;transform-origin:top right}
@@ -546,7 +547,6 @@ body.ai-open{overflow:hidden}
       <div class="subpane" id="paneMacd" hidden><div class="sublbl" id="lblMacd">MACD (12,26,9)</div><div class="subchart" id="subMacd"></div></div>
           </div>
     <div class="card" id="tDetail"></div>
-    <div class="card" id="tDiaryCard" hidden><h2>Diário de bordo APT <button class="pill" data-dyopen style="margin-left:auto">Abrir diário</button></h2></div>
     <div id="diaryHold" hidden><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
   </main>
@@ -1557,7 +1557,7 @@ function openDiary() {
   ov.querySelector('.sh-x').focus({ preventScroll: true });
   renderDiary(); loadDiary();
 }
-$('tDiaryCard').addEventListener('click', e => { if (e.target.closest('[data-dyopen]')) openDiary(); });
+$('tDetail').addEventListener('click', e => { if (e.target.closest('[data-dyopen]')) openDiary(); });
 $('diary').addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) { const a = $('dy-' + g.dataset.go); if (!a) { dy.filter = 'all'; store.set('diary_filter', 'all'); renderDiary(); }
@@ -1939,7 +1939,7 @@ function renderTrade() {
   const items = tradeItems();
   if (!items.length) {
     $('tSummary').innerHTML = '<div class="empty">Sem posições com gráfico (ações, ETFs ou futuros).</div>';
-    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; $('tDiaryCard').hidden = true; renderMarginCalc(null); return;
+    $('tChips').innerHTML = ''; $('tDetail').innerHTML = ''; renderMarginCalc(null); return;
   }
   let sel = curItem(items);
   if (!sel) { sel = items[0]; ui.sel = sel.id; saveUi(); if (!$('v-trade').hidden) loadCandles(true); }
@@ -1966,7 +1966,7 @@ function renderTrade() {
   if (sel.kind === 'fut') {
     const f = sel.f, roe = f.im > 0 ? f.upl / f.im * 100 : 0;
     const dc = f.liqDist == null ? '' : f.liqDist < 15 ? 'neg' : f.liqDist < 25 ? 'amber' : 'pos';
-    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></h2>
+    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span>${f.symbol === 'APTUSDT' ? ' <button class="pill" data-dyopen style="margin-left:auto;padding:4px 12px;font-size:12px">Diário APT</button>' : ''}</h2>
       <div class="fgrid">${m('PnL aberto', smoney(sel.pnl) + ' · ' + pct(roe, 1), cls(f.upl))}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
@@ -1981,7 +1981,6 @@ function renderTrade() {
       ${m('Quantidade', qv(fmt(h.qty, h.qty % 1 ? 4 : 0)))}${m('Preço médio', av)}${m('Preço', px)}${m('Investido', money(h.cost))}${h.price > 0 && h.avg > 0 ? m('Para empatar', (h.avg / h.price >= 1 ? '+' : '') + fmt((h.avg / h.price - 1) * 100, 1) + '%', h.avg > h.price ? 'amber' : 'pos') : ''}</div>`;
   }
 
-  $('tDiaryCard').hidden = !(sel.kind === 'fut' && sel.full === 'APTUSDT');
   renderLevels();
   liqEnsure();
 }
