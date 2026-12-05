@@ -1479,7 +1479,6 @@ function renderDiary() {
   const pick = (arr, f) => arr.length ? arr.reduce((a, b) => f(b) > f(a) ? b : a) : null;
   const best = pick(done, d => d.dpnl), worst = pick(done, d => -d.dpnl), upD = pick(done, d => d.chg), downD = pick(done, d => -d.chg);
   const ext = { bestDay: best && best.dpnl > 0 ? best.day : null, worstDay: worst && worst.dpnl < 0 ? worst.day : null, upDay: upD && upD.chg > 0 ? upD.day : null, downDay: downD && downD.chg < 0 ? downD.day : null };
-  const peak = pick(days, d => d.pmax), trough = pick(days, d => -d.pmin);
   const nAdds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'add').length, 0), qAdds = days.reduce((a, d) => a + d.adds, 0);
   const nReds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'reduce').length, 0);
   const st0 = new Date(D.start), mark = D.mark || last.c, aptChg = days[0].o ? (mark / days[0].o - 1) * 100 : 0;
@@ -1488,6 +1487,8 @@ function renderDiary() {
   const pf = M && M.fut && M.fut.find(f => f.symbol === (D.symbol || 'APTUSDT')), tpPx = pf ? pf.tp : 0;
   const tpPnl = tpPx > 0 && pf.avg > 0 && pf.size > 0 ? (pf.long ? tpPx - pf.avg : pf.avg - tpPx) * pf.size : null;
   const tpMv = tpPnl != null && mark > 0 ? (tpPx / mark - 1) * 100 : null;
+  // margem real da posição (positionIM da Bybit), na moeda de apresentação; sem posição carregada, estima por tamanho × preço médio ÷ alavancagem
+  const marUsd = pf && pf.im > 0 ? pf.im : (D.size > 0 && D.avg > 0 && D.lev > 0 ? D.size * D.avg / D.lev : 0);
   const fmtDay = k => { const t = dyDate(k); return `${t.getDate()} ${MES[t.getMonth()]}`; };
   const sv = (k, v, s, c) => `<div><div class="k">${k}</div><div class="v num ${c || ''}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
   const maxAbs = Math.max(1e-9, ...days.map(d => Math.abs(d.dpnl)));
@@ -1502,7 +1503,7 @@ function renderDiary() {
       ${sv('APT desde a abertura', pct(aptChg, 1), `${price(days[0].o)} → ${price(mark)}`, cls(aptChg))}
       ${best && best.dpnl > 0 ? sv('Melhor dia', dyUsd(best.dpnl, 0), fmtDay(best.day), 'pos') : ''}
       ${worst && worst.dpnl < 0 ? sv('Pior dia', dyUsd(worst.dpnl, 0), fmtDay(worst.day), 'neg') : ''}
-      ${sv('Pico / fundo', `${dyUsd(peak.pmax, 0)}`, `fundo ${dyUsd(trough.pmin, 0)}`)}
+      ${marUsd > 0 ? sv('Margem', qv(conv(marUsd, 'USD', base) != null ? money(conv(marUsd, 'USD', base), base, 0) : money(marUsd, 'USD', 0)), D.lev ? `posição a ${fmt(D.lev, 0)}×` : '') : ''}
       ${sv('Execuções', `${nAdds} ↑ · ${nReds} ↓`, `reforços: ${qv(fmt(qAdds, 0))} APT`)}
       ${tpPnl != null ? sv('Lucro no TP', qv(dyUsd(tpPnl, 0)), `TP ${price(tpPx)} · ${pct(tpMv, 1)} do preço${pf.im > 0 ? ` · ${qv(pct(tpPnl / pf.im * 100, 0))} da margem` : ''}`, cls(tpPnl)) : ''}
       ${liqDist != null ? sv('Liquidação', price(D.liq), `a ${fmt(liqDist, 1)}% do preço`, liqDist < 15 ? 'neg' : liqDist < 30 ? 'amber' : '') : ''}
