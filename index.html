@@ -548,14 +548,14 @@ body.ai-open{overflow:hidden}
     <div class="card" id="tAlerts"><h2>Alertas <span class="mut" id="alCount"></span></h2><div id="alPush"></div><div id="alForm"></div><div id="alList"></div></div>
     <div class="card" id="tPpr" hidden></div>
     <div class="card" id="tAct" hidden></div>
+    <div class="card"><h2>Diário de bordo APT</h2><div class="dy" id="diary"></div></div>
   </main>
 
   <!-- ══ NOTÍCIAS ══ -->
   <main class="view" id="v-news" hidden>
     <div class="card">
-      <h2 class="nhead"><span id="newsTitle">Notícias</span> <span class="seg" id="newsSeg"><button data-n="assets" class="on">Os meus ativos</button><button data-n="market">Mercados</button><button data-n="diary">Diário APT</button></span></h2>
+      <h2 class="nhead"><span id="newsTitle">Notícias</span> <span class="seg" id="newsSeg"><button data-n="assets" class="on">Os meus ativos</button><button data-n="market">Mercados</button></span></h2>
       <div class="news" id="newsList"><div class="empty">A carregar…</div></div>
-      <div class="dy" id="diary" hidden></div>
     </div>
   </main>
 
@@ -1377,9 +1377,6 @@ async function loadNews(force) {
 const tile = i => { const t = (i.tag || i.src || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() || '?', h = [...(i.tag || i.src || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   return `<div class="nth nph" style="background:hsl(${h} 45% 32%)">${esc(t)}</div>`; };
 function renderNews() {
-  const dia = news.tab === 'diary';
-  $('newsList').hidden = dia; $('diary').hidden = !dia; $('newsTitle').textContent = dia ? 'Diário de bordo' : 'Notícias';
-  if (dia) { renderDiary(); loadDiary(); return; }
   const list = news.tab === 'assets' ? news.assets : news.market;
   if (news.loading && !list.length) { $('newsList').innerHTML = [1, 2, 3, 4, 5].map(() => `<div style="padding:12px 0"><div class="sk" style="height:14px;width:90%"></div><div class="sk" style="height:10px;width:40%;margin-top:8px"></div></div>`).join(''); return; }
   if (!list.length) { $('newsList').innerHTML = `<div class="empty">${news.tab === 'assets' ? 'Sem notícias recentes para os teus ativos (os feeds de ETFs são escassos). Vê “Mercados”.' : 'Sem notícias de momento.'}</div>`; return; }
@@ -1387,7 +1384,7 @@ function renderNews() {
     <div class="meta">${i.tag ? `<span class="chip" style="margin:0">${esc(i.tag)}</span>` : ''}<span>${esc(i.src)}</span><span>${ago(i.ts)}</span></div></div></a>`).join('');
 }
 
-/* ── Diário de bordo APT (sub-separador das Notícias) ─────────────────────── */
+/* ── Diário de bordo APT (card no separador Trade) ─────────────────────── */
 // Um resumo por dia do trade APT/USDT desde a abertura (am-diary): factos do replay das execuções + texto do Claude (dias completos).
 const dy = { d: store.get('diary_cache', null), at: 0, errAt: 0, busy: false, err: null, filter: store.get('diary_filter', 'all') };
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -1480,7 +1477,7 @@ function dyCurve(days) {
   </svg>`;
 }
 function renderDiary() {
-  const el = $('diary'); if (!el || el.hidden) return;
+  const el = $('diary'); if (!el || $('v-trade').hidden) return;
   const D = dy.d;
   if (!D) {
     el.innerHTML = dy.err ? `<div class="empty">Não foi possível carregar o diário: ${esc(dy.err)}<br><button class="pill" data-dyr style="margin-top:10px">Tentar outra vez</button></div>`
@@ -2165,6 +2162,7 @@ function actRender() {
 function openTrade() {
   actLoad();
   renderTrade();
+  renderDiary(); loadDiary();
   if (!ensureChart()) return;
   liqEnsure();
   const it = curItem(tradeItems());
