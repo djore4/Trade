@@ -814,7 +814,8 @@ function buildModel() {
       const qty = n(p.quantity), px = n(p.currentPrice), avg = n(p.averagePrice);
       const vAc = conv(qty * px, ccy, ac);
       if (vAc == null) M.fxMissing = true;
-      return { p, ins, ccy, qty, px, avg, vAc, pnlAc: n(p.ppl) + n(p.fxPpl), wi: wiOk(p.wi, ac) ? p.wi : null };
+      // ppl da T212 já inclui o efeito cambial (fxPpl é só a parte do câmbio dentro dele; soma dos ppl = ppl da conta).
+      return { p, ins, ccy, qty, px, avg, vAc, pnlAc: n(p.ppl), wi: wiOk(p.wi, ac) ? p.wi : null };
     });
     const sum = rows.reduce((a, r) => a + (r.vAc || 0), 0);
     const real = st.acct && st.acct.value > 0 ? st.acct.value : null;

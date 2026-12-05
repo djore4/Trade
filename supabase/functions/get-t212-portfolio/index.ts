@@ -79,8 +79,8 @@ async function fetchLive(base: string, headers: Record<string, string>, prev: Sn
     throw new Error(`Trading 212 API: ${pos.status} ${pos.text.slice(0, 120)}`);
   }
   // Custo real de cada posição na moeda da conta (walletImpact.totalCost: câmbio da data de compra + comissões).
-  // Sem isto o browser reconstruía o custo como valor − ppl − fxPpl, o que contava o efeito cambial a dobrar
-  // nas ações em USD (ex.: MSTR). Se o pedido falhar, mantém o wi anterior em vez de o perder.
+  // Sem isto o browser reconstruía o custo como valor − ppl − fxPpl; como o ppl já inclui o câmbio, o efeito
+  // cambial era contado a dobrar nas ações em USD (MSTR, SPCX). Se o pedido falhar, mantém o wi anterior.
   const wiBy: Record<string, unknown> = {};
   if (wallet?.ok && Array.isArray(wallet.data)) {
     for (const w of wallet.data) {
