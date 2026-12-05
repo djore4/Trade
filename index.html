@@ -524,7 +524,6 @@ body.ai-open{overflow:hidden}
           <div class="cwrap"><div id="pfChart"></div><div class="pflegend" id="pfLegend"></div><div id="pfMsg">A carregar histórico…</div></div>
           <div class="foot" id="pfNote" style="margin-top:6px;font-size:10.5px"></div></div></section>
       <section class="card" id="alloc"></section>
-      <section class="card span2" id="risk"></section>
       <section class="card span2" id="ppr"></section>
     </div>
   </main>
@@ -1114,21 +1113,6 @@ function renderPortfolio() {
   renderAlloc(loadingFirst);
   dayEnsure();
 
-  const usd = M.holdings.filter(h => h.ccy === 'USD').reduce((a, h) => a + h.value, 0);
-  const sortedH = M.holdings.filter(h => h.kind !== 'cash').sort((a, b) => b.value - a.value);
-  const top1 = sortedH[0], top3 = sortedH.slice(0, 3).reduce((a, h) => a + h.value, 0);
-  const minLiq = Math.min(...M.fut.map(f => f.liqDist).filter(x => x != null), Infinity);
-  const tile = (k, v, nt, c) => `<div class="tile"><div class="lbl">${k}</div><div class="v num ${c || ''}">${v}</div><div class="n">${nt}</div></div>`;
-  $('risk').innerHTML = M.value > 0 ? `<h2>Risco e exposição</h2><div class="tiles">
-    ${M.effLev != null ? tile('Alavancagem efetiva', fmt(M.effLev, 1) + '×', 'nocional futuros / equity', M.effLev > 5 ? 'neg' : M.effLev > 3 ? 'amber' : '') : ''}
-    ${isFinite(minLiq) ? tile('Até à liquidação', fmt(minLiq, 1) + '%', 'posição mais próxima', minLiq < 15 ? 'neg' : minLiq < 25 ? 'amber' : 'pos') : ''}
-    ${top1 ? tile('Maior posição', fmt(top1.value / M.value * 100, 0) + '%', esc(top1.label)) : ''}
-    ${tile('Top 3', fmt(top3 / M.value * 100, 0) + '%', 'concentração')}
-    ${tile('Exposição USD', fmt(usd / M.value * 100, 0) + '%', 'risco cambial')}
-    ${M.b ? tile('Cripto (equity)', fmt(M.b.value / M.value * 100, 0) + '%', 'do portefólio total') : ''}
-    ${rkTiles()}
-  </div>` : '';
-  $('risk').hidden = !(M.value > 0);
   renderNotifs();
   rkLoad().catch(() => {});
   pfEnsure();
@@ -2505,19 +2489,6 @@ async function rkLoad(force) {
   } finally { rk.busy = false; }
   renderPortfolio(); if (!$('v-whatif').hidden) renderWhatIf();
 }
-// impacto estimado (USD) nas posições de futuros de um choque do BTC (%), via beta
-function rkTiles() {
-  if (!M.fut.length || !M.b) return '';
-  const tile = (k, v, nt, c) => `<div class="tile"><div class="lbl">${k}</div><div class="v num ${c || ''}">${v}</div><div class="n">${nt}</div></div>`;
-  let out = '';
-  const fc = AMP.fundingCarry(M.fut.map(f => ({ symbol: f.symbol, notional: f.notional, long: f.long })), rk.fund);
-  if (fc.per.length) {
-    const m = fc.total * 30 / M.b.equityUsd * 100;
-    out += tile('Funding / dia', (fc.total >= 0 ? '+' : '−') + money(Math.abs(fc.total), 'USD', 2), `${pct(m, 1)} do equity/mês · ${fc.total >= 0 ? 'recebes' : 'pagas'}`, fc.total < 0 && m < -3 ? 'neg' : fc.total < 0 && m < -1 ? 'amber' : '');
-  }
-  return out;
-}
-
 /* ── Estado partilhado: briefing do assistente + chamadas ao backend ─────── */
 const an = { brief: null, quiet: false };
 const amPost = (name, body, timeout = 30000, quiet = an.quiet) => call(name, { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout, quiet });
