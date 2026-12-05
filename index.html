@@ -768,6 +768,7 @@ async function loadBybit() {
     const acc = w?.balance?.result?.list?.[0];
     if (!acc) throw new Error(w?.balance?.retMsg || 'Wallet Bybit sem dados');
     st.bbPos = (p?.result?.list || []).filter(x => n(x.size) > 0);
+    if (p?.ordersError) console.warn('Ordens abertas Bybit indisponíveis:', p.ordersError);
     st.bbOrd = (p?.orders || []).filter(o => o.side === 'Buy' && !o.reduceOnly && !o.stopOrderType && n(o.price) > 0);   // ordens de compra abertas (limite)
     st.bbWal = acc; st.err.bb = null; st.at.bb = Date.now();
   } catch (e) { st.err.bb = e.message; st.bbPos = null; st.bbWal = null; st.bbOrd = null; }
