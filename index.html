@@ -1482,8 +1482,7 @@ function renderDiary() {
   const pick = (arr, f) => arr.length ? arr.reduce((a, b) => f(b) > f(a) ? b : a) : null;
   const best = pick(done, d => d.dpnl), worst = pick(done, d => -d.dpnl), upD = pick(done, d => d.chg), downD = pick(done, d => -d.chg);
   const ext = { bestDay: best && best.dpnl > 0 ? best.day : null, worstDay: worst && worst.dpnl < 0 ? worst.day : null, upDay: upD && upD.chg > 0 ? upD.day : null, downDay: downD && downD.chg < 0 ? downD.day : null };
-  const nAdds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'add').length, 0), qAdds = days.reduce((a, d) => a + d.adds, 0);
-  const nReds = days.reduce((a, d) => a + d.fills.filter(f => f.side === 'reduce').length, 0);
+  const rzd = (D.realized || 0) - (D.fees || 0);   // PNL realizado do trade, líquido de comissões
   const st0 = new Date(D.start), mark = D.mark || last.c, aptChg = days[0].o ? (mark / days[0].o - 1) * 100 : 0;
   const liqDist = D.liq > 0 && mark > 0 ? Math.abs(mark - D.liq) / mark * 100 : null;
   // lucro estimado se o preço chegar ao TP definido (posição atual, vs. preço médio; não inclui comissões de fecho)
@@ -1507,7 +1506,7 @@ function renderDiary() {
       ${best && best.dpnl > 0 ? sv('Melhor dia', dyUsd(best.dpnl, 0), fmtDay(best.day), 'pos') : ''}
       ${worst && worst.dpnl < 0 ? sv('Pior dia', dyUsd(worst.dpnl, 0), fmtDay(worst.day), 'neg') : ''}
       ${marUsd > 0 ? sv('Margem', qv(conv(marUsd, 'USD', base) != null ? money(conv(marUsd, 'USD', base), base, 0) : money(marUsd, 'USD', 0)), D.lev ? `posição a ${fmt(D.lev, 0)}×` : '') : ''}
-      ${sv('Execuções', `${nAdds} ↑ · ${nReds} ↓`, `reforços: ${qv(fmt(qAdds, 0))} APT`)}
+      ${sv('PNL realizado', dyUsd(rzd, 0), marUsd > 0 ? `${qv(pct(rzd / marUsd * 100, 1))} da margem · após comissões` : 'após comissões', cls(rzd))}
       ${tpPnl != null ? sv('Lucro no TP', qv(dyUsd(tpPnl, 0)), `TP ${price(tpPx)} · ${pct(tpMv, 1)} do preço${pf.im > 0 ? ` · ${qv(pct(tpPnl / pf.im * 100, 0))} da margem` : ''}`, cls(tpPnl)) : ''}
       ${liqDist != null ? sv('Liquidação', price(D.liq), `a ${fmt(liqDist, 1)}% do preço`, liqDist < 15 ? 'neg' : liqDist < 30 ? 'amber' : '') : ''}
     </div>
