@@ -1502,7 +1502,7 @@ function renderDiary() {
     <div class="sub">Aberto a ${st0.getDate()} ${MES[st0.getMonth()]} ${st0.getFullYear()}, ${String(st0.getHours()).padStart(2, '0')}:${String(st0.getMinutes()).padStart(2, '0')} · realizado ${dyUsd(rzd)} (funding ${dyUsd(D.funding)}) · não realizado ${dyUsd(D.upl)}</div>
     ${dyCurve(days)}
     <div class="dystats">
-      ${sv('APT desde a abertura', pct(aptChg, 1), `${price(days[0].o)} → ${price(mark)}`, cls(aptChg))}
+      ${sv('APT desde a abertura', pct(aptChg, 1) + (marUsd > 0 ? ` <span class="${cls(D.net)}" style="font-size:.72em" title="Resultado do trade (líquido) ÷ margem">(${qv(pct(D.net / marUsd * 100, 1))})</span>` : ''), `${price(days[0].o)} → ${price(mark)}`, cls(aptChg))}
       ${best && best.dpnl > 0 ? sv('Melhor dia', dyUsd(best.dpnl, 0), fmtDay(best.day), 'pos') : ''}
       ${worst && worst.dpnl < 0 ? sv('Pior dia', dyUsd(worst.dpnl, 0), fmtDay(worst.day), 'neg') : ''}
       ${marUsd > 0 ? sv('Margem', qv(conv(marUsd, 'USD', base) != null ? money(conv(marUsd, 'USD', base), base, 0) : money(marUsd, 'USD', 0)), D.lev ? `posição a ${fmt(D.lev, 0)}×` : '') : ''}
