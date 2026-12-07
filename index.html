@@ -1482,7 +1482,7 @@ async function loadDiary(force) {
     const d = await amPost('am-diary', { action: 'feed', symbol: 'APTUSDT' }, 150000, false);
     dy.d = d; dy.at = Date.now(); dy.errAt = 0; store.set('diary_cache', d);
   } catch (e) { dy.err = e.message; dy.errAt = Date.now(); }
-  finally { dy.busy = false; renderDiary(); }
+  finally { dy.busy = false; renderDiary(); repaintFills(); }
 }
 function dyAuto(d) {
   const mv = Math.abs(d.chg), up = d.chg >= 0;
@@ -2084,6 +2084,59 @@ function renderTfSeg() {
 }
 
 /* ── gráfico ── */
+/* ── Execuções da posição atual nos gráficos (Trade e Watchlist): pontos ao preço de cada compra (verde) e venda (laranja)
+   Bybit: execuções do trade atual (diário APT). T212: am-fills (histórico de ordens desde que a posição atual abriu, cache 1 h).
+   Execuções na mesma vela juntam-se num ponto ao preço médio. Execuções anteriores à 1.ª vela visível não aparecem. */
+const fl = { t212: new Map() };   // ticker -> { at, qty, fills, busy }
+function holdingFor(source, symbol) {
+  if (!M) return null;
+  if (source === 'bybit') return (M.fut || []).find(f => f.symbol === symbol) ? { kind: 'bybit', symbol } : null;
+  const h = (M.holdings || []).find(h => h.kind === 't212' && (() => { const tk = h.id.slice(2); return String(yahooSym(tk, (st.instr[tk] || {}).shortName)).toUpperCase() === String(symbol).toUpperCase(); })());
+  return h ? { kind: 't212', ticker: h.id.slice(2), qty: h.qty } : null;
+}
+// execuções [{t(ms), side:'buy'|'sell', qty, px}] da posição atual, ou null se ainda não há dados (pede-os e repinta quando chegarem)
+function fillsFor(source, symbol) {
+  const h = holdingFor(source, symbol); if (!h) return [];
+  if (h.kind === 'bybit') {
+    if (!dy.d || dy.d.symbol !== symbol) { loadDiary(); return null; }
+    if (Date.now() - dy.at > 600000) loadDiary();
+    return (dy.d.days || []).flatMap(d => d.fills || []).map(f => ({ t: f.t, side: f.side === 'add' ? (dy.d.side === 'short' ? 'sell' : 'buy') : (dy.d.side === 'short' ? 'buy' : 'sell'), qty: f.qty, px: f.px }));
+  }
+  const c = fl.t212.get(h.ticker);
+  const fresh = c && c.fills && Math.abs(c.qty - h.qty) <= Math.max(1e-6, h.qty * 1e-4) && Date.now() - c.at < 3600000;
+  if (!fresh && !(c && c.busy) && !(c && c.errAt && Date.now() - c.errAt < 120000)) {
+    const e = { ...(c || {}), busy: true }; fl.t212.set(h.ticker, e);
+    amPost('am-fills', { action: 't212', ticker: h.ticker, qty: h.qty }, 120000, true)
+      .then(d => { fl.t212.set(h.ticker, { at: Date.now(), qty: h.qty, fills: (d.fills || []).map(f => ({ ...f, t: Number(f.t) })) }); })
+      .catch(() => { fl.t212.set(h.ticker, { ...(c || {}), busy: false, errAt: Date.now() }); })
+      .finally(() => repaintFills());
+  }
+  return c && c.fills ? c.fills : null;
+}
+const fillOpt = col => ({ color: col, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 4, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+function addFillSeries(chart) { return { buy: chart.addLineSeries(fillOpt(cv('--green'))), sell: chart.addLineSeries(fillOpt(cv('--amber') || '#f5a524')) }; }
+// junta as execuções às velas (bars ordenadas, t em segundos): ponto na vela que contém a execução, ao preço médio
+function fillPoints(bars, fills, side) {
+  if (!bars.length || !fills) return [];
+  const by = new Map();
+  fills.filter(f => f.side === side).forEach(f => {
+    const ts = f.t / 1000; if (ts < bars[0].t) return;
+    let lo = 0, hi = bars.length - 1, i = 0;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (bars[m].t <= ts) { i = m; lo = m + 1; } else hi = m - 1; }
+    const g = by.get(bars[i].t) || { q: 0, v: 0 }; g.q += f.qty; g.v += f.qty * f.px; by.set(bars[i].t, g);
+  });
+  return [...by].sort((a, b) => a[0] - b[0]).map(([t, g]) => ({ time: t, value: g.v / g.q }));
+}
+function paintFills(series, bars, src) {
+  if (!series) return;
+  const f = src ? fillsFor(src.source, src.symbol) : [], g = cv('--green') || '#2ecc8f', a = cv('--amber') || '#f5a524';
+  series.buy.applyOptions({ color: g }); series.sell.applyOptions({ color: a });
+  series.buy.setData(fillPoints(bars, f, 'buy').map(x => ({ ...x, color: g }))); series.sell.setData(fillPoints(bars, f, 'sell').map(x => ({ ...x, color: a })));
+}
+function repaintFills() {
+  if (ch.fills && ch.data.length && !$('v-trade').hidden) { const it = curItem(tradeItems()); paintFills(ch.fills, ch.data, it && it.src); }
+  if (wc.fills && wc.data.length && wls.det) paintFills(wc.fills, wc.data, wls.det);
+}
 function ensureChart() {
   if (ch.chart) return true;
   if (!window.LightweightCharts) { $('cMsg').hidden = false; $('cMsg').textContent = 'Biblioteca de gráficos indisponível.'; return false; }
@@ -2110,6 +2163,7 @@ function ensureChart() {
   ch.liq = new LiqBars(); ch.candle.attachPrimitive(ch.liq);
   ch.vol = ch.chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
   ch.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+  ch.fills = addFillSeries(ch.chart);
   ch.e20 = ch.chart.addLineSeries({ color: '#f5b83d', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   ch.e50 = ch.chart.addLineSeries({ color: '#5b8cff', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   const bbOpt = c => ({ color: c, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
@@ -2155,6 +2209,7 @@ function paintSeries(reset) {
     ch.vol.setData(hasVol ? d.map(volBar) : []);
     ch.last = toBar(last); legend(ch.last, last.v); priceHeader();
     paintIndicators();
+    { const it = curItem(tradeItems()); paintFills(ch.fills, d, it && it.src); }
   } finally { rangeSync = wasSync; }
   if (reset) {
     const key = ch.key, n = d.length, r = { from: Math.max(0, n - 110), to: n + 6 };
@@ -2200,7 +2255,7 @@ function cmsg(t) { $('cMsg').hidden = !t; if (t) $('cMsg').textContent = t; }
 async function loadCandles(initial) {
   const items = tradeItems(), it = curItem(items); if (!it || !ensureChart()) return;
   const { source, symbol } = it.src, tf = ui.tf[source], key = `${source}:${symbol}:${tf}`;
-  if (initial) { ch.key = key; ch.data = []; ch.prevClose = null; ch.last = null; cmsg('A carregar velas…'); rangeSync = true; try { ch.candle.setData([]); ch.vol.setData([]); clearIndicators(); } finally { rangeSync = false; } $('cPrice').innerHTML = ''; $('cLegend').innerHTML = ''; renderLevels(); }
+  if (initial) { ch.key = key; ch.data = []; ch.prevClose = null; ch.last = null; cmsg('A carregar velas…'); rangeSync = true; try { ch.candle.setData([]); ch.vol.setData([]); clearIndicators(); if (ch.fills) { ch.fills.buy.setData([]); ch.fills.sell.setData([]); } } finally { rangeSync = false; } $('cPrice').innerHTML = ''; $('cLegend').innerHTML = ''; renderLevels(); }
   else if (key !== ch.key) return;
   const q = source === 'bybit' ? `get-candles?source=bybit&symbol=${encodeURIComponent(symbol)}&interval=${tf}&limit=${initial ? 500 : 4}`
     : `get-candles?source=yahoo&symbol=${encodeURIComponent(symbol)}&interval=${tf}&range=${initial ? Y_RANGE[tf] : Y_LIVE[tf]}`;
@@ -2889,6 +2944,7 @@ function ensureWc() {
   wc.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
   const lo = c => ({ color: c, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   wc.e20 = wc.chart.addLineSeries(lo('#f5b83d')); wc.e50 = wc.chart.addLineSeries(lo('#5b8cff')); wc.e200 = wc.chart.addLineSeries(lo('#b08cff'));
+  wc.fills = addFillSeries(wc.chart);
   return true;
 }
 function applyWcTheme() {
@@ -2912,6 +2968,7 @@ function wcPaint(reset) {
   wc.vol.setData(d.some(x => x.v > 0) ? d.map(x => ({ time: x.t, value: x.v, color: hexA(x.c >= x.o ? cv('--green') : cv('--red'), '55') })) : []);
   const line = a => a.map((y, i) => y == null ? null : { time: d[i].t, value: y }).filter(Boolean);
   wc.e20.setData(line(AMW.emaArr(v, 20))); wc.e50.setData(line(AMW.emaArr(v, 50))); wc.e200.setData(line(AMW.emaArr(v, 200)));
+  paintFills(wc.fills, d, wls.det);
   wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
   const a = wc.an;
   if (a) {
@@ -2922,7 +2979,7 @@ function wcPaint(reset) {
 }
 function wcClear() {
   wc.data = []; wc.tf = '';
-  wc.candle.setData([]); wc.vol.setData([]); [wc.e20, wc.e50, wc.e200].forEach(s => s.setData([])); wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
+  wc.candle.setData([]); wc.vol.setData([]); [wc.e20, wc.e50, wc.e200, wc.fills.buy, wc.fills.sell].forEach(s => s.setData([])); wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
 }
 // gráfico: carrega as velas do período escolhido (diárias ou intradiárias)
 async function wcLoad() {
