@@ -481,6 +481,55 @@ body.ai-open{overflow:hidden}
 .prbar select,.prbar input{flex:1;min-width:140px;width:auto}
 .prform input:focus,.prbar input:focus,.prbar select:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:0;border-color:transparent}
 .foot{color:var(--mut);font-size:11px;line-height:1.6;margin-top:14px}
+/* Watchlists */
+.wlbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.wltabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:2px}
+.wltabs::-webkit-scrollbar{display:none}
+.wltabs .pill{flex:none}
+.wlbar[hidden]{display:none}
+.wlbar .iconbtn{width:34px;height:34px;flex:none}
+.wladd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.wladd .seg{flex:none}
+.wlin{display:flex;gap:8px;flex:1 1 220px;min-width:0}
+.wladd input{flex:1;min-width:0;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;text-transform:uppercase}
+.wladd input::placeholder{text-transform:none}
+.wladd .btn{padding:9px 14px}
+.wlmsg{font-size:12px;min-height:16px;margin-bottom:4px}
+.wlh,.wlr{display:grid;grid-template-columns:minmax(0,1fr) 52px 50px 50px 54px;gap:6px;align-items:center}
+.wlh{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:8px 6px 6px;border-bottom:1px solid var(--line)}
+.wlh button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:right;padding:0}
+.wlh button.on{color:var(--accent)}
+.wlh>span:first-child{text-align:left}
+.wlr{width:calc(100% + 12px);margin:0 -6px;padding:11px 6px;border-bottom:1px solid var(--line);border-radius:10px;text-align:left;font:inherit;color:inherit;transition:background .15s}
+.wlr:hover{background:var(--card2)}
+.wlr:last-child{border-bottom:0}
+.wlr .t{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlr .s{color:var(--mut);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlr .p{text-align:right;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.wlr svg{width:52px;height:26px;display:block}
+.wlx{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);color:var(--red);justify-self:center;font-size:15px;line-height:1}
+.wlsug{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.wlsug .pill{padding:5px 10px;font-size:12px}
+@media (min-width:620px){.wlh,.wlr{grid-template-columns:minmax(0,1fr) 90px 64px 64px 64px}.wlr svg{width:90px}}
+.wback{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-weight:600;font-size:13px;padding:4px 2px 10px}
+.wback:hover{color:var(--text)}
+#wChart{height:340px;width:100%}
+@media (min-width:900px){#wChart{height:440px}}
+#wMsg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--mut);font-size:13px;pointer-events:none;text-align:center;padding:20px}
+#wMsg[hidden]{display:none}
+.wkey{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin:6px 4px 0}
+.wkey i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.wbias{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.wbias .tag{font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px}
+.wbias .tag.pos{background:color-mix(in srgb,var(--green) 16%,transparent)}
+.wbias .tag.neg{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.wbias .tag.mid{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+.wmeter{flex:1;min-width:120px;height:8px;border-radius:6px;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));position:relative;opacity:.85}
+.wmeter i{position:absolute;top:-4px;width:4px;height:16px;border-radius:3px;background:var(--text);box-shadow:0 0 0 2px var(--card);transform:translateX(-50%)}
+.wpts{list-style:none;padding:0;margin:12px 0 0}
+.wpts li{display:grid;grid-template-columns:18px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
+.wpts li b{text-align:center}
+.wact{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -576,6 +625,34 @@ body.ai-open{overflow:hidden}
       <div class="card" style="margin:0"><h2>Simular saída por ativo</h2><div id="wiRows"></div></div>
     </div>
   </main>
+
+  <!-- ══ WATCHLISTS ══ -->
+  <main class="view" id="v-watch" hidden>
+    <div id="wlMain">
+      <div class="card">
+        <div class="wlbar"><div class="wltabs" id="wlTabs"></div>
+          <button class="iconbtn" id="wlEdit" title="Editar lista" aria-label="Editar lista"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div>
+        <div class="wlbar" id="wlTools" hidden><button class="pill" id="wlRen">Mudar o nome</button><button class="pill" id="wlDel" style="color:var(--red)">Apagar lista</button></div>
+        <form class="wladd" id="wlAdd" autocomplete="off">
+          <span class="seg" id="wlSrc"><button type="button" data-src="bybit">Cripto</button><button type="button" data-src="yahoo">Ação/ETF</button></span>
+          <span class="wlin"><input id="wlIn" type="text" enterkeyhint="done" autocapitalize="characters" spellcheck="false" aria-label="Símbolo do ativo">
+          <button class="btn" type="submit">Adicionar</button></span>
+        </form>
+        <div class="wlmsg mut" id="wlMsg"></div>
+        <div id="wlList"></div>
+      </div>
+    </div>
+    <div id="wlDet" hidden>
+      <button class="wback" id="wBack">‹ Watchlist</button>
+      <div class="card chartcard">
+        <div class="chead"><div><div class="csym" id="wSym">—</div><div class="mut" id="wName" style="font-size:12px"></div></div><div class="cprice num" id="wPrice"></div></div>
+        <div class="ctools"><div class="seg" id="wRange"><button data-wr="3m">3M</button><button data-wr="6m">6M</button><button data-wr="1y">1A</button><button data-wr="max">Tudo</button></div></div>
+        <div class="cwrap"><div id="wChart"></div><div id="wMsg">A carregar…</div></div>
+        <div class="wkey"><span><i style="background:#f5b83d"></i>EMA 20</span><span><i style="background:#5b8cff"></i>EMA 50</span><span><i style="background:#b08cff"></i>EMA 200</span><span><i style="background:var(--green)"></i>Suporte</span><span><i style="background:var(--red)"></i>Resistência</span></div>
+      </div>
+      <div class="card" id="wAna"></div>
+    </div>
+  </main>
 </div>
 
 <nav class="tabbar" id="tabbar">
@@ -583,6 +660,7 @@ body.ai-open{overflow:hidden}
   <button data-t="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M7 14v3M7 6h0"/><rect x="4.5" y="6" width="5" height="8" rx="1"/><path d="M17 7v3M17 18v3"/><rect x="14.5" y="10" width="5" height="8" rx="1"/></svg>Trade</button>
   <button data-t="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Notícias</button>
   <button data-t="whatif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>What-if</button>
+  <button data-t="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Watchlist</button>
 </nav>
 
 <!-- ══ ASSISTENTE IA (janela flutuante, disponível em todos os separadores) ══ -->
@@ -608,6 +686,7 @@ body.ai-open{overflow:hidden}
 
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="lib/perf.js?v=2026-12-04"></script>
+<script src="lib/watch.js?v=2026-12-07"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -1813,7 +1892,7 @@ function aiContext_() {
   if (m.effLev != null) L.push(`Alavancagem efetiva da Bybit ${m.effLev.toFixed(1)}x; saldo da wallet totalmente alocado como margem: ${m.b && m.fut.reduce((a, f) => a + f.im, 0) >= m.b.walletUsd * 0.98 ? 'sim' : 'não'}.`);
   const hl = (news.assets.concat(news.market)).slice(0, 14);
   if (hl.length) L.push('MANCHETES RECENTES:\n' + hl.map(i => `- [${i.src}${i.tag ? '/' + i.tag : ''}] ${i.title}`).join('\n'));
-  return L.join('\n') + anContext();
+  return L.join('\n') + anContext() + wlContext();
 }
 function renderChat() {
   $('msgs').innerHTML = (chat.length ? chat.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}</div>`).join('')
@@ -1852,6 +1931,7 @@ function applyTheme(t) {
   $('themeColor').content = light ? '#f3f3f7' : '#0b0b0e';
   if (typeof applyChartTheme === 'function') applyChartTheme();
   if (typeof applyPfTheme === 'function') applyPfTheme();
+  if (typeof applyWcTheme === 'function') applyWcTheme();
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => applyTheme(store.get('theme', 'system')));
 $('themeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; store.set('theme', b.dataset.th); applyTheme(b.dataset.th); };
@@ -2575,7 +2655,263 @@ function anContext() {
   return L.length ? '\n' + L.join('\n') : '';
 }
 
-const TABS = ['portfolio', 'trade', 'news', 'whatif'];
+/* ── Watchlists: listas de ativos a acompanhar (guardadas neste dispositivo) ───────────────
+   Cripto = perpétuos Bybit (velas de 4h → variação móvel de 24h/7d/30d); ações/ETFs = Yahoo (velas diárias). */
+const WL = Object.assign({ lists: [{ id: 'w1', name: 'Principal', items: [] }], cur: 'w1', sort: null, src: 'bybit' }, store.get('watchlists', {}));
+if (!WL.lists.length) WL.lists.push({ id: 'w1', name: 'Principal', items: [] });
+if (!WL.lists.some(l => l.id === WL.cur)) WL.cur = WL.lists[0].id;
+const wlSave = () => store.set('watchlists', WL);
+const wlCur = () => WL.lists.find(l => l.id === WL.cur) || WL.lists[0];
+const wlKey = it => it.source + ':' + it.symbol;
+const wq = new Map();                 // chave -> { at, chg:{last,d1,d7,d30}, sp:[], ccy, name, err, busy }
+const wls = { edit: false, msg: '', bad: false, adding: false, det: null, range: '6m' };
+function wlNorm(raw, source) {
+  let s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (source === 'bybit') { s = s.replace(/[\/\-_]/g, ''); if (s && !/(USDT|USDC|USD|PERP)$/.test(s)) s += 'USDT'; }
+  return /^[A-Z0-9.^=\-]{1,24}$/.test(s) ? s : '';
+}
+const wlLabel = it => it.source === 'bybit' ? it.symbol.replace(/(USDT|USDC|PERP)$/, '') : it.symbol;
+async function wlQuote(it, force) {
+  const k = wlKey(it), q = wq.get(k) || {};
+  if (q.busy || (!force && q.at && Date.now() - q.at < 55000)) return q;
+  q.busy = true; wq.set(k, q);
+  try {
+    const url = it.source === 'bybit' ? `get-candles?source=bybit&symbol=${encodeURIComponent(it.symbol)}&interval=240&limit=200`
+      : `get-candles?source=yahoo&symbol=${encodeURIComponent(it.symbol)}&interval=1d&range=3mo`;
+    const d = await call(url, { timeout: 15000, quiet: true });
+    const c = (d.candles || []).filter(x => x.c > 0);
+    if (!c.length) throw new Error('sem cotação');
+    const anchor = it.source === 'bybit' ? Math.min(Date.now() / 1000, c[c.length - 1].t + 4 * 3600) : null;
+    Object.assign(q, { at: Date.now(), chg: AMW.changes(c, anchor), sp: AMW.spark(c, 30, anchor, 60), ccy: d.currency || (it.source === 'bybit' ? 'USDT' : null), name: d.name || null, err: null });
+  } catch (e) { q.err = e.message; q.at = Date.now(); }
+  finally { q.busy = false; }
+  return q;
+}
+let wlBusy = false;
+async function wlRefresh(force) {
+  if (wlBusy) return; wlBusy = true;
+  try {
+    const items = wlCur().items.slice(), queue = items.slice();
+    const worker = async () => { while (queue.length) { const it = queue.shift(); await wlQuote(it, force); if (!$('v-watch').hidden && !wls.det) renderWlRows(); } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  } finally { wlBusy = false; }
+}
+function wlSpark(s, up) {
+  if (!s || s.length < 2) return '<svg viewBox="0 0 60 26"></svg>';
+  const lo = Math.min(...s), hi = Math.max(...s), sp = hi - lo || 1, W = 60, H = 26;
+  const pts = s.map((v, i) => `${(i / (s.length - 1) * W).toFixed(1)},${(H - 2 - (v - lo) / sp * (H - 4)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const wlPx = (v, ccy) => v == null ? '—' : ccy === 'GBp' || ccy === 'GBX' ? fmt(v, 1) + ' p' : price(v) + (ccy ? ' ' + ccy : '');
+function renderWatch() {
+  if (wls.det) { renderWlDetail(); return; }
+  $('wlMain').hidden = false; $('wlDet').hidden = true;
+  const L = wlCur();
+  $('wlTabs').innerHTML = WL.lists.map(l => `<button class="pill ${l.id === L.id ? 'on' : ''}" data-wl="${esc(l.id)}">${esc(l.name)} <span class="mut">${l.items.length}</span></button>`).join('')
+    + `<button class="pill" data-wlnew="1" title="Nova lista">＋ Lista</button>`;
+  $('wlEdit').classList.toggle('on', wls.edit);
+  document.querySelectorAll('#wlSrc button').forEach(b => b.classList.toggle('on', b.dataset.src === WL.src));
+  $('wlIn').placeholder = WL.src === 'bybit' ? 'BTC, ETH, SOL…' : 'AAPL, NVDA, VWCE.DE, IWDA.AS…';
+  $('wlTools').hidden = !wls.edit;
+  renderWlRows();
+}
+function renderWlRows() {
+  const L = wlCur(), el = $('wlList');
+  $('wlMsg').className = 'wlmsg ' + (wls.bad ? 'neg' : 'mut'); $('wlMsg').textContent = wls.msg;
+  if (!L.items.length) {
+    const mine = typeof tradeItems === 'function' ? tradeItems().map(i => ({ source: i.src.source, symbol: i.src.symbol })) : [];
+    const sug = [...mine, ...[['bybit', 'BTCUSDT'], ['bybit', 'ETHUSDT'], ['bybit', 'SOLUSDT'], ['yahoo', 'SPY'], ['yahoo', 'QQQ'], ['yahoo', 'NVDA']].map(([source, symbol]) => ({ source, symbol }))]
+      .filter((x, i, a) => a.findIndex(y => wlKey(y) === wlKey(x)) === i).slice(0, 10);
+    el.innerHTML = `<div class="empty" style="padding:14px 4px">Lista vazia. Adiciona ativos acima ou escolhe um destes:<div class="wlsug">${sug.map(x => `<button class="pill" data-wlsug="${esc(x.source)}|${esc(x.symbol)}">${esc(wlLabel(x))} <span class="mut">${x.source === 'bybit' ? 'cripto' : 'ação/ETF'}</span></button>`).join('')}</div></div>`;
+    return;
+  }
+  const rows = L.items.map((it, idx) => ({ it, idx, q: wq.get(wlKey(it)) || {} }));
+  const s = WL.sort;
+  if (s) rows.sort((a, b) => { const x = a.q.chg ? a.q.chg[s.k] : null, y = b.q.chg ? b.q.chg[s.k] : null; if (x == null) return 1; if (y == null) return -1; return s.dir * (y - x); });
+  const hd = (k, l) => `<button data-wsort="${k}" class="${s && s.k === k ? 'on' : ''}">${l}${s && s.k === k ? (s.dir > 0 ? ' ↓' : ' ↑') : ''}</button>`;
+  const pc = v => `<span class="p ${v == null ? 'mut' : cls(v)}">${v == null ? '—' : pct(v, Math.abs(v) >= 100 ? 0 : 1)}</span>`;
+  el.innerHTML = `<div class="wlh"><span>Ativo</span><span>${wls.edit ? '' : '30 dias'}</span>${hd('d1', '1D')}${hd('d7', '7D')}${hd('d30', '30D')}</div>`
+    + rows.map(({ it, idx, q }) => {
+      const c = q.chg || {}, sub = q.err && !q.chg ? `<span class="neg">${esc(q.err)}</span>` : c.last != null ? wlPx(c.last, q.ccy === 'USDT' ? null : q.ccy) + (q.name ? ' · ' + esc(q.name) : '') : (q.busy || !q.at ? 'a carregar…' : '—');
+      return `<div class="wlr" role="button" tabindex="0" data-wopen="${idx}">
+        <div style="min-width:0"><div class="t" title="${it.source === 'bybit' ? 'Cripto · perpétuo Bybit' : 'Ação/ETF · Yahoo'}">${esc(wlLabel(it))}</div><div class="s num">${sub}</div></div>
+        ${wls.edit ? `<button class="wlx" data-wdel="${idx}" aria-label="Remover ${esc(wlLabel(it))}">×</button>` : wlSpark(q.sp, c.d30 == null || c.d30 >= 0)}
+        ${pc(c.d1)}${pc(c.d7)}${pc(c.d30)}</div>`;
+    }).join('');
+}
+async function wlAdd(source, raw) {
+  const sym = wlNorm(raw, source), L = wlCur();
+  if (!sym) { wls.msg = 'Símbolo inválido.'; wls.bad = true; renderWlRows(); return; }
+  const it = { source, symbol: sym };
+  if (L.items.some(x => wlKey(x) === wlKey(it))) { wls.msg = `${wlLabel(it)} já está nesta lista.`; wls.bad = true; renderWlRows(); return; }
+  if (wls.adding) return; wls.adding = true; wls.msg = `A procurar ${sym}…`; wls.bad = false; renderWlRows();
+  try {
+    const q = await wlQuote(it, true);
+    if (!q.chg) throw new Error(q.err || 'sem cotação');
+    L.items.push(it); wlSave(); wls.msg = `${wlLabel(it)} adicionado a “${L.name}”.`; wls.bad = false; $('wlIn').value = '';
+  } catch (e) {
+    wq.delete(wlKey(it));
+    wls.msg = `Não encontrei ${sym} ${source === 'bybit' ? 'nos perpétuos da Bybit' : 'no Yahoo (para bolsas europeias usa o sufixo: .DE, .AS, .L, .PA…)'}.`; wls.bad = true;
+  } finally { wls.adding = false; renderWatch(); }
+}
+function wlNewList() {
+  const name = (prompt('Nome da nova lista:', '') || '').trim().slice(0, 30); if (!name) return;
+  const id = 'w' + Date.now().toString(36); WL.lists.push({ id, name, items: [] }); WL.cur = id; wlSave(); wls.msg = ''; renderWatch();
+}
+function wlRename() {
+  const L = wlCur(), name = (prompt('Novo nome da lista:', L.name) || '').trim().slice(0, 30); if (!name) return;
+  L.name = name; wlSave(); renderWatch();
+}
+function wlDelList() {
+  const L = wlCur(); if (!confirm(`Apagar a lista “${L.name}”${L.items.length ? ` com ${L.items.length} ativo${L.items.length === 1 ? '' : 's'}` : ''}?`)) return;
+  WL.lists = WL.lists.filter(l => l.id !== L.id); if (!WL.lists.length) WL.lists.push({ id: 'w' + Date.now().toString(36), name: 'Principal', items: [] });
+  WL.cur = WL.lists[0].id; wlSave(); wls.edit = false; renderWatch(); wlRefresh();
+}
+
+/* detalhe: velas diárias + leitura técnica */
+const wc = { chart: null, candle: null, vol: null, e20: null, e50: null, e200: null, lines: [], data: [], key: '', an: null, ccy: null, name: null, err: null };
+const W_RANGE = { '3m': 66, '6m': 130, '1y': 260, 'max': 0 };
+const dayCache = new Map();
+function wlDaily(it) {
+  const k = wlKey(it), c = dayCache.get(k);
+  if (c && Date.now() - c.at < 300000) return c.p;
+  const url = it.source === 'bybit' ? `get-candles?source=bybit&symbol=${encodeURIComponent(it.symbol)}&interval=D&limit=500`
+    : `get-candles?source=yahoo&symbol=${encodeURIComponent(it.symbol)}&interval=1d&range=2y`;
+  const p = call(url, { timeout: 20000, quiet: true });
+  dayCache.set(k, { at: Date.now(), p }); p.catch(() => dayCache.delete(k));
+  return p;
+}
+function ensureWc() {
+  if (wc.chart) return true;
+  if (!window.LightweightCharts) return false;
+  const L = LightweightCharts;
+  wc.chart = L.createChart($('wChart'), {
+    autoSize: true,
+    layout: { background: { type: L.ColorType.Solid, color: 'transparent' }, textColor: cv('--mut'), fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif', fontSize: 11 },
+    grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } },
+    rightPriceScale: { borderColor: cv('--line'), minimumWidth: 64, scaleMargins: { top: 0.08, bottom: 0.18 } },
+    timeScale: { borderColor: cv('--line'), timeVisible: false, rightOffset: 4, barSpacing: 6 },
+    localization: { locale: 'pt-PT', timeFormatter: t => new Date(t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' }) },
+    crosshair: { mode: L.CrosshairMode.Normal }, handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
+  });
+  wc.candle = wc.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+  wc.vol = wc.chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
+  wc.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } });
+  const lo = c => ({ color: c, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  wc.e20 = wc.chart.addLineSeries(lo('#f5b83d')); wc.e50 = wc.chart.addLineSeries(lo('#5b8cff')); wc.e200 = wc.chart.addLineSeries(lo('#b08cff'));
+  return true;
+}
+function applyWcTheme() {
+  if (!wc.chart) return;
+  wc.chart.applyOptions({ layout: { textColor: cv('--mut') }, grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } }, rightPriceScale: { borderColor: cv('--line') }, timeScale: { borderColor: cv('--line') } });
+  wc.candle.applyOptions({ upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+  if (wc.data.length) wcPaint(false);
+}
+function wcRange() {
+  if (!wc.chart || !wc.data.length) return;
+  const n = wc.data.length, b = W_RANGE[wls.range] || n;
+  wc.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - b), to: n + 3 });
+}
+function wcPaint(reset) {
+  const d = wc.data; if (!d.length) return;
+  const p = prec(d[d.length - 1].c), v = d.map(x => x.c);
+  wc.candle.applyOptions({ priceFormat: { type: 'price', precision: p, minMove: 1 / Math.pow(10, p) } });
+  wc.candle.setData(d.map(toBar));
+  wc.vol.setData(d.some(x => x.v > 0) ? d.map(x => ({ time: x.t, value: x.v, color: hexA(x.c >= x.o ? cv('--green') : cv('--red'), '55') })) : []);
+  const line = a => a.map((y, i) => y == null ? null : { time: d[i].t, value: y }).filter(Boolean);
+  wc.e20.setData(line(AMW.emaArr(v, 20))); wc.e50.setData(line(AMW.emaArr(v, 50))); wc.e200.setData(line(AMW.emaArr(v, 200)));
+  wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
+  const a = wc.an;
+  if (a) {
+    a.sup.forEach((s, i) => wc.lines.push(wc.candle.createPriceLine({ price: s.p, color: cv('--green'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: i ? '' : 'Suporte' })));
+    a.res.forEach((s, i) => wc.lines.push(wc.candle.createPriceLine({ price: s.p, color: cv('--red'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: i ? '' : 'Resistência' })));
+  }
+  if (reset) { wcRange(); [80, 300].forEach(ms => setTimeout(wcRange, ms)); }
+}
+async function wlOpen(idx) {
+  const it = wlCur().items[idx]; if (!it) return;
+  wls.det = it; wls.msg = ''; wc.data = []; wc.an = null; wc.err = null; wc.key = wlKey(it);
+  renderWatch(); window.scrollTo({ top: 0 });
+  if (!ensureWc()) { $('wMsg').hidden = false; $('wMsg').textContent = 'Biblioteca de gráficos indisponível.'; return; }
+  wc.candle.setData([]); wc.vol.setData([]); [wc.e20, wc.e50, wc.e200].forEach(s => s.setData([])); wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
+  $('wMsg').hidden = false; $('wMsg').textContent = 'A carregar histórico diário…';
+  const key = wc.key;
+  try {
+    const d = await wlDaily(it);
+    if (wc.key !== key || !wls.det) return;
+    wc.data = (d.candles || []).filter(x => x.c > 0);
+    if (wc.data.length < 2) throw new Error('sem histórico');
+    wc.ccy = d.currency || (it.source === 'bybit' ? 'USDT' : null); wc.name = d.name || null;
+    wc.an = AMW.analyze(wc.data, { perYear: it.source === 'bybit' ? 365 : 252 });
+    $('wMsg').hidden = true; wcPaint(true);
+  } catch (e) { if (wc.key === key) { wc.err = e.message; $('wMsg').textContent = `Sem histórico para ${it.symbol}: ${e.message}`; } }
+  renderWlDetail();
+}
+function wlClose() { wls.det = null; wc.key = ''; renderWatch(); }
+function renderWlDetail() {
+  const it = wls.det; if (!it) return;
+  $('wlMain').hidden = true; $('wlDet').hidden = false;
+  const q = wq.get(wlKey(it)) || {}, c = q.chg || {}, a = wc.an, ccy = wc.ccy || q.ccy;
+  const last = c.last != null ? c.last : wc.data.length ? wc.data[wc.data.length - 1].c : null;
+  $('wSym').textContent = wlLabel(it);
+  $('wName').textContent = (wc.name || q.name || (it.source === 'bybit' ? 'Perpétuo Bybit · ' + it.symbol : it.symbol)) + (ccy ? ' · ' + ccy : '');
+  $('wPrice').innerHTML = last == null ? '' : `${wlPx(last, null)}<div style="font-size:12px;font-weight:600">${['d1', 'd7', 'd30'].map((k, i) => `<span class="${cls(c[k])}">${['1D', '7D', '30D'][i]} ${pct(c[k], 1)}</span>`).join(' · ')}</div>`;
+  document.querySelectorAll('#wRange button').forEach(b => b.classList.toggle('on', b.dataset.wr === wls.range));
+  const el = $('wAna');
+  if (!a) { el.innerHTML = `<h2>Análise breve</h2><div class="empty">${wc.err ? 'Sem dados para analisar.' : !wc.data.length ? 'A carregar…' : 'Histórico insuficiente (menos de 30 dias).'}</div>`; return; }
+  const bc = a.bias === 'altista' ? 'pos' : a.bias === 'baixista' ? 'neg' : 'mid', pxf = x => x == null ? '—' : price(x);
+  const m = (k, v, cl) => `<div class="m"><div class="k">${k}</div><div class="v num ${cl || ''}">${v}</div></div>`;
+  const icon = s => s > 0 ? '<b class="pos">▲</b>' : s < 0 ? '<b class="neg">▼</b>' : '<b class="mut">•</b>';
+  el.innerHTML = `<h2>Análise breve <span class="mut" style="font-weight:500;font-size:12px">velas diárias · ${a.bars} dias</span></h2>
+    <div class="wbias"><span class="tag ${bc}">Viés ${a.bias}</span><div class="wmeter" title="Pontuação ${fmt(a.score, 1)} (−1 a +1)"><i style="left:${((a.score + 1) / 2 * 100).toFixed(1)}%"></i></div></div>
+    <div class="fgrid">${m('RSI 14', a.rsi != null ? fmt(a.rsi, 0) : '—', a.rsi >= 70 || a.rsi <= 30 ? 'amber' : '')}${m('ATR 14', a.atrPct != null ? fmt(a.atrPct, 1) + '%' : '—')}${m('Vol. anual', a.vol != null ? fmt(a.vol, 0) + '%' : '—')}
+      ${m('Do máximo', a.fromHi != null ? pct(a.fromHi, 1) : '—', cls(a.fromHi))}${m('Suporte', a.sup.length ? pxf(a.sup[0].p) : '—', 'pos')}${m('Resistência', a.res.length ? pxf(a.res[0].p) : '—', 'neg')}
+      ${m('EMA 50', pxf(a.ema50), a.ema50 != null ? (a.last > a.ema50 ? 'pos' : 'neg') : '')}${m('EMA 200', pxf(a.ema200), a.ema200 != null ? (a.last > a.ema200 ? 'pos' : 'neg') : '')}</div>
+    <ul class="wpts">${a.points.map(p => `<li>${icon(p.s)}<span>${esc(p.t)}</span></li>`).join('')}
+      ${a.sup.length || a.res.length ? `<li><b class="mut">•</b><span>Níveis a vigiar: ${a.sup.length ? 'suporte ' + a.sup.map(s => pxf(s.p)).join(' / ') : ''}${a.sup.length && a.res.length ? '; ' : ''}${a.res.length ? 'resistência ' + a.res.map(s => pxf(s.p)).join(' / ') : ''}.</span></li>` : ''}</ul>
+    <div class="wact"><button class="btn" data-wai="1">✦ Pedir análise à IA</button><button class="pill" data-wrm="1" style="color:var(--red)">Remover da lista</button></div>
+    <div class="foot">Leitura automática de indicadores técnicos (médias móveis exponenciais, RSI, MACD, ATR e pivots). Não considera fundamentais nem notícias e não é recomendação de investimento.</div>`;
+}
+function wlAskAi() {
+  const it = wls.det, a = wc.an; if (!it || !a) return;
+  const q = wq.get(wlKey(it)) || {}, c = q.chg || {}, f = x => x == null ? 'n/d' : String(+x.toPrecision(6));
+  const txt = `Faz uma análise técnica breve de ${wlLabel(it)} (${it.symbol}, ${it.source === 'bybit' ? 'perpétuo Bybit' : 'Yahoo'}), que tenho na minha watchlist. Dados diários: preço ${f(a.last)}; variação 1D ${pct(c.d1, 1)}, 7D ${pct(c.d7, 1)}, 30D ${pct(c.d30, 1)}; EMA20 ${f(a.ema20)}, EMA50 ${f(a.ema50)}, EMA200 ${f(a.ema200)}; RSI14 ${a.rsi != null ? a.rsi.toFixed(0) : 'n/d'}; MACD ${a.macd != null && a.signal != null ? (a.macd > a.signal ? 'acima' : 'abaixo') + ' do sinal' : 'n/d'}${a.cross ? ` (cruzou ${a.cross.up ? 'para cima' : 'para baixo'} há ${a.cross.ago} dias)` : ''}; ATR14 ${a.atrPct != null ? a.atrPct.toFixed(1) + '%' : 'n/d'}; volatilidade anual ${a.vol != null ? a.vol.toFixed(0) + '%' : 'n/d'}; ${a.fromHi != null ? a.fromHi.toFixed(1) + '% do máximo anual' : ''}; suportes ${a.sup.map(s => f(s.p)).join(', ') || 'n/d'}; resistências ${a.res.map(s => f(s.p)).join(', ') || 'n/d'}. Diz-me em poucas linhas: tendência, níveis a vigiar, o que invalidaria o cenário e se há algum ponto de entrada razoável ou se é melhor esperar.`;
+  aiOpen(true); aiSend(txt);
+}
+function wlContext() {      // resumo para o assistente IA
+  const L = WL.lists.filter(l => l.items.length); if (!L.length) return '';
+  return '\nWATCHLISTS (variação 1D/7D/30D):\n' + L.map(l => `- ${l.name}: ` + l.items.map(it => { const c = (wq.get(wlKey(it)) || {}).chg; return `${wlLabel(it)}${c ? ` ${pct(c.d1, 1)}/${pct(c.d7, 1)}/${pct(c.d30, 1)}` : ''}`; }).join(', ')).join('\n');
+}
+function openWatch() { renderWatch(); wlRefresh(); if (wls.det && !wc.data.length) wlOpen(wlCur().items.findIndex(x => wlKey(x) === wlKey(wls.det))); }
+
+$('wlTabs').onclick = e => {
+  if (e.target.closest('[data-wlnew]')) { wlNewList(); return; }
+  const b = e.target.closest('[data-wl]'); if (!b || b.dataset.wl === WL.cur) return;
+  WL.cur = b.dataset.wl; wlSave(); wls.msg = ''; wls.edit = false; renderWatch(); wlRefresh();
+};
+$('wlEdit').onclick = () => { wls.edit = !wls.edit; renderWatch(); };
+$('wlRen').onclick = wlRename;
+$('wlDel').onclick = wlDelList;
+$('wlSrc').onclick = e => { const b = e.target.closest('[data-src]'); if (!b) return; WL.src = b.dataset.src; wlSave(); renderWatch(); $('wlIn').focus(); };
+$('wlAdd').onsubmit = e => { e.preventDefault(); wlAdd(WL.src, $('wlIn').value); };
+$('wlList').addEventListener('click', e => {
+  const sg = e.target.closest('[data-wlsug]'); if (sg) { const [s, y] = sg.dataset.wlsug.split('|'); wlAdd(s, y); return; }
+  const so = e.target.closest('[data-wsort]');
+  if (so) { const k = so.dataset.wsort; WL.sort = !WL.sort || WL.sort.k !== k ? { k, dir: 1 } : WL.sort.dir > 0 ? { k, dir: -1 } : null; wlSave(); renderWlRows(); return; }
+  const dl = e.target.closest('[data-wdel]');
+  if (dl) { const L = wlCur(); L.items.splice(+dl.dataset.wdel, 1); wlSave(); renderWatch(); return; }
+  const op = e.target.closest('[data-wopen]'); if (op && !wls.edit) wlOpen(+op.dataset.wopen);
+});
+$('wlList').addEventListener('keydown', e => { const op = e.target.closest('[data-wopen]'); if (op && (e.key === 'Enter' || e.key === ' ') && !wls.edit) { e.preventDefault(); wlOpen(+op.dataset.wopen); } });
+$('wBack').onclick = wlClose;
+$('wRange').onclick = e => { const b = e.target.closest('[data-wr]'); if (!b) return; wls.range = b.dataset.wr; document.querySelectorAll('#wRange button').forEach(x => x.classList.toggle('on', x === b)); wcRange(); };
+$('wAna').addEventListener('click', e => {
+  if (e.target.closest('[data-wai]')) { wlAskAi(); return; }
+  if (e.target.closest('[data-wrm]')) { const L = wlCur(), i = L.items.findIndex(x => wlKey(x) === wlKey(wls.det)); if (i >= 0 && confirm(`Remover ${wlLabel(wls.det)} de “${L.name}”?`)) { L.items.splice(i, 1); wlSave(); wlClose(); } }
+});
+setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) wlRefresh(); }, 60000);
+
+const TABS = ['portfolio', 'trade', 'news', 'whatif', 'watch'];
 function go(t) {
   if (t === 'ai') { aiOpen(true); t = 'portfolio'; }   // antigo separador: abre a janela flutuante
   if (!TABS.includes(t)) t = 'portfolio';
@@ -2587,6 +2923,7 @@ function go(t) {
   if (t === 'news') loadNews();
   if (t === 'whatif') renderWhatIf();
   if (t === 'whatif') rkLoad();
+  if (t === 'watch') openWatch();
   window.scrollTo({ top: 0 });
 }
 $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
