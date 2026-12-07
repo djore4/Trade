@@ -2656,13 +2656,69 @@ function anContext() {
   return L.length ? '\n' + L.join('\n') : '';
 }
 
-/* ── Watchlists: listas de ativos a acompanhar (guardadas neste dispositivo) ───────────────
+/* ── Watchlists: listas de ativos a acompanhar (sincronizadas entre dispositivos via am-sync; cópia local para abrir já) ───
    Cripto = perpétuos Bybit (velas de 4h → variação móvel de 24h/7d/30d); ações/ETFs = Yahoo (velas diárias). */
 const WL = Object.assign({ lists: [{ id: 'w1', name: 'Principal', items: [] }], cur: 'w1', src: 'bybit' }, store.get('watchlists', {}));
 if (!WL.lists.length) WL.lists.push({ id: 'w1', name: 'Principal', items: [] });
 if (!WL.lists.some(l => l.id === WL.cur)) WL.cur = WL.lists[0].id;
 if ('sort' in WL) { const l0 = WL.lists.find(l => l.id === WL.cur); if (l0 && !l0.sort && WL.sort) l0.sort = WL.sort; delete WL.sort; }
-const wlSave = () => store.set('watchlists', WL);
+/* Sincronização: as listas (nomes, ativos, ordenação) são as mesmas em todos os dispositivos; a lista aberta e o tipo de
+   ativo a adicionar são deste dispositivo. Controlo por revisão como nos PPR: em conflito junta e volta a gravar. */
+const wsy = { rev: store.get('wl-rev', null), dirty: store.get('wl-dirty', false), busy: false, at: 0, t: null, lastJson: null };
+const syncApi = body => call('am-sync', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout: 15000 });
+const wlData = () => ({ lists: WL.lists.map(l => ({ id: l.id, name: l.name, items: l.items.map(it => ({ source: it.source, symbol: it.symbol })), ...(l.sort ? { sort: l.sort } : {}) })) });
+const wlPersistSync = () => { store.set('wl-rev', wsy.rev); store.set('wl-dirty', wsy.dirty); };
+// junta duas versões: listas pelo id; `union` (1.ª sincronização deste dispositivo) junta também os ativos das listas com o mesmo id,
+// senão a versão local da lista ganha (foi editada aqui) e as listas só do servidor mantêm-se
+function wlMerge(srv, loc, union) {
+  const out = new Map((srv.lists || []).map(l => [l.id, JSON.parse(JSON.stringify(l))]));
+  (loc.lists || []).forEach(l => {
+    const x = out.get(l.id);
+    if (!x) { out.set(l.id, JSON.parse(JSON.stringify(l))); return; }
+    if (!union) { out.set(l.id, JSON.parse(JSON.stringify(l))); return; }
+    const keys = new Set(x.items.map(wlKey)); l.items.forEach(it => { if (!keys.has(wlKey(it))) x.items.push({ source: it.source, symbol: it.symbol }); });
+  });
+  return { lists: [...out.values()] };
+}
+function wlApply(d) {
+  if (!d || !Array.isArray(d.lists) || !d.lists.length) return;
+  WL.lists = d.lists.map(l => ({ id: l.id, name: l.name, items: l.items || [], ...(l.sort ? { sort: l.sort } : {}) }));
+  if (!WL.lists.some(l => l.id === WL.cur)) WL.cur = WL.lists[0].id;
+  store.set('watchlists', WL);
+  if (!$('v-watch').hidden && !wls.det && !wls.edit && document.activeElement !== $('wlIn')) { renderWatch(); wlRefresh(); }
+}
+async function wlPush() {
+  if (wsy.busy) { wsy.again = true; return; }
+  wsy.busy = true;
+  try {
+    const first = wsy.rev == null;
+    let r = await syncApi({ action: 'put', key: 'watchlists', rev: first ? 0 : wsy.rev, data: wlData() });
+    if (r.conflict) {
+      const m = r.data ? wlMerge(r.data, wlData(), first) : wlData();
+      wlApply(m); r = await syncApi({ action: 'put', key: 'watchlists', rev: r.rev, data: wlData() });
+    }
+    if (r.conflict) throw new Error('conflito');
+    wsy.rev = r.rev; wsy.dirty = false; wsy.lastJson = JSON.stringify(wlData());
+  } catch (e) { wsy.dirty = true; }
+  wsy.busy = false; wlPersistSync();
+  if (wsy.again) { wsy.again = false; wlPush(); }
+}
+async function wlPull() {
+  if (wsy.busy) return; wsy.at = Date.now();
+  if (wsy.dirty || wsy.rev == null) return wlPush();      // alterações por enviar, ou 1.ª vez neste dispositivo (junta com o servidor)
+  wsy.busy = true;
+  try {
+    const r = await syncApi({ action: 'get', key: 'watchlists' });
+    if (!wsy.dirty && r.rev !== wsy.rev && r.data) { wsy.rev = r.rev; wlApply(r.data); wsy.lastJson = JSON.stringify(wlData()); }
+  } catch (e) {}
+  wsy.busy = false; wlPersistSync();
+  if (wsy.dirty) wlPush();
+}
+const wlSave = () => {
+  store.set('watchlists', WL);
+  if (JSON.stringify(wlData()) === wsy.lastJson) return;   // só mudou a lista aberta ou o tipo: nada a sincronizar
+  wsy.dirty = true; wlPersistSync(); clearTimeout(wsy.t); wsy.t = setTimeout(wlPush, 600);
+};
 const wlCur = () => WL.lists.find(l => l.id === WL.cur) || WL.lists[0];
 const wlKey = it => it.source + ':' + it.symbol;
 const wq = new Map();                 // chave -> { at, chg:{last,d1,d7,d30}, sp:[], ccy, name, err, busy }
@@ -2936,7 +2992,7 @@ function wlContext() {      // resumo para o assistente IA
   const L = WL.lists.filter(l => l.items.length); if (!L.length) return '';
   return '\nWATCHLISTS (variação 1D/7D/30D):\n' + L.map(l => `- ${l.name}: ` + l.items.map(it => { const c = (wq.get(wlKey(it)) || {}).chg; return `${wlLabel(it)}${c ? ` ${pct(c.d1, 1)}/${pct(c.d7, 1)}/${pct(c.d30, 1)}` : ''}`; }).join(', ')).join('\n');
 }
-function openWatch() { renderWatch(); wlRefresh(); if (wls.det && !wc.data.length) wlOpen(wlCur().items.findIndex(x => wlKey(x) === wlKey(wls.det))); }
+function openWatch() { renderWatch(); wlRefresh(); if (Date.now() - wsy.at > 15000) wlPull(); if (wls.det && !wc.data.length) wlOpen(wlCur().items.findIndex(x => wlKey(x) === wlKey(wls.det))); }
 
 $('wlTabs').onclick = e => {
   if (e.target.closest('[data-wlnew]')) { wlNewList(); return; }
@@ -2963,7 +3019,9 @@ $('wAna').addEventListener('click', e => {
   if (e.target.closest('[data-wai]')) { wlAskAi(); return; }
   if (e.target.closest('[data-wrm]')) { const L = wlCur(), i = L.items.findIndex(x => wlKey(x) === wlKey(wls.det)); if (i >= 0 && confirm(`Remover ${wlLabel(wls.det)} de “${L.name}”?`)) { L.items.splice(i, 1); wlSave(); wlClose(); } }
 });
-setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) wlRefresh(); }, 60000);
+setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) { wlRefresh(); wlPull(); } }, 60000);
+wlPull();   // ao abrir a app: envia as listas deste dispositivo (1.ª vez) ou recebe as do servidor
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - wsy.at > 15000) wlPull(); });
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif'];
 function go(t) {
