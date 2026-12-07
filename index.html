@@ -499,7 +499,7 @@ body.ai-open{overflow:hidden}
 .wlh{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:8px 6px 6px;border-bottom:1px solid var(--line)}
 .wlh button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:right;padding:0}
 .wlh button.on{color:var(--accent)}
-.wlh>span:first-child{text-align:left}
+.wlh>:first-child{text-align:left}
 .wlr{width:calc(100% + 12px);margin:0 -6px;padding:11px 6px;border-bottom:1px solid var(--line);border-radius:10px;text-align:left;font:inherit;color:inherit;transition:background .15s}
 .wlr:hover{background:var(--card2)}
 .wlr:last-child{border-bottom:0}
@@ -513,6 +513,7 @@ body.ai-open{overflow:hidden}
 @media (min-width:620px){.wlh,.wlr{grid-template-columns:minmax(0,1fr) 90px 64px 64px 64px}.wlr svg{width:90px}}
 .wback{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-weight:600;font-size:13px;padding:4px 2px 10px}
 .wback:hover{color:var(--text)}
+#wRange{max-width:100%;overflow-x:auto;scrollbar-width:none}#wRange::-webkit-scrollbar{display:none}.ctools #wRange button{flex:none;padding:5px 7px}
 #wChart{height:340px;width:100%}
 @media (min-width:900px){#wChart{height:440px}}
 #wMsg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--mut);font-size:13px;pointer-events:none;text-align:center;padding:20px}
@@ -646,7 +647,7 @@ body.ai-open{overflow:hidden}
       <button class="wback" id="wBack">‹ Watchlist</button>
       <div class="card chartcard">
         <div class="chead"><div><div class="csym" id="wSym">—</div><div class="mut" id="wName" style="font-size:12px"></div></div><div class="cprice num" id="wPrice"></div></div>
-        <div class="ctools"><div class="seg" id="wRange"><button data-wr="3m">3M</button><button data-wr="6m">6M</button><button data-wr="1y">1A</button><button data-wr="max">Tudo</button></div></div>
+        <div class="ctools"><div class="seg" id="wRange"><button data-wr="1h">1h</button><button data-wr="4h">4h</button><button data-wr="1d">1D</button><button data-wr="1w">1W</button><button data-wr="1m">1M</button><button data-wr="3m">3M</button><button data-wr="6m">6M</button><button data-wr="1y">1A</button><button data-wr="max">Tudo</button></div></div>
         <div class="cwrap"><div id="wChart"></div><div id="wMsg">A carregar…</div></div>
         <div class="wkey"><span><i style="background:#f5b83d"></i>EMA 20</span><span><i style="background:#5b8cff"></i>EMA 50</span><span><i style="background:#b08cff"></i>EMA 200</span><span><i style="background:var(--green)"></i>Suporte</span><span><i style="background:var(--red)"></i>Resistência</span></div>
       </div>
@@ -2657,19 +2658,26 @@ function anContext() {
 
 /* ── Watchlists: listas de ativos a acompanhar (guardadas neste dispositivo) ───────────────
    Cripto = perpétuos Bybit (velas de 4h → variação móvel de 24h/7d/30d); ações/ETFs = Yahoo (velas diárias). */
-const WL = Object.assign({ lists: [{ id: 'w1', name: 'Principal', items: [] }], cur: 'w1', sort: null, src: 'bybit' }, store.get('watchlists', {}));
+const WL = Object.assign({ lists: [{ id: 'w1', name: 'Principal', items: [] }], cur: 'w1', src: 'bybit' }, store.get('watchlists', {}));
 if (!WL.lists.length) WL.lists.push({ id: 'w1', name: 'Principal', items: [] });
 if (!WL.lists.some(l => l.id === WL.cur)) WL.cur = WL.lists[0].id;
+if ('sort' in WL) { const l0 = WL.lists.find(l => l.id === WL.cur); if (l0 && !l0.sort && WL.sort) l0.sort = WL.sort; delete WL.sort; }
 const wlSave = () => store.set('watchlists', WL);
 const wlCur = () => WL.lists.find(l => l.id === WL.cur) || WL.lists[0];
 const wlKey = it => it.source + ':' + it.symbol;
 const wq = new Map();                 // chave -> { at, chg:{last,d1,d7,d30}, sp:[], ccy, name, err, busy }
-const wls = { edit: false, msg: '', bad: false, adding: false, det: null, range: '6m' };
+const wls = { edit: false, msg: '', bad: false, adding: false, det: null, range: store.get('wl-range', '6m') };
 function wlNorm(raw, source) {
   let s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
   if (source === 'bybit') { s = s.replace(/[\/\-_]/g, ''); if (s && !/(USDT|USDC|USD|PERP)$/.test(s)) s += 'USDT'; }
   return /^[A-Z0-9.^=\-]{1,24}$/.test(s) ? s : '';
 }
+// ordenação: dir 1 = maior primeiro (ou A→Z), dir −1 = inverso; 3.º toque volta à ordem da lista
+const WL_SORT = {
+  name: r => wlLabel(r.it),
+  pos: r => { const sp = r.q.sp; if (!sp || sp.length < 2) return null; const lo = Math.min(...sp), hi = Math.max(...sp); return hi > lo ? (sp[sp.length - 1] - lo) / (hi - lo) : null; },
+  d1: r => r.q.chg ? r.q.chg.d1 : null, d7: r => r.q.chg ? r.q.chg.d7 : null, d30: r => r.q.chg ? r.q.chg.d30 : null,
+};
 const wlLabel = it => it.source === 'bybit' ? it.symbol.replace(/(USDT|USDC|PERP)$/, '') : it.symbol;
 async function wlQuote(it, force) {
   const k = wlKey(it), q = wq.get(k) || {};
@@ -2726,11 +2734,15 @@ function renderWlRows() {
     return;
   }
   const rows = L.items.map((it, idx) => ({ it, idx, q: wq.get(wlKey(it)) || {} }));
-  const s = WL.sort;
-  if (s) rows.sort((a, b) => { const x = a.q.chg ? a.q.chg[s.k] : null, y = b.q.chg ? b.q.chg[s.k] : null; if (x == null) return 1; if (y == null) return -1; return s.dir * (y - x); });
-  const hd = (k, l) => `<button data-wsort="${k}" class="${s && s.k === k ? 'on' : ''}">${l}${s && s.k === k ? (s.dir > 0 ? ' ↓' : ' ↑') : ''}</button>`;
+  const s = L.sort || null;
+  if (s && WL_SORT[s.k]) {
+    const f = WL_SORT[s.k];
+    rows.sort((a, b) => { const x = f(a), y = f(b); if (x == null) return y == null ? a.idx - b.idx : 1; if (y == null) return -1;
+      return typeof x === 'string' ? s.dir * x.localeCompare(y, 'pt') : s.dir * (y - x); });
+  }
+  const hd = (k, l, tip) => `<button data-wsort="${k}" class="${s && s.k === k ? 'on' : ''}"${tip ? ` title="${tip}"` : ''}>${l}${s && s.k === k ? (s.dir > 0 ? ' ↓' : ' ↑') : ''}</button>`;
   const pc = v => `<span class="p ${v == null ? 'mut' : cls(v)}">${v == null ? '—' : pct(v, Math.abs(v) >= 100 ? 0 : 1)}</span>`;
-  el.innerHTML = `<div class="wlh"><span>Ativo</span><span>${wls.edit ? '' : '30 dias'}</span>${hd('d1', '1D')}${hd('d7', '7D')}${hd('d30', '30D')}</div>`
+  el.innerHTML = `<div class="wlh">${hd('name', 'Ativo')}${wls.edit ? '<span></span>' : hd('pos', '30 dias', 'Posição do preço entre o mínimo e o máximo dos últimos 30 dias')}${hd('d1', '1D')}${hd('d7', '7D')}${hd('d30', '30D')}</div>`
     + rows.map(({ it, idx, q }) => {
       const c = q.chg || {}, sub = q.err && !q.chg ? `<span class="neg">${esc(q.err)}</span>` : c.last != null ? wlPx(c.last, q.ccy === 'USDT' ? null : q.ccy) + (q.name ? ' · ' + esc(q.name) : '') : (q.busy || !q.at ? 'a carregar…' : '—');
       return `<div class="wlr" role="button" tabindex="0" data-wopen="${idx}">
@@ -2769,8 +2781,28 @@ function wlDelList() {
 }
 
 /* detalhe: velas diárias + leitura técnica */
-const wc = { chart: null, candle: null, vol: null, e20: null, e50: null, e200: null, lines: [], data: [], key: '', an: null, ccy: null, name: null, err: null };
-const W_RANGE = { '3m': 66, '6m': 130, '1y': 260, 'max': 0 };
+const wc = { chart: null, candle: null, vol: null, e20: null, e50: null, e200: null, lines: [], data: [], daily: [], tf: '', key: '', an: null, ccy: null, name: null, err: null };
+// período visível → velas usadas (by/yi = intervalo Bybit/Yahoo; os períodos de 3M para cima usam as velas diárias)
+const W_RANGE = {
+  '1h': { sec: 3600, by: '1', lim: 360, yi: '1m', yr: '1d' },
+  '4h': { sec: 14400, by: '5', lim: 360, yi: '5m', yr: '5d' },
+  '1d': { sec: 86400, by: '15', lim: 400, yi: '15m', yr: '5d' },
+  '1w': { sec: 604800, by: '60', lim: 500, yi: '60m', yr: '1mo' },
+  '1m': { sec: 2592000, by: '240', lim: 500, yi: '60m', yr: '3mo' },
+  '3m': { sec: 7776000 }, '6m': { sec: 15552000 }, '1y': { sec: 31536000 }, 'max': {},
+};
+if (!W_RANGE[wls.range]) wls.range = '6m';
+const wTf = r => W_RANGE[r].by ? r : 'D';
+const intraCache = new Map();
+function wlIntra(it, r) {
+  const R = W_RANGE[r], k = wlKey(it) + '|' + r, c = intraCache.get(k);
+  if (c && Date.now() - c.at < 30000) return c.p;
+  const url = it.source === 'bybit' ? `get-candles?source=bybit&symbol=${encodeURIComponent(it.symbol)}&interval=${R.by}&limit=${R.lim}`
+    : `get-candles?source=yahoo&symbol=${encodeURIComponent(it.symbol)}&interval=${R.yi}&range=${R.yr}`;
+  const p = call(url, { timeout: 20000, quiet: true });
+  intraCache.set(k, { at: Date.now(), p }); p.catch(() => intraCache.delete(k));
+  return p;
+}
 const dayCache = new Map();
 function wlDaily(it) {
   const k = wlKey(it), c = dayCache.get(k);
@@ -2809,8 +2841,10 @@ function applyWcTheme() {
 }
 function wcRange() {
   if (!wc.chart || !wc.data.length) return;
-  const n = wc.data.length, b = W_RANGE[wls.range] || n;
-  wc.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - b), to: n + 3 });
+  const d = wc.data, n = d.length, sec = W_RANGE[wls.range].sec;
+  let from = 0;
+  if (sec) { const lim = d[n - 1].t - sec; from = d.findIndex(x => x.t >= lim); if (from < 0) from = 0; }
+  wc.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, from - 0.5), to: n - 1 + Math.max(2, (n - from) * 0.04) });
 }
 function wcPaint(reset) {
   const d = wc.data; if (!d.length) return;
@@ -2828,23 +2862,43 @@ function wcPaint(reset) {
   }
   if (reset) { wcRange(); [80, 300].forEach(ms => setTimeout(wcRange, ms)); }
 }
+function wcClear() {
+  wc.data = []; wc.tf = '';
+  wc.candle.setData([]); wc.vol.setData([]); [wc.e20, wc.e50, wc.e200].forEach(s => s.setData([])); wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
+}
+// gráfico: carrega as velas do período escolhido (diárias ou intradiárias)
+async function wcLoad() {
+  const it = wls.det; if (!it || !wc.chart) return;
+  const key = wc.key, tf = wTf(wls.range), intra = tf !== 'D';
+  if (wc.tf === tf && wc.data.length) { wcRange(); return; }
+  wcClear(); $('wMsg').hidden = false; $('wMsg').textContent = intra ? 'A carregar velas…' : 'A carregar histórico diário…';
+  wc.chart.applyOptions({ timeScale: { timeVisible: intra }, localization: { locale: 'pt-PT', timeFormatter: t => intra
+    ? new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : new Date(t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' }) } });
+  try {
+    const d = await (intra ? wlIntra(it, wls.range) : wlDaily(it));
+    if (wc.key !== key || wTf(wls.range) !== tf) return;      // mudou de ativo/período entretanto
+    const c = (d.candles || []).filter(x => x.c > 0);
+    if (c.length < 2) throw new Error('sem velas');
+    wc.data = c; wc.tf = tf; $('wMsg').hidden = true; wcPaint(true);
+  } catch (e) { if (wc.key === key && wTf(wls.range) === tf) $('wMsg').textContent = `Sem velas para ${it.symbol}: ${e.message}`; }
+}
 async function wlOpen(idx) {
   const it = wlCur().items[idx]; if (!it) return;
-  wls.det = it; wls.msg = ''; wc.data = []; wc.an = null; wc.err = null; wc.key = wlKey(it);
+  wls.det = it; wls.msg = ''; wc.daily = []; wc.an = null; wc.err = null; wc.key = wlKey(it);
   renderWatch(); window.scrollTo({ top: 0 });
   if (!ensureWc()) { $('wMsg').hidden = false; $('wMsg').textContent = 'Biblioteca de gráficos indisponível.'; return; }
-  wc.candle.setData([]); wc.vol.setData([]); [wc.e20, wc.e50, wc.e200].forEach(s => s.setData([])); wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
-  $('wMsg').hidden = false; $('wMsg').textContent = 'A carregar histórico diário…';
+  wcClear(); wcLoad();
   const key = wc.key;
-  try {
+  try {      // a análise usa sempre velas diárias, seja qual for o período do gráfico
     const d = await wlDaily(it);
     if (wc.key !== key || !wls.det) return;
-    wc.data = (d.candles || []).filter(x => x.c > 0);
-    if (wc.data.length < 2) throw new Error('sem histórico');
+    wc.daily = (d.candles || []).filter(x => x.c > 0);
+    if (wc.daily.length < 2) throw new Error('sem histórico');
     wc.ccy = d.currency || (it.source === 'bybit' ? 'USDT' : null); wc.name = d.name || null;
-    wc.an = AMW.analyze(wc.data, { perYear: it.source === 'bybit' ? 365 : 252 });
-    $('wMsg').hidden = true; wcPaint(true);
-  } catch (e) { if (wc.key === key) { wc.err = e.message; $('wMsg').textContent = `Sem histórico para ${it.symbol}: ${e.message}`; } }
+    wc.an = AMW.analyze(wc.daily, { perYear: it.source === 'bybit' ? 365 : 252 });
+    if (wc.data.length) wcPaint(false);       // acrescenta suportes/resistências ao gráfico já desenhado
+  } catch (e) { if (wc.key === key) wc.err = e.message; }
   renderWlDetail();
 }
 function wlClose() { wls.det = null; wc.key = ''; renderWatch(); }
@@ -2852,13 +2906,13 @@ function renderWlDetail() {
   const it = wls.det; if (!it) return;
   $('wlMain').hidden = true; $('wlDet').hidden = false;
   const q = wq.get(wlKey(it)) || {}, c = q.chg || {}, a = wc.an, ccy = wc.ccy || q.ccy;
-  const last = c.last != null ? c.last : wc.data.length ? wc.data[wc.data.length - 1].c : null;
+  const last = c.last != null ? c.last : wc.daily.length ? wc.daily[wc.daily.length - 1].c : null;
   $('wSym').textContent = wlLabel(it);
   $('wName').textContent = (wc.name || q.name || (it.source === 'bybit' ? 'Perpétuo Bybit · ' + it.symbol : it.symbol)) + (ccy ? ' · ' + ccy : '');
   $('wPrice').innerHTML = last == null ? '' : `${wlPx(last, null)}<div style="font-size:12px;font-weight:600">${['d1', 'd7', 'd30'].map((k, i) => `<span class="${cls(c[k])}">${['1D', '7D', '30D'][i]} ${pct(c[k], 1)}</span>`).join(' · ')}</div>`;
   document.querySelectorAll('#wRange button').forEach(b => b.classList.toggle('on', b.dataset.wr === wls.range));
   const el = $('wAna');
-  if (!a) { el.innerHTML = `<h2>Análise breve</h2><div class="empty">${wc.err ? 'Sem dados para analisar.' : !wc.data.length ? 'A carregar…' : 'Histórico insuficiente (menos de 30 dias).'}</div>`; return; }
+  if (!a) { el.innerHTML = `<h2>Análise breve</h2><div class="empty">${wc.err ? 'Sem dados para analisar.' : !wc.daily.length ? 'A carregar…' : 'Histórico insuficiente (menos de 30 dias).'}</div>`; return; }
   const bc = a.bias === 'altista' ? 'pos' : a.bias === 'baixista' ? 'neg' : 'mid', pxf = x => x == null ? '—' : price(x);
   const m = (k, v, cl) => `<div class="m"><div class="k">${k}</div><div class="v num ${cl || ''}">${v}</div></div>`;
   const icon = s => s > 0 ? '<b class="pos">▲</b>' : s < 0 ? '<b class="neg">▼</b>' : '<b class="mut">•</b>';
@@ -2897,14 +2951,14 @@ $('wlAdd').onsubmit = e => { e.preventDefault(); wlAdd(WL.src, $('wlIn').value);
 $('wlList').addEventListener('click', e => {
   const sg = e.target.closest('[data-wlsug]'); if (sg) { const [s, y] = sg.dataset.wlsug.split('|'); wlAdd(s, y); return; }
   const so = e.target.closest('[data-wsort]');
-  if (so) { const k = so.dataset.wsort; WL.sort = !WL.sort || WL.sort.k !== k ? { k, dir: 1 } : WL.sort.dir > 0 ? { k, dir: -1 } : null; wlSave(); renderWlRows(); return; }
+  if (so) { const L = wlCur(), k = so.dataset.wsort, c = L.sort; L.sort = !c || c.k !== k ? { k, dir: 1 } : c.dir > 0 ? { k, dir: -1 } : null; wlSave(); renderWlRows(); return; }
   const dl = e.target.closest('[data-wdel]');
   if (dl) { const L = wlCur(); L.items.splice(+dl.dataset.wdel, 1); wlSave(); renderWatch(); return; }
   const op = e.target.closest('[data-wopen]'); if (op && !wls.edit) wlOpen(+op.dataset.wopen);
 });
 $('wlList').addEventListener('keydown', e => { const op = e.target.closest('[data-wopen]'); if (op && (e.key === 'Enter' || e.key === ' ') && !wls.edit) { e.preventDefault(); wlOpen(+op.dataset.wopen); } });
 $('wBack').onclick = wlClose;
-$('wRange').onclick = e => { const b = e.target.closest('[data-wr]'); if (!b) return; wls.range = b.dataset.wr; document.querySelectorAll('#wRange button').forEach(x => x.classList.toggle('on', x === b)); wcRange(); };
+$('wRange').onclick = e => { const b = e.target.closest('[data-wr]'); if (!b) return; wls.range = b.dataset.wr; store.set('wl-range', wls.range); document.querySelectorAll('#wRange button').forEach(x => x.classList.toggle('on', x === b)); wcLoad(); };
 $('wAna').addEventListener('click', e => {
   if (e.target.closest('[data-wai]')) { wlAskAi(); return; }
   if (e.target.closest('[data-wrm]')) { const L = wlCur(), i = L.items.findIndex(x => wlKey(x) === wlKey(wls.det)); if (i >= 0 && confirm(`Remover ${wlLabel(wls.det)} de “${L.name}”?`)) { L.items.splice(i, 1); wlSave(); wlClose(); } }
