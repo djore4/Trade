@@ -163,6 +163,9 @@ svg.donut circle{transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease
 .lgv.pos{color:var(--green)}.lgv.neg{color:var(--red)}
 .lgmode{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px;font-size:12px;color:var(--mut)}
 @media (max-width:420px){.lg,.lgh{grid-template-columns:10px minmax(0,1fr) 40px 56px 86px;gap:6px}.lg{font-size:12.5px}}
+.wq .lg,.wq .lgh{grid-template-columns:12px minmax(0,1fr) 46px 58px 64px 92px}
+@container (min-width:640px){.wq .lg,.wq .lgh{grid-template-columns:12px minmax(0,1fr) 56px 76px 80px 110px}}
+@media (max-width:420px){.wq .lg,.wq .lgh{grid-template-columns:10px minmax(0,1fr) 38px 50px 54px 80px;gap:5px}}
 .sw{width:10px;height:10px;border-radius:3px}
 
 /* Futuros */
@@ -829,7 +832,7 @@ function buildModel() {
       if (v == null) { M.fxMissing = true; return; }
       const type = (r.ins.type || '').toUpperCase();
       M.holdings.push({
-        id: 't:' + r.p.ticker, kind: 't212', label: r.ins.shortName || cleanTicker(r.p.ticker),
+        id: 't:' + r.p.ticker, kind: 't212', label: (r.ins.shortName || cleanTicker(r.p.ticker)).replace(/\s*\(Prime\)\s*$/i, ''),
         name: r.ins.name || r.p.ticker, cat: type === 'ETF' ? 'ETFs' : (type === 'STOCK' || !type) ? 'Ações' : 'Outros',
         ccy: r.ccy === 'GBX' ? 'GBP' : r.ccy, pxCcy: r.ccy, qty: r.qty, price: r.px, avg: r.avg,
         value: v, cost: c, pnl: pl, pnlPct: c > 0 ? pl / c * 100 : 0,
@@ -866,7 +869,7 @@ function buildModel() {
     if (v != null) {
       const lab = M.fut.length === 1 ? M.fut[0].coin : 'Futuros';
       M.holdings.push({ id: 'b:eq', kind: 'bybit', label: lab, name: M.fut.length === 1 ? `${M.fut[0].symbol} · futuros Bybit` : 'Futuros Bybit', cat: 'Cripto', ccy: 'USD',
-        value: v, cost: c, pnl: pl, pnlPct: c > 0 ? pl / c * 100 : 0 });
+        qty: M.fut.length === 1 ? M.fut[0].size : undefined, value: v, cost: c, pnl: pl, pnlPct: c > 0 ? pl / c * 100 : 0 });
       M.b = { value: v, cost: c, pnl: pl, pct: c > 0 ? pl / c * 100 : 0, equityUsd: equity, walletUsd: wallet, uplUsd: upl };
     } else M.fxMissing = true;
   }
@@ -1010,6 +1013,13 @@ function allocChip(s) {
   const v = groupChg(s.hs, curMode());
   return `<span class="lgv ${v == null ? '' : cls(v.amt)}">${v == null ? '—' : pct(v.pct, 1)}<small>${v == null ? '' : smoney(v.amt, base, Math.abs(v.amt) >= 100 ? 0 : 2)}</small></span>`;
 }
+// quantidade detida do grupo: só faz sentido quando todas as posições são do mesmo ativo (modo Ativo)
+function allocQty(s) {
+  const hs = s.hs.filter(h => h.qty != null && isFinite(h.qty));
+  if (!hs.length || hs.length !== s.hs.length || new Set(hs.map(h => h.kind + ':' + h.label)).size > 1) return '—';
+  const q = hs.reduce((a, h) => a + h.qty, 0);
+  return qv(fmt(q, q >= 1000 ? 0 : q >= 10 ? (q % 1 ? 2 : 0) : q % 1 ? 4 : 0));
+}
 function renderAlloc(loadingFirst) {
   if (!M) return;
   const slices = allocSlices(M), tot = slices.reduce((a, s) => a + s.value, 0);
@@ -1020,8 +1030,8 @@ function renderAlloc(loadingFirst) {
       ${[['cat', 'Categoria'], ['asset', 'Ativo'], ['ccy', 'Moeda']].map(([k, l]) => `<button data-a="${k}" class="${allocBy === k ? 'on' : ''}">${l}</button>`).join('')}</span></h2>
     <div class="alloc"><div class="donutwrap">${donut(slices, tot, 'Total', money(tot, base, 0), firstDraw, allocSel)}</div>
     <div class="allocside"><div class="lgmode"><span>Variação:</span><span class="seg" id="modeSeg">${[['24h', '24h'], ['avg', 'vs compra']].map(([k, l]) => `<button data-gm="${k}" class="${m === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
-    <div class="lgh"><i></i><span>Grupo</span><span>Peso</span><span>Valor</span><span>${m === 'avg' ? 'vs compra' : '24h'}</span></div>
-    <div class="legend">${slices.map(s => `<div class="lg${allocSel === s.label ? ' sel' : allocSel != null ? ' dim' : ''}" data-s="${esc(s.label)}"><i class="sw" style="background:${s.color}"></i><span>${esc(s.label)}</span><b class="num">${fmt(s.value / tot * 100, 1)}%</b><span class="mut num">${money(s.value, base, 0)}</span>${allocChip(s)}</div>`).join('')}</div></div></div>`
+    <div class="lgcols${allocBy === 'asset' ? ' wq' : ''}"><div class="lgh"><i></i><span>Grupo</span><span>Peso</span>${allocBy === 'asset' ? '<span>Qtd.</span>' : ''}<span>Valor</span><span>${m === 'avg' ? 'vs compra' : '24h'}</span></div>
+    <div class="legend">${slices.map(s => `<div class="lg${allocSel === s.label ? ' sel' : allocSel != null ? ' dim' : ''}" data-s="${esc(s.label)}"><i class="sw" style="background:${s.color}"></i><span>${esc(s.label)}</span><b class="num">${fmt(s.value / tot * 100, 1)}%</b>${allocBy === 'asset' ? `<span class="mut num">${allocQty(s)}</span>` : ''}<span class="mut num">${money(s.value, base, 0)}</span>${allocChip(s)}</div>`).join('')}</div></div></div></div>`
     : loadingFirst ? `<div class="sk" style="height:150px"></div>` : '';
   if (tot > 0) firstDraw = false;
 }
