@@ -4,6 +4,7 @@
 //   subscribe | unsubscribe        { subscription }   (Web Push deste dispositivo)
 //   list                           -> { alerts, subscribers }
 //   create { alert }               alert: { kind: 'price'|'liq', source: 'bybit'|'yahoo', symbol, label?, op?, level, repeat? }
+//   rsi_sync { items:[{source,symbol,label}], level? }  alertas de sobrevenda (RSI diário) = ativos detidos; remove os que já não estão
 //   delete { id } | rearm { id }
 //   test                           -> envia uma notificação de teste a todos os dispositivos
 // Usa a service role (tabelas am_* fechadas). Não devolve segredos (só a chave pública VAPID).
@@ -72,6 +73,30 @@ Deno.serve(async (req) => {
       const { data, error } = await supa.from('am_alerts').insert(row).select().single();
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true, alert: data });
+    }
+
+    if (action === 'rsi_sync') {
+      const level = Number(body?.level ?? 30);
+      if (!(level > 0 && level < 50)) return json({ error: 'nivel invalido' }, 400);
+      const raw = Array.isArray(body?.items) ? body.items.slice(0, 40) : [];
+      const items = new Map<string, { source: string; symbol: string; label: string }>();
+      for (const it of raw) {
+        const source = it?.source, symbol = String(it?.symbol || '').trim().toUpperCase();
+        if ((source !== 'bybit' && source !== 'yahoo') || !SYMBOL_RE.test(symbol)) continue;
+        items.set(`${source}|${symbol}`, { source, symbol, label: String(it?.label || symbol).slice(0, 40) });
+      }
+      const { data: cur, error } = await supa.from('am_alerts').select('id, source, symbol, label, level').eq('kind', 'rsi');
+      if (error) return json({ error: error.message }, 400);
+      const have = new Map((cur ?? []).map((a) => [`${a.source}|${a.symbol}`, a]));
+      const del = (cur ?? []).filter((a) => !items.has(`${a.source}|${a.symbol}`)).map((a) => a.id);
+      if (del.length) await supa.from('am_alerts').delete().in('id', del);
+      const add = [...items].filter(([k]) => !have.has(k)).map(([, v]) => ({ kind: 'rsi', ...v, op: 'below', level, repeat: true }));
+      if (add.length) { const { error: e2 } = await supa.from('am_alerts').insert(add); if (e2) return json({ error: e2.message }, 400); }
+      for (const [k, v] of items) {
+        const a = have.get(k);
+        if (a && (a.label !== v.label || Number(a.level) !== level)) await supa.from('am_alerts').update({ label: v.label, level }).eq('id', a.id);
+      }
+      return json({ ok: true, added: add.length, removed: del.length, total: items.size });
     }
 
     if (action === 'delete' || action === 'rearm') {

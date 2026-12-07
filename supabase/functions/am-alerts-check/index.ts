@@ -1,6 +1,7 @@
 // am-alerts-check — avalia os alertas ativos (cron de 1 em 1 minuto, via pg_net) e envia Web Push.
 //  - price: Bybit (tickers lineares, 1 pedido) ou Yahoo (por símbolo) vs nivel acima/abaixo
 //  - liq:   distancia % do mark a liquidacao (posicoes Bybit, pedido assinado com BYBIT_API_KEY/SECRET)
+//  - rsi:   RSI(14) diário < level nos ativos detidos (de 15 em 15 min); re-arma quando volta a ≥ level + 5
 // Disparo unico por defeito; com repeat=true re-arma quando a condicao deixa de se verificar.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
@@ -50,6 +51,35 @@ async function yahooPrice(sym: string): Promise<number | null> {
   } catch (_e) { return null; }
 }
 
+// RSI de Wilder (igual ao do gráfico da app); devolve o último valor
+function rsiLast(v: number[], n = 14): number | null {
+  if (v.length <= n) return null;
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = v[i] - v[i - 1]; if (d >= 0) g += d; else l -= d; }
+  g /= n; l /= n;
+  for (let i = n + 1; i < v.length; i++) { const d = v[i] - v[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+// fechos diários (a vela de hoje conta com o preço atual)
+async function dailyCloses(source: string, sym: string): Promise<number[] | null> {
+  try {
+    if (source === 'bybit') {
+      const r = await fetch(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${encodeURIComponent(sym)}&interval=D&limit=200`, { signal: AbortSignal.timeout(8000) });
+      const d = await r.json();
+      const list = (d?.result?.list ?? []) as string[][];
+      return list.map((k) => Number(k[4])).filter((x) => x > 0).reverse();
+    }
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1y&interval=1d`,
+      { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; TradeDesk/1.0)' }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const res = (await r.json())?.chart?.result?.[0];
+    const c = ((res?.indicators?.quote?.[0]?.close ?? []) as (number | null)[]).filter((x): x is number => typeof x === 'number' && x > 0);
+    const live = res?.meta?.regularMarketPrice;
+    if (c.length && typeof live === 'number' && live > 0) c[c.length - 1] = live;
+    return c;
+  } catch (_e) { return null; }
+}
+
 Deno.serve(async (req: Request) => {
   { const denied = await guard(req, {}); if (denied) return denied; }
   try {
@@ -68,9 +98,24 @@ Deno.serve(async (req: Request) => {
       Promise.all(ySyms.map(async (s) => [s, await yahooPrice(s)] as const)),
     ]);
     const yp = new Map(yprices);
+    // RSI diário: só de 15 em 15 min (o cron corre a cada minuto)
+    const rsiTurn = new Date().getUTCMinutes() % 15 === 0;
+    const rsiAlerts = rsiTurn ? alerts.filter((a) => a.kind === 'rsi') : [];
+    const rsiVal = new Map<number, { rsi: number; px: number }>();
+    await Promise.all(rsiAlerts.map(async (a) => {
+      const c = await dailyCloses(a.source, a.symbol);
+      const v = c && c.length > 30 ? rsiLast(c) : null;
+      if (v != null && isFinite(v)) rsiVal.set(a.id, { rsi: v, px: c![c!.length - 1] });
+    }));
 
-    const fired: { a: any; value: number }[] = [];
+    const fired: { a: any; value: number; px?: number }[] = [];
     for (const a of alerts) {
+      if (a.kind === 'rsi') {
+        const rv = rsiVal.get(a.id); if (!rv) continue;
+        if (rv.rsi < Number(a.level) && a.armed) fired.push({ a, value: rv.rsi, px: rv.px });
+        else if (rv.rsi >= Number(a.level) + 5 && !a.armed) await supa.from('am_alerts').update({ armed: true }).eq('id', a.id);
+        continue;
+      }
       const value = a.kind === 'liq' ? dist.get(a.symbol) : a.source === 'bybit' ? tick.get(a.symbol) : yp.get(a.symbol);
       if (value == null || !isFinite(value)) continue;
       const cond = a.kind === 'liq' ? value <= Number(a.level) : a.op === 'above' ? value >= Number(a.level) : value <= Number(a.level);
@@ -82,18 +127,20 @@ Deno.serve(async (req: Request) => {
     if (fired.length) {
       const now = new Date().toISOString();
       for (const { a, value } of fired) {
-        await supa.from('am_alerts').update({ triggered_at: now, trigger_value: value, armed: false, active: !!a.repeat }).eq('id', a.id);
+        await supa.from('am_alerts').update({ triggered_at: now, trigger_value: value, armed: false, active: a.kind === 'rsi' || !!a.repeat }).eq('id', a.id);
       }
       const { data: cfg } = await supa.from('cs_config').select('vapid_public, vapid_private, vapid_subject').eq('id', 1).maybeSingle();
       const { data: subs } = await supa.from('am_push_subs').select('*');
       if (cfg?.vapid_public && cfg?.vapid_private && subs?.length) {
         webpush.setVapidDetails(cfg.vapid_subject || 'mailto:alerts@assetmanager.local', cfg.vapid_public, cfg.vapid_private);
         const dead: string[] = [];
-        for (const { a, value } of fired) {
-          const body = a.kind === 'liq'
+        for (const { a, value, px } of fired) {
+          const body = a.kind === 'rsi'
+            ? `${a.label}: RSI diário ${value.toFixed(1)} (sobrevenda < ${Number(a.level)})${px ? ` · preço ${fmtNum(px)}` : ''}`
+            : a.kind === 'liq'
             ? `${a.label}: a ${value.toFixed(1)}% da liquidação (limite ${Number(a.level)}%)`
             : `${a.label} ${a.op === 'above' ? 'subiu para' : 'desceu para'} ${fmtNum(value)} (alerta ${a.op === 'above' ? '≥' : '≤'} ${fmtNum(Number(a.level))})`;
-          const payload = JSON.stringify({ title: a.kind === 'liq' ? '⚠ Risco de liquidação' : `Alerta · ${a.label}`, body, data: { url: './#trade' } });
+          const payload = JSON.stringify({ title: a.kind === 'rsi' ? `📉 Sobrevenda · ${a.label}` : a.kind === 'liq' ? '⚠ Risco de liquidação' : `Alerta · ${a.label}`, body, data: { url: './#trade' } });
           await Promise.all(subs.map(async (s) => {
             try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload); sent++; }
             catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) dead.push(s.endpoint); }

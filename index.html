@@ -2254,13 +2254,50 @@ const al = { list: [], subs: 0, at: 0, err: null, push: null, formFor: null, msg
 const alertApi = body => call('am-alerts', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout: 20000 });
 const alertText = a => {
   const ts = a.triggered_at ? ago(Date.parse(a.triggered_at)) : '';
+  if (a.kind === 'rsi') return `${a.label}: RSI diário ${fmt(Number(a.trigger_value), 1)}, em sobrevenda (< ${fmt(Number(a.level), 0)}) · ${ts}`;
   return a.kind === 'liq' ? `${a.label}: a ${fmt(Number(a.trigger_value), 1)}% da liquidação (limite ${fmt(Number(a.level), 0)}%) · ${ts}`
     : `${a.label} ${a.op === 'above' ? 'subiu para' : 'desceu para'} ${price(Number(a.trigger_value))} (alerta ${a.op === 'above' ? '≥' : '≤'} ${price(Number(a.level))}) · ${ts}`;
 };
 async function loadAlerts() {
   al.at = Date.now();
   try { const d = await alertApi({ action: 'list' }); al.list = d.alerts || []; al.subs = d.subscribers || 0; al.err = null; } catch (e) { al.err = e.message; }
-  renderNotifs(); renderLevels();
+  renderNotifs(); renderLevels(); rsiSync(); rsiPopup();
+}
+/* ── Sobrevenda (RSI diário < 30) nos ativos detidos ─────────────────────────
+   A lista de ativos vigiados no servidor = posições atuais (futuros Bybit + T212). O servidor (am-alerts-check) calcula
+   o RSI de 15 em 15 min, envia push e re-arma quando o RSI volta a ≥ 35. Aqui: sincronizar a lista e mostrar o popup. */
+const RSI_LVL = 30;
+let rsiSyncBusy = false;
+async function rsiSync() {
+  if (rsiSyncBusy || !M || !st.at.bb || !st.at.t || st.tLocal || st.err.t || st.err.bb) return;   // só com as duas fontes reais (senão apagava vigias)
+  const items = tradeItems().map(i => ({ source: i.src.source, symbol: String(i.src.symbol || '').toUpperCase(), label: i.label }))
+    .filter(i => /^[A-Z0-9.=^\-]{1,24}$/.test(i.symbol));
+  const key = items.map(i => `${i.source}|${i.symbol}|${i.label}`).sort().join(',') + '|' + RSI_LVL;
+  const have = (al.list || []).filter(a => a.kind === 'rsi').map(a => `${a.source}|${a.symbol}|${a.label}`).sort().join(',') + '|' + RSI_LVL;
+  if (key === have || key === store.get('rsi-sync-key', '') && Date.now() - store.get('rsi-sync-at', 0) < 6 * 3600e3) return;
+  rsiSyncBusy = true;
+  try { await alertApi({ action: 'rsi_sync', items, level: RSI_LVL }); store.set('rsi-sync-key', key); store.set('rsi-sync-at', Date.now()); al.at = 0; }
+  catch (e) {} finally { rsiSyncBusy = false; }
+}
+// popup na app para disparos de sobrevenda nas últimas 24 h ainda não vistos neste dispositivo
+function rsiPopup() {
+  if (document.querySelector('.fxov')) return;
+  const seen = store.get('rsi-seen', {});
+  const nw = (al.list || []).filter(a => a.kind === 'rsi' && a.triggered_at && Date.now() - Date.parse(a.triggered_at) < 864e5 && !seen[`${a.id}:${a.triggered_at}`]);
+  if (!nw.length) return;
+  const ov = document.createElement('div'); ov.className = 'fxov';
+  ov.innerHTML = `<div class="fxbox" role="dialog" aria-modal="true" aria-label="Sobrevenda">
+    <div class="sh-hd"><span class="sh-t">📉 Sobrevenda · RSI diário &lt; ${RSI_LVL}</span><button class="sh-x" aria-label="Fechar">×</button></div>
+    <div class="sh-body">${nw.map(a => `<div class="nitem info" style="margin:8px 0"><span class="ic">📉</span><span><b>${esc(a.label)}</b> · RSI ${fmt(Number(a.trigger_value), 1)} · ${ago(Date.parse(a.triggered_at))}</span></div>`).join('')}
+    <div class="sh-sub mut" style="margin:10px 0 14px;font-size:12px">Volta a avisar depois de o RSI recuperar acima de ${RSI_LVL + 5}.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" data-rp="trade">Ver no Trade</button><button class="pill on" data-rp="ok">OK</button></div></div></div>`;
+  const close = () => { nw.forEach(a => { seen[`${a.id}:${a.triggered_at}`] = 1; }); store.set('rsi-seen', Object.fromEntries(Object.entries(seen).slice(-100))); ov.remove(); };
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-rp]');
+    if (b && b.dataset.rp === 'trade') { const it = tradeItems().find(i => i.src.symbol.toUpperCase() === nw[0].symbol && i.src.source === nw[0].source); if (it) { ui.sel = it.id; saveUi(); } close(); go('trade'); return; }
+    if (b || e.target === ov || e.target.closest('.sh-x')) close();
+  });
+  document.body.appendChild(ov);
 }
 
 /* ── Evolução do portefólio por período (1H / 4H / 24H / 1W) ─────────────────────
