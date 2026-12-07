@@ -659,9 +659,9 @@ body.ai-open{overflow:hidden}
 <nav class="tabbar" id="tabbar">
   <button data-t="portfolio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Portefólio</button>
   <button data-t="trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v3M7 14v3M7 6h0"/><rect x="4.5" y="6" width="5" height="8" rx="1"/><path d="M17 7v3M17 18v3"/><rect x="14.5" y="10" width="5" height="8" rx="1"/></svg>Trade</button>
+  <button data-t="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Watchlist</button>
   <button data-t="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Notícias</button>
   <button data-t="whatif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>What-if</button>
-  <button data-t="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Watchlist</button>
 </nav>
 
 <!-- ══ ASSISTENTE IA (janela flutuante, disponível em todos os separadores) ══ -->
@@ -2965,7 +2965,7 @@ $('wAna').addEventListener('click', e => {
 });
 setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) wlRefresh(); }, 60000);
 
-const TABS = ['portfolio', 'trade', 'news', 'whatif', 'watch'];
+const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif'];
 function go(t) {
   if (t === 'ai') { aiOpen(true); t = 'portfolio'; }   // antigo separador: abre a janela flutuante
   if (!TABS.includes(t)) t = 'portfolio';
