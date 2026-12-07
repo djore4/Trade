@@ -321,12 +321,6 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .tchip:hover{border-color:var(--mut)}
 .tchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:0 0 0 1px var(--accent) inset}
 .tchip b{font-size:13.5px}
-.mktape{display:grid;gap:2px;margin-top:10px}
-.mkrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 70px 62px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
-.mkrow:last-child{border-bottom:0}
-.mkrow>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mkrow>span:nth-child(3),.mkrow>b{text-align:right}
-.mkspark{width:72px;height:24px;display:block}
 .tchip .tg{font-size:9.5px;font-weight:800;letter-spacing:.05em;color:var(--mut)}
 .tchip .pc{font-size:12px;font-weight:600}
 .chartcard{padding:12px 12px 10px}
@@ -1946,58 +1940,6 @@ function renderMarginCalc(f) {
   }
   marginCalcUpdate();
 }
-/* ── Trade · resumo do dia: índices de referência e variação de hoje de cada ativo ─────────────
-   Ações/índices (Yahoo, velas de 5 min da última sessão): variação vs fecho anterior. Cripto (Bybit): últimas 24 h. */
-const MK = [['yahoo', '^GSPC', 'S&P 500'], ['yahoo', '^NDX', 'Nasdaq 100'], ['yahoo', '^STOXX50E', 'Euro Stoxx 50'], ['bybit', 'BTCUSDT', 'Bitcoin'], ['yahoo', '^VIX', 'VIX (medo)']];
-const mk = { q: new Map(), at: 0, busy: false, key: '' };
-const mkKey = (src, sym) => src + '|' + String(sym || '').toUpperCase();
-async function mkQuote(src, sym) {
-  const d = await call(src === 'bybit' ? `get-candles?source=bybit&symbol=${encodeURIComponent(sym)}&interval=15&limit=97`
-    : `get-candles?source=yahoo&symbol=${encodeURIComponent(sym)}&interval=5m&range=1d`, { timeout: 20000 });
-  const c = d.candles || []; if (!c.length) return null;
-  const last = c[c.length - 1].c, ref = src === 'bybit' ? c[0].o : (d.prevClose || c[0].o);
-  return { pts: c.map(x => x.c), last, ref, chg: ref > 0 ? (last / ref - 1) * 100 : null, lastT: c[c.length - 1].t, hi: Math.max(...c.map(x => x.h)), lo: Math.min(...c.map(x => x.l)) };
-}
-async function mkLoad(items) {
-  if (mk.busy) return;
-  mk.busy = true; mk.at = Date.now();
-  const want = [...MK.map(([s, y]) => [s, y]), ...items.map(i => [i.src.source, i.src.symbol])];
-  const seen = new Set();
-  await Promise.all(want.filter(([s, y]) => { const k = mkKey(s, y); if (seen.has(k)) return false; seen.add(k); return true; })
-    .map(([s, y]) => mkQuote(s, y).then(q => { if (q) mk.q.set(mkKey(s, y), q); }).catch(() => {})));
-  mk.busy = false;
-  if (!$('v-trade').hidden) renderTrade();
-}
-function mkEnsure(items) {
-  const key = items.map(i => i.src.symbol).join(',');
-  if (key !== mk.key || Date.now() - mk.at > 120000) { mk.key = key; mkLoad(items); }
-}
-function spark(pts, ref, up) {
-  if (!pts || pts.length < 2) return '';
-  const W = 72, H = 24, all = ref > 0 ? pts.concat(ref) : pts, lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1;
-  const X = i => (i / (pts.length - 1) * W).toFixed(1), Y = v => (H - 2 - (v - lo) / sp * (H - 4)).toFixed(1);
-  const col = up == null ? 'var(--mut)' : up ? 'var(--green)' : 'var(--red)';
-  return `<svg class="mkspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${ref > 0 ? `<line x1="0" x2="${W}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--line)" stroke-dasharray="2 2"/>` : ''}<polyline points="${pts.map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-}
-function mkSummary(items) {
-  const rows = MK.map(([s, y, n]) => ({ n, y, q: mk.q.get(mkKey(s, y)), inv: y === '^VIX', crypto: s === 'bybit' }));
-  const have = rows.filter(r => r.q && r.q.chg != null);
-  if (!have.length) return `<div class="lbl">Hoje · mercado</div>${mk.busy || !mk.at ? '<div class="sk" style="height:110px;margin-top:10px"></div>' : '<div class="empty">Sem dados de mercado de momento.</div>'}`;
-  // tendência: índices (e BTC) a subir contam +1, a descer −1; VIX ao contrário (medo a subir = mercado a pressionar)
-  const score = have.reduce((a, r) => a + (Math.abs(r.q.chg) < 0.15 ? 0 : (r.q.chg > 0) !== r.inv ? 1 : -1), 0);
-  const [tl, tc] = score >= 2 ? ['Em alta', 'pos'] : score <= -2 ? ['Em baixa', 'neg'] : ['Misto / lateral', 'amber'];
-  const mine = items.map(i => mk.q.get(mkKey(i.src.source, i.src.symbol))).filter(q => q && q.chg != null);
-  const upN = mine.filter(q => q.chg > 0).length;
-  const now = Date.now() / 1000;
-  return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap">
-      <div><div class="lbl">Hoje · tendência do mercado</div><div class="${tc}" style="font-size:24px;font-weight:700">${tl}</div></div>
-      ${mine.length ? `<div style="text-align:right"><div class="lbl">Os teus ativos</div><div class="num" style="font-size:15px;font-weight:700"><span class="pos">${upN} ▲</span> · <span class="neg">${mine.length - upN} ▼</span></div></div>` : ''}</div>
-    <div class="mktape">${rows.map(r => { const q = r.q; if (!q) return `<div class="mkrow"><span>${esc(r.n)}</span><span></span><span class="mut num">—</span><span></span></div>`;
-      const closed = !r.crypto && now - q.lastT > 1800;
-      return `<div class="mkrow"><span>${esc(r.n)}${closed ? '<small class="mut"> · fechado</small>' : ''}</span>${spark(q.pts, r.crypto ? q.pts[0] : q.ref, q.chg == null ? null : (q.chg >= 0) !== r.inv)}
-        <span class="num">${fmt(q.last, q.last >= 1000 ? 0 : 2)}</span><b class="num ${q.chg == null ? '' : (q.chg >= 0) !== r.inv ? 'pos' : 'neg'}">${q.chg == null ? '—' : pct(q.chg, 2)}</b></div>`; }).join('')}</div>
-    <div class="mut" style="font-size:11px;margin-top:6px">Índices: vs fecho anterior · Bitcoin e futuros: últimas 24 h · VIX a subir = mais medo (vermelho).</div>`;
-}
 function renderTrade() {
   const items = tradeItems();
   if (!items.length) {
@@ -2007,13 +1949,17 @@ function renderTrade() {
   let sel = curItem(items);
   if (!sel) { sel = items[0]; ui.sel = sel.id; saveUi(); if (!$('v-trade').hidden) loadCandles(true); }
 
-  mkEnsure(items);
-  $('tSummary').innerHTML = mkSummary(items);
+  const pos = items;
+  const totPnl = pos.reduce((a, i) => a + (i.pnl || 0), 0);
+  const futs = items.filter(i => i.kind === 'fut');
+  $('tSummary').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <div><div class="lbl">Posições abertas</div><div class="big num" style="font-size:30px">${pos.length}</div>
+      <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div></div>
+    <div style="text-align:right"><div class="lbl">PnL aberto</div><div class="num ${cls(totPnl)}" style="font-size:24px;font-weight:700">${smoney(totPnl)}</div>
+      ${M && M.effLev != null ? `<div class="mut" style="font-size:12px">alavancagem Bybit ${fmt(M.effLev, 1)}×</div>` : ''}</div></div>`;
 
-  // variação de HOJE do preço de cada ativo (não o resultado da posição)
-  $('tChips').innerHTML = items.map(i => { const q = mk.q.get(mkKey(i.src.source, i.src.symbol));
-    return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
-    <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${q && q.chg != null ? `<span class="pc num ${cls(q.chg)}">hoje ${pct(q.chg, 1)}</span>` : '<span class="pc mut">hoje —</span>'}</button>`; }).join('');
+  $('tChips').innerHTML = items.map(i => `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
+    <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${i.pct != null ? `<span class="pc num ${cls(i.pct)}">${pct(i.pct, 1)}${i.pnl != null ? ` · ${smoney(i.pnl)}` : ''}</span>` : '<span class="pc">&nbsp;</span>'}</button>`).join('');
 
   renderTfSeg();
   $('indSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', !!ui.ind[b.dataset.i]));
