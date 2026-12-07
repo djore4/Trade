@@ -909,7 +909,7 @@ function donut(slices, total, c1, c2, anim, sel) {
 let allocBy = store.get('allocBy', 'cat'), allocSel = null;   // allocSel: grupo realçado (clique no donut ou na legenda)
 /* Variação por grupo da alocação: 24h (preço atual vs há 24h) ou vs compra média (resultado / investido). Modo por grupo, guardado. */
 let allocMode = store.get('allocMode', {});   // só { _d: '24h' | 'avg' }: um único switch global
-const dd = { map: new Map(), at: 0, busy: false, key: '', miss: false };      // id da posição -> variação em 24h na moeda base
+const dd = { map: new Map(), fut: new Map(), at: 0, busy: false, key: '', miss: false };      // id da posição -> variação em 24h na moeda base
 async function loadDayDelta() {
   if (dd.busy || !M || !M.holdings.length) return;
   dd.busy = true; dd.at = Date.now(); dd.key = ddKey(); dd.miss = false;
@@ -920,7 +920,8 @@ async function loadDayDelta() {
       const tk = h.id.slice(2);
       jobs.push(histCandles('yahoo', yahooSym(tk, (st.instr[tk] || {}).shortName), R).then(c => { const f = priceAtFn(c); const p0 = f && h.price > 0 ? f(ago) : 0; if (p0 > 0) out.set(h.id, h.value * (1 - p0 / h.price)); else dd.miss = true; }).catch(() => { dd.miss = true; }));
     });
-    if (M.fut.length) jobs.push(Promise.all(M.fut.map(f => histCandles('bybit', f.symbol, R).then(c => { const g = priceAtFn(c); return g ? AMP.futPnlUsd(f, g(ago), f.mark) : null; }).catch(() => null)))
+    if (M.fut.length) jobs.push(Promise.all(M.fut.map(f => histCandles('bybit', f.symbol, R).then(c => { const g = priceAtFn(c), p0 = g ? g(ago) : 0; if (!(p0 > 0)) return null;
+        const usd = AMP.futPnlUsd(f, p0, f.mark), e = conv(usd, 'USD', base); if (e != null) dd.fut.set(f.id, { amt: e, pct: (f.mark / p0 - 1) * 100 }); return usd; }).catch(() => null)))
       .then(arr => {
         if (arr.some(x => x == null)) dd.miss = true;
         const ok = arr.filter(x => x != null); if (!ok.length) return;     // soma as posições com dados (melhor que nada)
@@ -931,12 +932,12 @@ async function loadDayDelta() {
     dd.map = out;
   } catch (e) { dd.miss = true; }
   finally { dd.busy = false; dd.at = Date.now(); }
-  renderAlloc();
+  renderAlloc(); if (!$('v-trade').hidden) renderTrade();
 }
 const ddKey = () => `${base}|${M.holdings.map(h => h.id).join(',')}|${M.fut.map(f => f.symbol + f.size).join(',')}`;
 // recalcula se mudaram as posições/moeda, a cada minuto, ou ao fim de 10 s quando faltou algum dado
 function dayEnsure() {
-  if (!M || !M.holdings.length || $('v-portfolio').hidden || dd.busy) return;
+  if (!M || !M.holdings.length || ($('v-portfolio').hidden && $('v-trade').hidden) || dd.busy) return;
   const age = Date.now() - dd.at;
   if (age > 60000 || ddKey() !== dd.key || (dd.miss && age > 10000)) loadDayDelta();
 }
@@ -1950,16 +1951,20 @@ function renderTrade() {
   if (!sel) { sel = items[0]; ui.sel = sel.id; saveUi(); if (!$('v-trade').hidden) loadCandles(true); }
 
   const pos = items;
-  const totPnl = pos.reduce((a, i) => a + (i.pnl || 0), 0);
+  dayEnsure();
+  // variação de hoje (24 h) por ativo: ações = variação do valor da posição; futuros = PnL do dia (€) e variação do preço (%)
+  const dayOf = i => { if (i.kind === 'fut') return dd.fut.get(i.id) || null;
+    const d = dd.map.get(i.id); if (d == null || !i.h) return null; const prior = i.h.value - d; return { amt: d, pct: prior > 0 ? d / prior * 100 : null }; };
+  const days = pos.map(dayOf), totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
   const futs = items.filter(i => i.kind === 'fut');
   $('tSummary').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div><div class="lbl">Posições abertas</div><div class="big num" style="font-size:30px">${pos.length}</div>
       <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div></div>
-    <div style="text-align:right"><div class="lbl">PnL aberto</div><div class="num ${cls(totPnl)}" style="font-size:24px;font-weight:700">${smoney(totPnl)}</div>
+    <div style="text-align:right"><div class="lbl">PnL hoje</div><div class="num ${totPnl == null ? 'mut' : cls(totPnl)}" style="font-size:24px;font-weight:700">${totPnl == null ? '—' : smoney(totPnl)}</div>
       ${M && M.effLev != null ? `<div class="mut" style="font-size:12px">alavancagem Bybit ${fmt(M.effLev, 1)}×</div>` : ''}</div></div>`;
 
-  $('tChips').innerHTML = items.map(i => `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
-    <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${i.pct != null ? `<span class="pc num ${cls(i.pct)}">${pct(i.pct, 1)}${i.pnl != null ? ` · ${smoney(i.pnl)}` : ''}</span>` : '<span class="pc">&nbsp;</span>'}</button>`).join('');
+  $('tChips').innerHTML = items.map((i, k) => { const d = days[k]; return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
+    <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${d ? `<span class="pc num ${cls(d.amt)}">${d.pct != null ? pct(d.pct, 1) + ' · ' : ''}${smoney(d.amt)}</span>` : '<span class="pc mut">—</span>'}</button>`; }).join('');
 
   renderTfSeg();
   $('indSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', !!ui.ind[b.dataset.i]));
