@@ -291,7 +291,9 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .dybody.priv{filter:blur(5px);user-select:none}
 .dychart{display:block;width:100%;height:auto;margin:12px 0 6px;border-radius:12px;background:color-mix(in srgb,var(--card) 60%,transparent)}
 .dym{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin-top:10px}
-@media (min-width:900px){.dycard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:0 18px;align-items:start}.dycard .dytxt{grid-column:1}.dycard .dychart{grid-column:2;grid-row:1 / span 2;margin:0}}
+/* lado a lado só quando o próprio diário é largo (no desktop abre numa caixa de 760 px: aí empilha como no telemóvel) */
+.dyfeed{container-type:inline-size}
+@container (min-width:820px){.dycard{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,420px);gap:0 18px;align-items:start}.dycard .dytxt{grid-column:1}.dycard .dychart{grid-column:2;grid-row:1 / span 2;margin:0}}
 .dym .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .dym .v{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dyfills{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px;font-size:12px}
