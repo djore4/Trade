@@ -1,4 +1,4 @@
-// am-diary — DIÁRIO DE BORDO do trade atual (posição aberta na Bybit, por defeito APTUSDT): um resumo por dia, desde a abertura.
+// am-diary — DIÁRIO DE BORDO do trade atual (qualquer posição aberta na Bybit; por defeito APTUSDT): um resumo por dia, desde a abertura.
 // POST { action: 'feed', symbol?: 'APTUSDT', narrate?: true }
 //   -> { open, symbol, side, start, now, lev, liq, mark, avg, size, net, upl, realized, fees, funding, days[], notes[] }
 //   days[] (do mais antigo para o mais recente; dia = dia civil de Lisboa):
@@ -62,18 +62,18 @@ const SYSTEM = `És o redator do diário de bordo de um trader particular portug
 Regras:
 - Usa SÓ os factos fornecidos. Não inventes notícias, eventos externos, causas macro ou níveis técnicos que não estejam nos dados.
 - Para cada dia: "title" com 3 a 6 palavras, sem emojis nem pontuação final; "body" com 2 a 3 frases, no máximo 60 palavras.
-- Destaca o que distingue o dia: reforços/reduções (com preço), movimento do APT face ao BTC, variação do resultado, funding relevante, pico ou fundo do trade.
+- Destaca o que distingue o dia: reforços/reduções (com preço), movimento do ativo face ao BTC, variação do resultado, funding relevante, pico ou fundo do trade.
 - Dá continuidade à narrativa (podes referir dias anteriores), mas sem repetir fórmulas de abertura entre dias seguidos.
 - Números: vírgula decimal, "USDT" para valores, % com uma casa. Não dês conselhos nem previsões.
 - Responde APENAS com um array JSON: [{"day":"AAAA-MM-DD","title":"…","body":"…"}].`;
 
-function factLine(d: any, side: string): string {
+function factLine(d: any, side: string, coin: string): string {
   const f = (x: number, k = 2) => x.toFixed(k).replace('.', ',');
-  const parts = [`${d.day} (dia ${d.n})`, `APT ${f(d.o, 4)}→${f(d.c, 4)} (${d.chg >= 0 ? '+' : ''}${f(d.chg, 1)}%; máx ${f(d.h, 4)}, mín ${f(d.l, 4)})`];
+  const parts = [`${d.day} (dia ${d.n})`, `${coin} ${f(d.o, 4)}→${f(d.c, 4)} (${d.chg >= 0 ? '+' : ''}${f(d.chg, 1)}%; máx ${f(d.h, 4)}, mín ${f(d.l, 4)})`];
   if (d.btc != null) parts.push(`BTC ${d.btc >= 0 ? '+' : ''}${f(d.btc, 1)}%`);
-  const fl = d.fills.map((x: any) => `${x.side === 'add' ? 'reforço' : 'redução'} ${f(x.qty, 1)} APT a ${f(x.px, 4)}`).join(', ');
+  const fl = d.fills.map((x: any) => `${x.side === 'add' ? 'reforço' : 'redução'} ${f(x.qty, 1)} ${coin} a ${f(x.px, 4)}`).join(', ');
   parts.push(fl ? `operações: ${fl}` : 'sem operações');
-  parts.push(`posição ${side} no fim: ${f(d.size, 1)} APT, preço médio ${f(d.avg, 4)}`);
+  parts.push(`posição ${side} no fim: ${f(d.size, 1)} ${coin}, preço médio ${f(d.avg, 4)}`);
   parts.push(`resultado do dia ${d.dpnl >= 0 ? '+' : ''}${f(d.dpnl)} USDT; acumulado ${d.pnl >= 0 ? '+' : ''}${f(d.pnl)} USDT (intradiário entre ${f(d.pmin)} e ${f(d.pmax)})`);
   if (Math.abs(d.funding) >= 0.01) parts.push(`funding ${d.funding >= 0 ? '+' : ''}${f(d.funding)} USDT`);
   if (d.realized) parts.push(`realizado ${f(d.realized)} USDT`);
@@ -227,7 +227,7 @@ Deno.serve(async (req) => {
         const ctx = days.filter((d) => have.has(d.day)).slice(-3).map((d) => `${d.day}: ${have.get(d.day).title} — ${have.get(d.day).body}`);
         const L = [`Trade: ${side} ${want} (alavancagem ${p.lev}x), aberto a ${tradeStart}.`];
         if (ctx.length) L.push('Últimas entradas já escritas (continuidade):', ...ctx);
-        L.push('Factos dos dias a escrever:', ...batch.map((d) => factLine(d, side)));
+        L.push('Factos dos dias a escrever:', ...batch.map((d) => factLine(d, side, want.replace(/(USDT|USDC|PERP|USD)$/, ''))));
         const model = Deno.env.get('DIARY_MODEL') ?? Deno.env.get('BRIEF_MODEL') ?? 'claude-sonnet-5-5';
         const r = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', signal: AbortSignal.timeout(100000),
