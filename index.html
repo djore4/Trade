@@ -313,6 +313,27 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .ctools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 2px 8px}
 .ctools .seg button{padding:5px 9px}
 .ctools .grow{flex:1}
+.tsum{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;row-gap:2px}
+.tsum .seg{justify-self:end}.tsum .seg button{padding:4px 9px;font-size:11.5px}
+.tsum .big{font-size:30px;line-height:1.15}.tsum .tsv{font-size:24px;font-weight:700;text-align:right}
+.tsum .tss{font-size:12px}.tsum .r{text-align:right}
+/* telemóvel: períodos, indicadores e ecrã inteiro numa só linha; os períodos encolhem (e deslizam se não couberem) */
+@media (max-width:699px){
+  .ctools{gap:6px}.ctools .grow{display:none}
+  .ctools #tfSeg{flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:none}.ctools #tfSeg::-webkit-scrollbar{display:none}
+  .ctools #tfSeg button{flex:1 0 auto;padding:6px 6px}
+  .ctools #liqSeg{flex-basis:100%;order:9}
+  .indtx{display:none}.indbtn{padding:6px 9px}
+  .indwrap .indpop{left:auto;right:0;transform-origin:top right}
+  #fsBtn{flex:none}
+}
+@media (min-width:700px){.indic{display:none}}
+/* telemóvel: a legenda OHLC fica dentro da área do gráfico (não por cima do eixo) e sem o volume (já está nas barras) */
+@media (min-width:700px){#cLegend{white-space:nowrap}}
+@media (max-width:699px){#cLegend{right:70px;font-size:10.5px;padding:1px 5px}.lgvol{display:none}}
+/* cabeçalho com 4 botões: o nome encolhe e, nos ecrãs mais estreitos, fica só o logótipo */
+@media (max-width:420px){.wordmark{font-size:17px}.ctrl{gap:5px}.brand{gap:8px}}
+@media (max-width:359px){.wordmark{display:none}}
 .cwrap{position:relative;border-radius:12px;overflow:hidden}
 #chart{height:380px;width:100%}
 @media (min-width:900px){#chart{height:520px}}
@@ -574,7 +595,7 @@ body.ai-open{overflow:hidden}
       <div class="chead"><div><div class="csym" id="cSym">—</div><div class="mut" id="cName" style="font-size:12px"></div></div><div class="cprice num" id="cPrice"></div></div>
       <div class="ctools">
         <div class="seg" id="tfSeg"></div>
-        <span class="indwrap"><button class="indbtn" id="indBtn" aria-expanded="false" aria-controls="indPop">Indicadores <b id="indN"></b> ▾</button><div class="indpop" id="indPop" hidden><div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button></div></div></span>
+        <span class="indwrap"><button class="indbtn" id="indBtn" aria-expanded="false" aria-controls="indPop" aria-label="Indicadores" title="Indicadores"><svg class="indic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="indtx">Indicadores</span> <b id="indN"></b> ▾</button><div class="indpop" id="indPop" hidden><div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button></div></div></span>
         <span class="seg" id="liqSeg" hidden title="Janela do mapa de liquidações"><button data-lw="1d">24H</button><button data-lw="1w">1W</button><button data-lw="1m">1M</button></span>
         <span class="grow"></span>
         <button class="iconbtn" id="fsBtn" title="Ecrã inteiro" aria-label="Ecrã inteiro" style="width:32px;height:32px">⛶</button>
@@ -2003,6 +2024,8 @@ const ch = { chart: null, candle: null, vol: null, e20: null, e50: null, bbU: nu
 const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => /^#[0-9a-f]{6}$/i.test(hex) ? hex + a : hex;
 const prec = p => p >= 100 ? 2 : p >= 1 ? 3 : p >= 0.1 ? 4 : 5;
+const pxFmt = p => fmt(p, prec(Math.abs(p) || 1));                                                     // eixos dos gráficos de preço
+const oscFmt = p => { const a = Math.abs(p); return fmt(p, a >= 10 || a === 0 ? 1 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6); };   // RSI / MACD
 
 function tradeItems() {
   const it = [];
@@ -2060,11 +2083,13 @@ function renderTrade() {
   const days = acc ? pos.map(i => i.pnl != null && isFinite(i.pnl) ? { amt: i.pnl, pct: i.pct != null && isFinite(i.pct) ? i.pct : null } : null) : pos.map(dayOf),
     totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
   const futs = items.filter(i => i.kind === 'fut');
-  $('tSummary').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
-    <div><div class="lbl">Posições abertas</div><div class="big num" style="font-size:30px">${pos.length}</div>
-      <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div></div>
-    <div style="text-align:right"><div class="seg" id="tPnlSeg" style="margin-bottom:6px"><button data-pm="day" class="${acc ? '' : 'on'}" title="Variação nas últimas 24 horas">24h</button><button data-pm="acc" class="${acc ? 'on' : ''}">Acumulado</button></div><div class="lbl">${acc ? 'PnL acumulado' : 'PnL 24h'}</div><div class="num ${totPnl == null ? 'mut' : cls(totPnl)}" style="font-size:24px;font-weight:700">${totPnl == null ? '—' : smoney(totPnl)}</div>
-      ${M && M.effLev != null ? `<div class="mut" style="font-size:12px">alavancagem Bybit ${fmt(M.effLev, 1)}×</div>` : ''}</div></div>`;
+  $('tSummary').innerHTML = `<div class="tsum">
+    <div class="lbl">Posições abertas</div>
+    <div class="seg" id="tPnlSeg" role="group" aria-label="PnL"><button data-pm="day" class="${acc ? '' : 'on'}" title="PnL nas últimas 24 horas">PnL 24h</button><button data-pm="acc" class="${acc ? 'on' : ''}" title="PnL desde a compra/abertura">Acumulado</button></div>
+    <div class="big num">${pos.length}</div>
+    <div class="num tsv ${totPnl == null ? 'mut' : cls(totPnl)}">${totPnl == null ? '—' : smoney(totPnl)}</div>
+    <div class="mut tss">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div>
+    <div class="mut tss r">${M && M.effLev != null ? `alavancagem Bybit ${fmt(M.effLev, 1)}×` : ''}</div></div>`;
 
   $('tChips').innerHTML = items.map((i, k) => { const d = days[k]; return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
     <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${d ? `<span class="pc num ${cls(d.amt)}">${d.pct != null ? pct(d.pct, 1) + ' · ' : ''}${smoney(d.amt)}</span>` : '<span class="pc mut">—</span>'}</button>`; }).join('');
@@ -2169,7 +2194,7 @@ function ensureChart() {
     rightPriceScale: { borderColor: cv('--line'), minimumWidth: 64, scaleMargins: { top: 0.08, bottom: 0.2 } },
     timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false, rightOffset: 6, barSpacing: 8,
       tickMarkFormatter: (t, type) => { const d = new Date(t * 1000); return type <= 1 ? d.toLocaleDateString('pt-PT', { month: 'short', year: '2-digit' }) : type === 2 ? d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) : d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }); } },
-    localization: { locale: 'pt-PT', timeFormatter: t => new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
+    localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: t => new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
     crosshair: { mode: L.CrosshairMode.Normal },
     handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
   });
@@ -2209,7 +2234,7 @@ const volBar = c => ({ time: c.t, value: c.v, color: hexA(c.c >= c.o ? cv('--gre
 function legend(bar, vol) {
   const el = $('cLegend'); if (!bar) { el.innerHTML = ''; return; }
   const up = bar.close >= bar.open, c = up ? 'pos' : 'neg', p = prec(bar.close), chg = bar.open ? (bar.close / bar.open - 1) * 100 : 0;
-  el.innerHTML = `<span class="mut">O</span> <b class="num ${c}">${fmt(bar.open, p)}</b> <span class="mut">H</span> <b class="num ${c}">${fmt(bar.high, p)}</b> <span class="mut">L</span> <b class="num ${c}">${fmt(bar.low, p)}</b> <span class="mut">C</span> <b class="num ${c}">${fmt(bar.close, p)}</b> <b class="num ${c}">${pct(chg, 2)}</b>${vol != null && ui.ind.vol ? ` <span class="mut">Vol</span> <b class="num">${fmt(vol, vol >= 100 ? 0 : 2)}</b>` : ''}`;
+  el.innerHTML = `<span class="mut">O</span> <b class="num ${c}">${fmt(bar.open, p)}</b> <span class="mut">H</span> <b class="num ${c}">${fmt(bar.high, p)}</b> <span class="mut">L</span> <b class="num ${c}">${fmt(bar.low, p)}</b> <span class="mut">C</span> <b class="num ${c}">${fmt(bar.close, p)}</b> <b class="num ${c}">${pct(chg, 2)}</b>${vol != null && ui.ind.vol ? `<span class="lgvol"> <span class="mut">Vol</span> <b class="num">${fmt(vol, vol >= 100 ? 0 : 2)}</b></span>` : ''}`;
 }
 // Desenha as séries a partir de ch.data (reset=true: reajusta a vista às últimas velas)
 function paintSeries(reset) {
@@ -2236,7 +2261,12 @@ function paintSeries(reset) {
 function priceHeader() {
   if (!ch.data.length) { $('cPrice').innerHTML = ''; return; }
   const d = ch.data, last = d[d.length - 1];
-  let base0 = ch.prevClose;
+  let base0 = null;
+  if (ch.prevClose != null) {   // ação: fecho da última vela do dia de negociação anterior (o chartPreviousClose do Yahoo é o fecho antes do INÍCIO da janela, não de ontem)
+    const day = t => Math.floor(t / 86400), today = day(last.t);
+    for (let i = d.length - 1; i >= 0; i--) if (day(d[i].t) < today) { base0 = d[i].c; break; }
+    if (base0 == null) base0 = ch.prevClose;
+  }
   if (base0 == null) { const ref = d.find(c => c.t >= last.t - 86400) || d[0]; base0 = ref.o; }      // ~24h (cripto) / 1.ª vela da janela
   const chg = base0 ? (last.c / base0 - 1) * 100 : null;
   $('cPrice').innerHTML = `${fmt(last.c, prec(last.c))}${chg != null ? `<div class="${cls(chg)}" style="font-size:12px;font-weight:600">${pct(chg, 2)}</div>` : ''}`;
@@ -2344,7 +2374,7 @@ function syncRange(src) {
     rangeSync = true; [ch.chart, ch.rsiC, ch.macdC].forEach(c => { if (c && c !== src) c.timeScale().setVisibleLogicalRange(r); }); rangeSync = false; };
 }
 function subOpts() {
-  return { autoSize: true, layout: { background: { type: LightweightCharts.ColorType.Solid, color: 'transparent' }, textColor: cv('--mut'), fontSize: 11 },
+  return { autoSize: true, localization: { locale: 'pt-PT', priceFormatter: oscFmt }, layout: { background: { type: LightweightCharts.ColorType.Solid, color: 'transparent' }, textColor: cv('--mut'), fontSize: 11 },
     grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } },
     rightPriceScale: { borderColor: cv('--line'), minimumWidth: 64, scaleMargins: { top: 0.14, bottom: 0.1 } },
     timeScale: { borderColor: cv('--line'), visible: false, rightOffset: 6, barSpacing: 8 },
@@ -2959,7 +2989,7 @@ function ensureWc() {
     grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } },
     rightPriceScale: { borderColor: cv('--line'), minimumWidth: 64, scaleMargins: { top: 0.08, bottom: 0.18 } },
     timeScale: { borderColor: cv('--line'), timeVisible: false, rightOffset: 4, barSpacing: 6 },
-    localization: { locale: 'pt-PT', timeFormatter: t => new Date(t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' }) },
+    localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: t => new Date(t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' }) },
     crosshair: { mode: L.CrosshairMode.Normal }, handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
   });
   wc.candle = wc.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
@@ -3011,7 +3041,7 @@ async function wcLoad() {
   const key = wc.key, tf = wTf(wls.range), intra = tf !== 'D';
   if (wc.tf === tf && wc.data.length) { wcRange(); return; }
   wcClear(); $('wMsg').hidden = false; $('wMsg').textContent = intra ? 'A carregar velas…' : 'A carregar histórico diário…';
-  wc.chart.applyOptions({ timeScale: { timeVisible: intra }, localization: { locale: 'pt-PT', timeFormatter: t => intra
+  wc.chart.applyOptions({ timeScale: { timeVisible: intra }, localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: t => intra
     ? new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     : new Date(t * 1000).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' }) } });
   try {
