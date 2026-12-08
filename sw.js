@@ -1,9 +1,9 @@
-// Service worker do Asset Manager — necessário para a app ser instalável (PWA).
-// Mantém o handler de push (alertas) e não faz cache: os dados são sempre ao vivo.
-// build: 2026-12-07c (watchlist na 3.ª posição)
+// Service worker do Asset Manager (PWA).
+// Só trata de notificações push (alertas). Sem handler de fetch: não faz cache (os dados são sempre ao vivo) e o
+// browser não tem de arrancar o service worker em cada pedido. Já não é exigido para a app ser instalável.
+// build: 2026-12-08 (limpeza de código)
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => { /* passthrough: sem cache/offline */ });
 
 self.addEventListener('push', (event) => {
   let data = {};

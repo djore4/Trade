@@ -97,12 +97,6 @@ button:active{transform:scale(.96)}
 .lbl{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .big{font-size:40px;line-height:1.1;font-weight:760;letter-spacing:-.025em;margin:4px 0 2px}
 @media (max-width:380px){.big{font-size:33px}}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:640px){.grid2{grid-template-columns:1fr}}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
-.kv>span:first-child{color:var(--mut)}
-.badge{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:700;letter-spacing:.03em}
-.b-bybit{background:rgba(247,147,26,.15);color:var(--accent)} .b-t212{background:rgba(91,140,255,.16);color:var(--blue)}
 .alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;margin-bottom:8px;font-size:13px;border:1px solid;animation:slide .3s ease-out}
 .alert.red{background:rgba(255,93,108,.1);border-color:rgba(255,93,108,.35)}
 .alert.amber{background:rgba(245,184,61,.1);border-color:rgba(245,184,61,.35)}
@@ -131,10 +125,8 @@ button:active{transform:scale(.96)}
 .hcapg b{font-size:13.5px;white-space:nowrap}
 .hcapn{font-size:11px;color:var(--mut);margin-top:6px;line-height:1.5}
 .cmp .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;margin:6px 0;font-size:13px}
-.cmp .row.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;white-space:nowrap}
 .cmp .track{height:10px;border-radius:6px;background:var(--card2);overflow:hidden}
 .cmp .fill{height:100%;border-radius:6px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
-svg.spark{width:100%;height:64px;display:block;margin-top:10px}
 
 /* Donut */
 .alloc{display:grid;grid-template-columns:clamp(170px,40%,320px) minmax(0,1fr);gap:18px;align-items:center}
@@ -169,16 +161,11 @@ svg.donut circle{transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease
 .sw{width:10px;height:10px;border-radius:3px}
 
 /* Futuros */
-.fcard{background:var(--card2);border-radius:14px;padding:14px;margin-top:10px}
-.fhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
-.sym{font-weight:700;font-size:16px}
 .side{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:5px;margin-left:8px;vertical-align:middle}
 .side.long{background:rgba(46,204,143,.16);color:var(--green)} .side.short{background:rgba(255,93,108,.16);color:var(--red)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px 14px}
 .m .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
 .m .v{font-size:14.5px;font-weight:600}
-.bar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:5px}
-.bar i{display:block;height:100%;transition:width .6s}
 
 /* Listas */
 .hrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 6px;margin:0 -6px;border-bottom:1px solid var(--line);border-radius:10px;transition:background .15s}
@@ -188,11 +175,6 @@ svg.donut circle{transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease
 .hrow .s{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrow .r{text-align:right}
 .chip{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--card2);color:var(--mut);margin-left:6px;vertical-align:middle}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.tile{background:var(--card2);border-radius:12px;padding:12px;transition:transform .15s}
-.tile:hover{transform:translateY(-2px)}
-.tile .v{font-size:20px;font-weight:700;margin-top:2px}
-.tile .n{font-size:11.5px;color:var(--mut);margin-top:2px}
 
 input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:0;border-color:transparent}
 .btn{padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,#f7931a,#ff5d6c);color:#fff;font-weight:700}
@@ -208,7 +190,6 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .news .nbody{flex:1;min-width:0}
 .news .nth{flex:none;width:72px;height:54px;object-fit:cover;border-radius:8px;background:var(--card2)}
 .nph{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:.03em}
-.oneline{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fxlink{cursor:pointer;display:inline-flex;align-items:center;gap:0;padding:3px 9px 3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);transition:border-color .15s,background .15s}
 .fxlink:hover,.fxlink:focus-visible{border-color:var(--mut);outline:0}
 .fxlink::after{content:"";width:5px;height:5px;margin-left:7px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(-45deg);opacity:.8}
@@ -249,7 +230,7 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .news .meta{font-size:11.5px;color:var(--mut);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .empty{padding:18px;color:var(--mut);text-align:center}
 .nhead{flex-wrap:wrap}
-/* Diário de bordo (trade APT) */
+/* Diário de bordo (trade de futuros) */
 .dy{--dyA:#2ecc8f;--dyB:#5b8cff}
 .dyhero{position:relative;overflow:hidden;border-radius:16px;padding:18px 18px 14px;margin:2px 0 16px;border:1px solid var(--line);
   background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--dyB) 22%,transparent) 0%,transparent 55%),radial-gradient(90% 120% at 0% 100%,color-mix(in srgb,var(--accent) 18%,transparent) 0%,transparent 60%),var(--card2)}
@@ -341,28 +322,13 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .chartcard.fs{position:fixed;inset:0;z-index:70;border-radius:0;margin:0;border:0;display:flex;flex-direction:column;padding-top:max(12px,env(safe-area-inset-top));overflow:auto}
 .chartcard.fs .cwrap{flex:1;min-height:0}
 .chartcard.fs #chart{height:100%}
-.attr{margin:6px 4px 0;font-size:10.5px}
-.attr a{color:inherit}
-.trow{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:11px 6px;margin:0 -6px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer;transition:background .15s}
-.trow:hover{background:var(--card2)} .trow:last-child{border-bottom:0}
-.trow.head{cursor:default;color:var(--mut);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;padding-top:0} .trow.head:hover{background:none}
-.trow>div:not(:first-child){text-align:right}
-@media (max-width:520px){.trow{grid-template-columns:1.3fr 1fr 1fr}.trow>.hide-s{display:none}}
 
 /* Indicadores (RSI/MACD) e alertas */
 .subpane{position:relative;margin-top:6px;border-radius:12px;overflow:hidden}
 .subpane[hidden]{display:none}
 .subchart{height:110px;width:100%}
 .sublbl{position:absolute;left:8px;top:4px;z-index:3;pointer-events:none;font-size:11px;background:color-mix(in srgb,var(--card) 70%,transparent);border-radius:8px;padding:1px 6px}
-#indSeg{max-width:100%;overflow-x:auto;scrollbar-width:none}
-#indSeg::-webkit-scrollbar{display:none}
 #indSeg button{white-space:nowrap}
-.alform{padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
-.alrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.alrow input.px{width:112px}
-.rep{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:12.5px}
-.alitem{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.alitem:last-child{border-bottom:0}
 
 /* Evolução do portefólio (histórico por período) */
 .pfbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -372,15 +338,6 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 #pfMsg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--mut);font-size:12.5px;pointer-events:none;text-align:center;padding:12px}
 #pfMsg[hidden]{display:none}
 
-/* Mapa de liquidações */
-.liqleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 10px}
-.liqleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.liqcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:520px){.liqcols{grid-template-columns:1fr}}
-.liqrow{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
-.liqrow:last-child{border-bottom:0}
-.liqnote{font-size:11px;color:var(--mut);line-height:1.55;margin-top:12px}
-.liqins{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 9%,var(--card2));border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);font-size:13px;line-height:1.5;margin:10px 0}
 
 /* Chat */
 .msgs{display:flex;flex-direction:column;gap:10px}
@@ -405,7 +362,22 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
   .aipanel{inset:auto 24px 24px auto;width:410px;height:min(660px,calc(100vh - 48px));border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 70px var(--shadow),0 4px 14px rgba(0,0,0,.18);overflow:hidden;transform-origin:bottom right;animation:popin .22s ease-out}
   .aipanel.max{width:min(760px,calc(100vw - 48px));height:calc(100vh - 48px)}
 }
-@media (max-width:699px){#aiMax{display:none}}
+@media (max-width:699px){#aiMax{display:none}.aifab{display:none}}
+.aihdr{color:#fff;border:0;background:linear-gradient(135deg,#f7931a 0%,#ff5d6c 100%);position:relative}
+.aihdr.dot::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--blue);border:2px solid var(--bg)}
+@media (min-width:700px){.aihdr{display:none}}
+/* Indicadores do gráfico: no telemóvel num menu (a barra deslizante escondia opções); no desktop em linha */
+.indwrap{position:relative}
+.indbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:12px;font-weight:600;color:var(--text)}
+.indbtn b{min-width:16px;height:16px;border-radius:99px;background:var(--accent);color:#fff;font-size:10px;display:inline-grid;place-items:center;padding:0 4px}
+.indbtn b:empty{display:none}
+.indpop{position:absolute;left:0;top:calc(100% + 6px);z-index:35;width:min(300px,calc(100vw - 48px));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 14px 40px var(--shadow);animation:pop .16s ease-out;transform-origin:top left}
+.indpop[hidden]{display:none}
+.indpop .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:none;border:0;padding:0}
+.indpop .seg button{padding:9px 10px;border:1px solid var(--line);text-align:left}
+.indpop .seg button.on{border-color:var(--accent);color:var(--accent)}
+@media (min-width:700px){.indbtn{display:none}.indpop,.indpop[hidden]{display:block;position:static;width:auto;background:none;border:0;padding:0;box-shadow:none;animation:none}
+  .indpop .seg{display:inline-flex;gap:2px;background:var(--card2);border:1px solid var(--line);padding:2px}.indpop .seg button{border:0;padding:5px 9px}.indpop .seg button.on{color:var(--text)}}
 .aihd{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px 14px;border-bottom:1px solid var(--line)}
 @media (min-width:700px){.aihd{padding-top:12px}}
 .aiic{flex:none;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#f7931a,#ff5d6c);color:#fff;display:grid;place-items:center}
@@ -435,16 +407,6 @@ body.ai-open{overflow:hidden}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
 
 /* Tab bar */
-.arow{display:grid;grid-template-columns:1.6fr .7fr .9fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
-.arow.head{color:var(--mut);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;padding-top:0}
-.gt .arow{grid-template-columns:1.2fr .5fr .6fr 1fr}
-.trade{cursor:pointer} .trade:last-child .arow{border-bottom:0}
-.tagrow{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 10px} .pill.sel{border-color:var(--accent);background:var(--card)}
-.warnbox{background:color-mix(in srgb,var(--amber) 14%,transparent);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin:10px 0}
-.flowform{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center} .flowform .px{flex:1 1 120px;min-width:0}
-.thesis{padding:10px 0;border-bottom:1px solid var(--line)}
-.xbar{display:grid;grid-template-columns:44px 1fr 42px;gap:8px;align-items:center;margin:8px 0;font-size:13px} .xb{height:10px;background:var(--card2);border-radius:6px;overflow:hidden} .xb i{display:block;height:100%;border-radius:6px}
-.briefbody{font-size:14px;line-height:1.6}
 .tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
   background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;z-index:20}
 .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
@@ -537,6 +499,22 @@ body.ai-open{overflow:hidden}
 .wpts li{display:grid;grid-template-columns:18px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
 .wpts li b{text-align:center}
 .wact{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.dlgin{width:100%;margin-top:12px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px}
+.dlgin:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);border-color:transparent}
+.dlgact{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.dlgact .pill,.dlgact .btn{min-height:44px;padding:10px 18px}
+.btn.danger{background:var(--red)}
+/* Alvos de toque: em ecrãs táteis os botões pequenos crescem (mín. ~36-44 px) */
+@media (pointer:coarse){
+  .seg button{min-height:34px;padding:7px 11px}
+  .pill{min-height:36px}
+  .x,.wlx{width:40px;height:40px}
+  .sh-x{width:40px;height:40px}
+  .hclr{padding:7px 12px}
+  .dyheat{gap:5px}.dyheat button{width:24px;height:24px;border-radius:6px}
+  .wkey button{padding:8px 6px}
+  .wlh button{padding:8px 0}
+}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -550,6 +528,7 @@ body.ai-open{overflow:hidden}
       <h1 class="wordmark"><span class="a">Asset</span><span class="b">Manager</span></h1>
     </div>
     <div class="ctrl">
+      <button class="iconbtn aihdr" id="aiHdr" title="Assistente IA" aria-label="Abrir assistente IA" aria-controls="aiPanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
       <button class="iconbtn" id="refresh" title="Atualizar agora" aria-label="Atualizar">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
       </button>
@@ -595,7 +574,7 @@ body.ai-open{overflow:hidden}
       <div class="chead"><div><div class="csym" id="cSym">—</div><div class="mut" id="cName" style="font-size:12px"></div></div><div class="cprice num" id="cPrice"></div></div>
       <div class="ctools">
         <div class="seg" id="tfSeg"></div>
-        <div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button></div>
+        <span class="indwrap"><button class="indbtn" id="indBtn" aria-expanded="false" aria-controls="indPop">Indicadores <b id="indN"></b> ▾</button><div class="indpop" id="indPop" hidden><div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button></div></div></span>
         <span class="seg" id="liqSeg" hidden title="Janela do mapa de liquidações"><button data-lw="1d">24H</button><button data-lw="1w">1W</button><button data-lw="1m">1M</button></span>
         <span class="grow"></span>
         <button class="iconbtn" id="fsBtn" title="Ecrã inteiro" aria-label="Ecrã inteiro" style="width:32px;height:32px">⛶</button>
@@ -603,7 +582,7 @@ body.ai-open{overflow:hidden}
       <div class="cwrap"><div id="chart"></div><div id="cLegend"></div><div id="cMsg">A carregar…</div></div>
       <div class="subpane" id="paneRsi" hidden><div class="sublbl" id="lblRsi">RSI (14)</div><div class="subchart" id="subRsi"></div></div>
       <div class="subpane" id="paneMacd" hidden><div class="sublbl" id="lblMacd">MACD (12,26,9)</div><div class="subchart" id="subMacd"></div></div>
-          </div>
+    </div>
     <div class="card" id="tDetail"></div>
     <div id="diaryHold" hidden><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
@@ -692,7 +671,7 @@ body.ai-open{overflow:hidden}
 </section>
 
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
-<script src="lib/perf.js?v=2026-12-04"></script>
+<script src="lib/perf.js?v=2026-12-08"></script>
 <script src="lib/watch.js?v=2026-12-07"></script>
 <script>
 'use strict';
@@ -760,9 +739,9 @@ function askSecret(msg) {
 // já permite; um header novo seria bloqueado pelo browser nas funções ainda não redeployadas). As funções novas aceitam também
 // `x-am-secret`. Sem código guardado: só as funções novas o pedem logo; as outras tentam sem ele e, se o servidor responder 401,
 // pede-se uma vez e repete-se. Chamadas `quiet` (segundo plano) nunca abrem o ecrã do código.
-const GUARDED = new Set(['am-data', 'am-journal', 'am-brief', 'get-etf-holdings', 'am-diary']);
+const GUARDED = new Set(['am-data', 'am-brief', 'am-diary']);
 async function call(name, opts = {}, retried = false) {
-  const { timeout = 25000, quiet = false, ...o } = opts;
+  const { timeout = 25000, quiet = false, raw = false, ...o } = opts;   // raw: devolve a Response (para streaming)
   const guardedNew = GUARDED.has(String(name).split('?')[0]);
   let secret = store.get('am_secret', '');
   if (!secret && guardedNew) { if (quiet) throw new Error('sem código de acesso'); secret = await askSecret(); }
@@ -777,11 +756,31 @@ async function call(name, opts = {}, retried = false) {
       if (!(cur && cur !== secret)) { store.set('am_secret', ''); await askSecret(secret ? 'Código inválido ou expirado. Tenta outra vez.' : 'Esta ligação pede o código de acesso.'); }
       return call(name, opts, true);
     }
+    if (raw && r.ok) return r;
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
     return d;
   } catch (e) { throw e.name === 'AbortError' ? new Error('demorou demasiado') : e; }
   finally { clearTimeout(to); }
+}
+/* Diálogo da app (em vez de prompt()/confirm() nativos). opt: { title, text?, input?: valor inicial, ok, danger }.
+   Devolve o texto escrito (com input), true (confirmação) ou null (cancelado). */
+function dialog(opt) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div'); ov.className = 'fxov';
+    ov.innerHTML = `<form class="fxbox" role="dialog" aria-modal="true" aria-label="${esc(opt.title)}" autocomplete="off">
+      <div class="sh-hd"><span class="sh-t">${esc(opt.title)}</span><button type="button" class="sh-x" aria-label="Fechar">×</button></div>
+      ${opt.text ? `<div class="sh-sub" style="margin:10px 0 4px;font-size:14px;color:var(--text)">${esc(opt.text)}</div>` : ''}
+      ${opt.input != null ? `<input class="dlgin" maxlength="${opt.max || 60}" value="${esc(opt.input)}" placeholder="${esc(opt.placeholder || '')}" enterkeyhint="done">` : ''}
+      <div class="dlgact"><button type="button" class="pill" data-no>Cancelar</button><button type="submit" class="btn${opt.danger ? ' danger' : ''}">${esc(opt.ok || 'OK')}</button></div></form>`;
+    const prev = document.activeElement, inp = ov.querySelector('.dlgin');
+    const done = v => { ov.remove(); document.removeEventListener('keydown', onKey, true); try { prev && prev.focus(); } catch (e) {} resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.sh-x, [data-no]')) done(null); });
+    ov.querySelector('form').onsubmit = e => { e.preventDefault(); if (inp) { const v = inp.value.trim(); if (!v) { inp.focus(); return; } done(v); } else done(true); };
+    document.addEventListener('keydown', onKey, true); document.body.appendChild(ov);
+    (inp || ov.querySelector('[type=submit]')).focus(); if (inp) inp.select();
+  });
 }
 // Anima um número até ao novo valor (dinamismo no valor total).
 function tween(el, from, to, render, ms = 650) {
@@ -814,20 +813,16 @@ function conv(a, from, to) {
   const f = toEur(from), t = toEur(to);
   return f == null || t == null ? null : a * f / t;
 }
-async function lastClose(sym) {
-  const d = await call(`get-stock-history?symbol=${encodeURIComponent(sym)}&range=5d&interval=1d`);
-  const p = d.points || []; return p.length ? p[p.length - 1].c : null;
-}
-async function prevClose(sym) {
-  const d = await call(`get-stock-history?symbol=${encodeURIComponent(sym)}&range=5d&interval=1d`);
-  const p = d.points || []; return p.length > 1 ? p[p.length - 2].c : null;
+// últimos dois fechos diários: [último, anterior]
+async function closes(sym) {
+  const p = (await call(`get-stock-history?symbol=${encodeURIComponent(sym)}&range=5d&interval=1d`)).points || [];
+  return [p.length ? p[p.length - 1].c : null, p.length > 1 ? p[p.length - 2].c : null];
 }
 async function loadFx() {
   try {
-    prevClose('EURUSD=X').then(v => { if (v) { fx.eurusdPrev = v; store.set('fxcache', fx); } }).catch(() => {});
-    const [a, b, c] = await Promise.all([lastClose('EURUSD=X'), lastClose('EURGBP=X'), lastClose('BTC-USD').catch(() => null)]);
+    const [[a, aPrev], [b], [c]] = await Promise.all([closes('EURUSD=X'), closes('EURGBP=X'), closes('BTC-USD').catch(() => [null])]);
     if (!a) throw new Error('sem EURUSD');
-    fx.eurusd = a; if (b) fx.eurgbp = b; if (c) fx.btcusd = c; st.err.fx = null; st.at.fx = Date.now(); store.set('fxcache', fx);
+    fx.eurusd = a; if (aPrev) fx.eurusdPrev = aPrev; if (b) fx.eurgbp = b; if (c) fx.btcusd = c; st.err.fx = null; st.at.fx = Date.now(); store.set('fxcache', fx);
   } catch (e) {
     try {
       const r = await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD,GBP');
@@ -1025,7 +1020,7 @@ const ddKey = () => `${base}|${M.holdings.map(h => h.id).join(',')}|${M.fut.map(
 function dayEnsure() {
   if (!M || !M.holdings.length || ($('v-portfolio').hidden && $('v-trade').hidden) || dd.busy) return;
   const age = Date.now() - dd.at;
-  if (age > 60000 || ddKey() !== dd.key || (dd.miss && age > 10000)) loadDayDelta();
+  if (age > 300000 || ddKey() !== dd.key || (dd.miss && age > 10000)) loadDayDelta();
 }
 // variação % de um conjunto de posições; null se não houver dados
 function groupChg(hs, mode) {
@@ -1061,9 +1056,8 @@ function risks(M) {
       const sg = AMP.liqSigmas(f.liqDist, rk.sigma[f.symbol]);
       let lvl = f.liqDist < 15 ? 'red' : f.liqDist < 25 ? 'amber' : null;
       if (sg != null) { if (sg < 3) lvl = 'red'; else if (sg < 5 && lvl !== 'red') lvl = 'amber'; }
-      if (lvl) out.push({ id: 'liq:' + f.symbol, lvl, t: `${f.symbol}: a ${fmt(f.liqDist, 1)}% da liquidação (${price(f.liq)})${sg != null ? ` = ${fmt(sg, 1)}× a volatilidade diária (${fmt(rk.sigma[f.symbol] * 100, 1)}%)` : ''}.` });
+      if (lvl) out.push({ id: 'liq:' + f.symbol + (f.sl ? '' : ':nosl'), lvl, t: `${f.symbol}: a ${fmt(f.liqDist, 1)}% da liquidação (${price(f.liq)})${sg != null ? ` = ${fmt(sg, 1)}× a volatilidade diária (${fmt(rk.sigma[f.symbol] * 100, 1)}%)` : ''}.${f.sl ? '' : ' Sem stop-loss definido.'}` });
     }
-    if (!f.sl) out.push({ id: 'sl:' + f.symbol, lvl: 'amber', t: `${f.symbol}: sem stop-loss definido.` });
   });
   if (M.effLev != null && M.effLev > 3) out.push({ id: 'lev', lvl: M.effLev > 5 ? 'red' : 'amber', t: `Alavancagem efetiva ${fmt(M.effLev, 1)}× (nocional ${money(M.notionalUsd, 'USD', 0)} sobre equity ${money(M.b.equityUsd, 'USD', 0)}).` });
   if (M.b && M.fut.length && M.fut.reduce((a, f) => a + f.im, 0) >= M.b.walletUsd * 0.98)
@@ -1087,10 +1081,10 @@ function renderStatus() {
   const stale = ageS > 120 ? `<span class="amber" title="Última atualização com sucesso">⚠ dados de há ${ageS < 3600 ? Math.round(ageS / 60) + ' min' : Math.round(ageS / 3600) + ' h'}</span>` : '';
   $('status').innerHTML = chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
     + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
-    + (() => { const apt = M && M.fut && M.fut.find(f => f.symbol === 'APTUSDT'); if (!apt) return '';
+    + (() => { const sym = dyPick(); if (!sym) return ''; const f = M.fut.find(x => x.symbol === sym), c = dyCoinOf(sym);
       // luz: cor = distância à liquidação (vermelho < 15%, laranja < 25%, verde acima)
-      const lc = apt.liqDist == null ? 'var(--mut)' : apt.liqDist < 15 ? 'var(--red)' : apt.liqDist < 25 ? 'var(--amber)' : 'var(--green)';
-      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade APT" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário APT</span>`; })()
+      const lc = f.liqDist == null ? 'var(--mut)' : f.liqDist < 15 ? 'var(--red)' : f.liqDist < 25 ? 'var(--amber)' : 'var(--green)';
+      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade ${esc(c)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário ${esc(c)}${M.fut.length > 1 ? ` <small class="mut">+${M.fut.length - 1}</small>` : ''}</span>`; })()
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
@@ -1244,9 +1238,10 @@ function renderNotifs() {
   const vis = all.filter(x => !(x.id in dismissed) || SEV[x.lvl] < SEV[dismissed[x.id]]).sort((x, y) => SEV[x.lvl] - SEV[y.lvl]);
   const nd = all.length - vis.length;
   const badge = $('bellBadge');
-  badge.hidden = !vis.length; badge.textContent = vis.length;
-  badge.className = 'badge-n' + (vis.some(x => x.lvl === 'red') ? '' : vis.some(x => x.lvl === 'amber') ? ' amber' : ' info');
-  const ids = new Set(vis.map(x => x.id + x.lvl));
+  const warn = vis.filter(x => x.lvl !== 'info');   // informações (cache, margem alocada) aparecem na lista mas não acendem o sino
+  badge.hidden = !warn.length; badge.textContent = warn.length;
+  badge.className = 'badge-n' + (warn.some(x => x.lvl === 'red') ? '' : ' amber');
+  const ids = new Set(warn.map(x => x.id + x.lvl));
   if (prevNotifIds && [...ids].some(i => !prevNotifIds.has(i))) { $('bellBtn').classList.add('ring'); setTimeout(() => $('bellBtn').classList.remove('ring'), 1000); }
   prevNotifIds = ids;
   const groups = ['Alertas', 'Ligações', 'Risco'];
@@ -1278,23 +1273,6 @@ function pprCalc(f) {
   const priced = !!(f.price && f.price.v > 0);
   const value = priced ? units * f.price.v : inv;   // sem preço atual: assume o valor investido (resultado 0)
   return { units, inv, value, pnl: value - inv, pct: inv > 0 ? (value - inv) / inv * 100 : 0, priced, avg: units > 0 ? inv / units : 0 };
-}
-// série do valor da unidade: preços implícitos das compras + atualizações manuais (por data)
-function pprSeries(f) {
-  const m = new Map();
-  f.buys.forEach(b => { if (b.units > 0) m.set(b.d, b.amt / b.units); });
-  (f.pxh || []).forEach(p => m.set(p.d, p.v));
-  if (f.price) m.set(f.price.d, f.price.v);
-  return [...m].map(([d, v]) => ({ d, v })).sort((a, b) => a.d.localeCompare(b.d));
-}
-function pprSpark(ser) {
-  if (ser.length < 2) return '<div class="mut" style="font-size:12px">Histórico do valor da unidade: precisa de pelo menos 2 datas (compras ou atualizações de preço).</div>';
-  const W = 320, H = 80, lo = Math.min(...ser.map(p => p.v)), hi = Math.max(...ser.map(p => p.v)), sp = hi - lo || 1;
-  const t0 = Date.parse(ser[0].d), t1 = Date.parse(ser[ser.length - 1].d), tr = (t1 - t0) || 1;
-  const pts = ser.map(p => `${((Date.parse(p.d) - t0) / tr * W).toFixed(1)},${(H - 6 - (p.v - lo) / sp * (H - 12)).toFixed(1)}`).join(' ');
-  const up = ser[ser.length - 1].v >= ser[0].v;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
-    <div class="mut num" style="display:flex;justify-content:space-between;font-size:11px"><span>${esc(ser[0].d)} · ${fmt(ser[0].v, 4)} €</span><span>${esc(ser[ser.length - 1].d)} · ${fmt(ser[ser.length - 1].v, 4)} €</span></div>`;
 }
 const pprApi = body => call('am-ppr', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout: 15000 });
 function pprMerge(a, b) {   // união por id (compras, preços); usada na migração inicial e em conflitos
@@ -1398,7 +1376,8 @@ $('ppr').addEventListener('click', e => {
   else if (t.dataset.bd) { const f = pprFunds.find(x => x.id === pprSel); if (f) { f.buys = f.buys.filter(b => b.id !== t.dataset.bd); pprMsg = ''; pprSave(); } }
   else if (t.id === 'prDel') {
     const f = pprFunds.find(x => x.id === pprSel);
-    if (f && confirm(`Apagar o PPR “${f.name}” e todas as suas entradas?`)) { pprFunds = pprFunds.filter(x => x.id !== f.id); pprSel = null; pprMsg = ''; pprSave(); }
+    if (f) dialog({ title: 'Apagar PPR', text: `Apagar o PPR “${f.name}” e todas as suas entradas?`, ok: 'Apagar', danger: true })
+      .then(ok => { if (ok) { pprFunds = pprFunds.filter(x => x.id !== f.id); pprSel = null; pprMsg = ''; pprSave(); } });
   }
 });
 $('ppr').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'prName') { e.preventDefault(); $('prCreate').click(); } });
@@ -1472,28 +1451,40 @@ function renderNews() {
     <div class="meta">${i.tag ? `<span class="chip" style="margin:0">${esc(i.tag)}</span>` : ''}<span>${esc(i.src)}</span><span>${ago(i.ts)}</span></div></div></a>`).join('');
 }
 
-/* ── Diário de bordo APT (janela aberta a partir da posição APT, no separador Trade) ─────────────────────── */
-// Um resumo por dia do trade APT/USDT desde a abertura (am-diary): factos do replay das execuções + texto do Claude (dias completos).
-const dy = { d: store.get('diary_cache', null), at: 0, errAt: 0, busy: false, err: null, filter: store.get('diary_filter', 'all') };
+/* ── Diário de bordo (um por posição de futuros aberta; janela aberta no estado ou no separador Trade) ───── */
+// Um resumo por dia do trade atual desde a abertura (am-diary): factos do replay das execuções + texto do Claude (dias completos).
+const dy = { sym: store.get('diary_sym', null), data: store.get('diary_data', {}), st: {}, filter: store.get('diary_filter', 'all') };
+const dySt = sym => dy.st[sym] || (dy.st[sym] = { at: 0, errAt: 0, busy: false, err: null });
+const dyCoinOf = sym => String(sym || '').replace(/(USDT|USDC|PERP|USD)$/, '');
+let dyC = '';   // moeda do diário a desenhar (texto)
+// futuro do diário: o último escolhido, se ainda estiver aberto; senão o de maior nocional
+function dyPick() {
+  const fs = ((M && M.fut) || []).slice().sort((a, b) => b.notional - a.notional);
+  return fs.some(f => f.symbol === dy.sym) ? dy.sym : fs.length ? fs[0].symbol : null;
+}
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], SEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const dyDate = k => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d); };
 const dyUsd = (v, d = 2) => smoney(v, 'USD', d);
-async function loadDiary(force) {
-  if (dy.busy) return;
-  if (!force && ((dy.at && Date.now() - dy.at < 600000) || (dy.errAt && Date.now() - dy.errAt < 60000))) return;
-  dy.busy = true; dy.err = null; renderDiary();
+async function loadDiary(sym, force) {
+  sym = sym || dyPick(); if (!sym) return;
+  const S = dySt(sym);
+  if (S.busy) return;
+  if (!force && ((S.at && Date.now() - S.at < 600000) || (S.errAt && Date.now() - S.errAt < 60000))) return;
+  S.busy = true; S.err = null; renderDiary();
   try {
-    const d = await amPost('am-diary', { action: 'feed', symbol: 'APTUSDT' }, 150000, false);
-    dy.d = d; dy.at = Date.now(); dy.errAt = 0; store.set('diary_cache', d);
-  } catch (e) { dy.err = e.message; dy.errAt = Date.now(); }
-  finally { dy.busy = false; renderDiary(); repaintFills(); }
+    const d = await amPost('am-diary', { action: 'feed', symbol: sym }, 150000, false);
+    dy.data[sym] = d; S.at = Date.now(); S.errAt = 0;
+    const open = new Set(((M && M.fut) || []).map(f => f.symbol).concat(sym));   // guarda só os trades ainda abertos
+    store.set('diary_data', Object.fromEntries(Object.entries(dy.data).filter(([k]) => open.has(k))));
+  } catch (e) { S.err = e.message; S.errAt = Date.now(); }
+  finally { S.busy = false; renderDiary(); repaintFills(); }
 }
 function dyAuto(d) {
   const mv = Math.abs(d.chg), up = d.chg >= 0;
   const title = d.live ? 'Dia em curso' : d.n === 1 ? 'Abertura do trade' : d.adds && d.reds ? 'Dia de ajustes' : d.adds ? 'Reforço da posição'
-    : d.reds ? 'Redução da posição' : mv < 1 ? 'Sessão lateral' : up ? (mv >= 5 ? 'Subida forte do APT' : 'APT em alta') : (mv >= 5 ? 'Queda forte do APT' : 'APT em baixa');
-  const ops = d.fills.map(f => `${f.side === 'add' ? 'reforço' : 'redução'} de ${qv(fmt(f.qty, 0))} APT a ${price(f.px)}`);
-  const body = `APT ${pct(d.chg, 1)} (${price(d.o)} → ${price(d.c)})${d.btc != null ? `, com o BTC a ${pct(d.btc, 1)}` : ''}. `
+    : d.reds ? 'Redução da posição' : mv < 1 ? 'Sessão lateral' : up ? (mv >= 5 ? `Subida forte do ${dyC}` : `${dyC} em alta`) : (mv >= 5 ? `Queda forte do ${dyC}` : `${dyC} em baixa`);
+  const ops = d.fills.map(f => `${f.side === 'add' ? 'reforço' : 'redução'} de ${qv(fmt(f.qty, 0))} ${dyC} a ${price(f.px)}`);
+  const body = `${dyC} ${pct(d.chg, 1)} (${price(d.o)} → ${price(d.c)})${d.btc != null ? `, com o BTC a ${pct(d.btc, 1)}` : ''}. `
     + (ops.length ? ops.join('; ').replace(/^./, c => c.toUpperCase()) + '. ' : '')
     + `${d.live ? 'Até agora' : 'No dia'}, o resultado variou ${dyUsd(d.dpnl)}; acumulado ${dyUsd(d.pnl)}.`;
   return { title, body };
@@ -1509,8 +1500,8 @@ function dyTags(d, ext) {
   if (d.day === ext.worstDay) t('Pior dia', 'var(--red)');
   if (d.ath) t('Melhor fecho', 'var(--green)');
   if (d.atl) t('Pior fecho', 'var(--red)');
-  if (d.day === ext.upDay) t('Maior subida do APT', 'var(--green)');
-  if (d.day === ext.downDay) t('Maior queda do APT', 'var(--red)');
+  if (d.day === ext.upDay) t(`Maior subida do ${dyC}`, 'var(--green)');
+  if (d.day === ext.downDay) t(`Maior queda do ${dyC}`, 'var(--red)');
   if (Math.abs(d.funding) >= 1) t(`Funding ${dyUsd(d.funding)}`, d.funding >= 0 ? 'var(--green)' : 'var(--red)');
   return T.join('');
 }
@@ -1537,10 +1528,10 @@ function dyChart(d, side) {
   const marks = d.fills.map(f => {
     const cx = x(f.t), cy = y(f.px), isBuy = f.side === 'add' ? buyIsAdd : !buyIsAdd, c = f.side === 'add' ? 'var(--green)' : 'var(--amber)';
     const s6 = sm ? 4.5 : 6, tri = isBuy ? `M${cx - s6},${cy + s6 * 1.5}L${cx + s6},${cy + s6 * 1.5}L${cx},${cy + 1}Z` : `M${cx - s6},${cy - s6 * 1.5}L${cx + s6},${cy - s6 * 1.5}L${cx},${cy - 1}Z`;
-    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" fill="${c}"/><path d="${tri}" fill="${c}" stroke="var(--card2)" stroke-width="1"><title>${f.side === 'add' ? 'Reforço' : 'Redução'} ${fmt(f.qty, 0)} APT a ${price(f.px)}</title></path>`;
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.6" fill="${c}"/><path d="${tri}" fill="${c}" stroke="var(--card2)" stroke-width="1"><title>${f.side === 'add' ? 'Reforço' : 'Redução'} ${fmt(f.qty, 0)} ${esc(dyC)} a ${price(f.px)}</title></path>`;
   }).join('');
   const last = bars[bars.length - 1];
-  return `<svg class="dychart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preço do APT em ${esc(d.day)}" style="font:${FS}px -apple-system,system-ui,sans-serif;fill:var(--mut)">
+  return `<svg class="dychart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preço do ${esc(dyC)} em ${esc(d.day)}" style="font:${FS}px -apple-system,system-ui,sans-serif;fill:var(--mut)">
     <defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
     ${ticks}<g stroke="${col}" stroke-opacity=".28" stroke-width="2.4" stroke-linecap="round">${wicks}</g>
     <path d="${area}" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -1566,15 +1557,19 @@ function dyCurve(days) {
 }
 function renderDiary() {
   const el = $('diary'); if (!el || !$('dyOv')) return;   // só desenha com a janela aberta
-  const D = dy.d;
+  const sym = dy.sym, D = dy.data[sym], S = dySt(sym); dyC = dyCoinOf(sym);
+  const t = $('dyOv').querySelector('.sh-t'); if (t) t.textContent = `Diário de bordo · ${dyC}`;
+  // com mais de um futuro aberto: escolher o trade
+  const fs = ((M && M.fut) || []).slice().sort((a, b) => b.notional - a.notional);
+  const pickSeg = fs.length > 1 ? `<div class="seg" id="dySym" style="margin:0 0 12px;max-width:100%;overflow-x:auto">${fs.map(f => `<button data-dysym="${esc(f.symbol)}" class="${f.symbol === sym ? 'on' : ''}">${esc(dyCoinOf(f.symbol))}</button>`).join('')}</div>` : '';
   if (!D) {
-    el.innerHTML = dy.err ? `<div class="empty">Não foi possível carregar o diário: ${esc(dy.err)}<br><button class="pill" data-dyr style="margin-top:10px">Tentar outra vez</button></div>`
-      : `<div class="sk" style="height:180px;border-radius:16px"></div><div class="empty">A reconstruir o trade e a escrever o diário… a primeira vez pode demorar até um minuto.</div>${[1, 2].map(() => `<div class="sk" style="height:220px;margin-top:12px;border-radius:16px"></div>`).join('')}`;
+    el.innerHTML = pickSeg + (S.err ? `<div class="empty">Não foi possível carregar o diário: ${esc(S.err)}<br><button class="pill" data-dyr style="margin-top:10px">Tentar outra vez</button></div>`
+      : `<div class="sk" style="height:180px;border-radius:16px"></div><div class="empty">A reconstruir o trade e a escrever o diário… a primeira vez pode demorar até um minuto.</div>${[1, 2].map(() => `<div class="sk" style="height:220px;margin-top:12px;border-radius:16px"></div>`).join('')}`);
     return;
   }
-  if (D.open === false) { el.innerHTML = `<div class="empty">Sem posição ${esc(D.symbol || 'APTUSDT')} aberta na Bybit — o diário acompanha o trade atual.</div>`; return; }
+  if (D.open === false) { el.innerHTML = pickSeg + `<div class="empty">Sem posição ${esc(D.symbol || sym)} aberta na Bybit — o diário acompanha o trade atual.</div>`; return; }
   const days = D.days || [];
-  if (!days.length) { el.innerHTML = `<div class="empty">Ainda sem dias para mostrar.${(D.notes || []).length ? '<br>' + esc(D.notes.join(' · ')) : ''}</div>`; return; }
+  if (!days.length) { el.innerHTML = pickSeg + `<div class="empty">Ainda sem dias para mostrar.${(D.notes || []).length ? '<br>' + esc(D.notes.join(' · ')) : ''}</div>`; return; }
   const side = D.side || 'long', done = days.filter(d => !d.live), last = days[days.length - 1];
   const pick = (arr, f) => arr.length ? arr.reduce((a, b) => f(b) > f(a) ? b : a) : null;
   const best = pick(done, d => d.dpnl), worst = pick(done, d => -d.dpnl), upD = pick(done, d => d.chg), downD = pick(done, d => -d.chg);
@@ -1583,7 +1578,7 @@ function renderDiary() {
   const st0 = new Date(D.start), mark = D.mark || last.c, aptChg = days[0].o ? (mark / days[0].o - 1) * 100 : 0;
   const liqDist = D.liq > 0 && mark > 0 ? Math.abs(mark - D.liq) / mark * 100 : null;
   // lucro estimado se o preço chegar ao TP definido (posição atual, vs. preço médio; não inclui comissões de fecho)
-  const pf = M && M.fut && M.fut.find(f => f.symbol === (D.symbol || 'APTUSDT')), tpPx = pf ? pf.tp : 0;
+  const pf = M && M.fut && M.fut.find(f => f.symbol === (D.symbol || sym)), tpPx = pf ? pf.tp : 0;
   const tpPnl = tpPx > 0 && pf.avg > 0 && pf.size > 0 ? (pf.long ? tpPx - pf.avg : pf.avg - tpPx) * pf.size : null;
   const tpMv = tpPnl != null && mark > 0 ? (tpPx / mark - 1) * 100 : null;
   // margem real da posição (positionIM da Bybit), na moeda de apresentação; sem posição carregada, estima por tamanho × preço médio ÷ alavancagem
@@ -1593,13 +1588,13 @@ function renderDiary() {
   const maxAbs = Math.max(1e-9, ...days.map(d => Math.abs(d.dpnl)));
   const heat = days.map(d => { const k = Math.min(1, Math.abs(d.dpnl) / maxAbs), c = d.dpnl >= 0 ? 'var(--green)' : 'var(--red)';
     return `<button data-go="${esc(d.day)}" class="${d.live ? 'live' : ''}" title="${esc(fmtDay(d.day))} · ${esc(dyUsd(d.dpnl))}" aria-label="Ir para ${esc(fmtDay(d.day))}" style="background:color-mix(in srgb,${c} ${Math.round(18 + k * 82)}%,var(--card))"></button>`; }).join('');
-  const hero = `<div class="dyhero">
-    <div class="kick"><span class="dybadge" style="color:${side === 'long' ? 'var(--green)' : 'var(--red)'}">${side === 'long' ? 'LONG' : 'SHORT'} ${D.lev ? fmt(D.lev, 0) + '×' : ''}</span><span>APT/USDT · dia ${last.n} do trade</span></div>
+  const hero = pickSeg + `<div class="dyhero">
+    <div class="kick"><span class="dybadge" style="color:${side === 'long' ? 'var(--green)' : 'var(--red)'}">${side === 'long' ? 'LONG' : 'SHORT'} ${D.lev ? fmt(D.lev, 0) + '×' : ''}</span><span>${esc(dyC)}/${esc(sym.slice(dyC.length) || 'USDT')} · dia ${last.n} do trade</span></div>
     <div class="big num ${cls(D.net)}">${dyUsd(D.net)}</div>
     <div class="sub">Aberto a ${st0.getDate()} ${MES[st0.getMonth()]} ${st0.getFullYear()}, ${String(st0.getHours()).padStart(2, '0')}:${String(st0.getMinutes()).padStart(2, '0')} · realizado ${dyUsd(rzd)} (funding ${dyUsd(D.funding)}) · não realizado ${dyUsd(D.upl)}</div>
     ${dyCurve(days)}
     <div class="dystats">
-      ${sv('APT desde a abertura', pct(aptChg, 1) + (marUsd > 0 ? ` <span class="${cls(D.net)}" style="font-size:.72em" title="Resultado do trade (líquido) ÷ margem">(${qv(pct(D.net / marUsd * 100, 1))})</span>` : ''), `${price(days[0].o)} → ${price(mark)}`, cls(aptChg))}
+      ${sv(`${esc(dyC)} desde a abertura`, pct(aptChg, 1) + (marUsd > 0 ? ` <span class="${cls(D.net)}" style="font-size:.72em" title="Resultado do trade (líquido) ÷ margem">(${qv(pct(D.net / marUsd * 100, 1))})</span>` : ''), `${price(days[0].o)} → ${price(mark)}`, cls(aptChg))}
       ${best && best.dpnl > 0 ? sv('Melhor dia', dyUsd(best.dpnl, 0), fmtDay(best.day), 'pos') : ''}
       ${worst && worst.dpnl < 0 ? sv('Pior dia', dyUsd(worst.dpnl, 0), fmtDay(worst.day), 'neg') : ''}
       ${marUsd > 0 ? sv('Margem', qv(conv(marUsd, 'USD', base) != null ? money(conv(marUsd, 'USD', base), base, 0) : money(marUsd, 'USD', 0)), D.lev ? `posição a ${fmt(D.lev, 0)}×` : '') : ''}
@@ -1615,7 +1610,7 @@ function renderDiary() {
   const feed = list.map(d => {
     const t = dyDate(d.day), auto = !d.title, tx = auto ? dyAuto(d) : { title: d.title, body: d.body }, dc = d.dpnl >= 0 ? 'var(--green)' : 'var(--red)';
     const fills = d.fills.length ? `<div class="dyfills">${d.fills.map(f => { const h = new Date(f.t);
-      return `<div><i style="background:${f.side === 'add' ? 'var(--green)' : 'var(--amber)'}">${f.side === 'add' ? '+' : '−'}</i><span class="num">${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}</span><span>${f.side === 'add' ? 'Reforço' : 'Redução'} de <b class="num">${qv(fmt(f.qty, 0))}</b> APT a <b class="num">${price(f.px)}</b></span></div>`; }).join('')}</div>` : '';
+      return `<div><i style="background:${f.side === 'add' ? 'var(--green)' : 'var(--amber)'}">${f.side === 'add' ? '+' : '−'}</i><span class="num">${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}</span><span>${f.side === 'add' ? 'Reforço' : 'Redução'} de <b class="num">${qv(fmt(f.qty, 0))}</b> ${esc(dyC)} a <b class="num">${price(f.px)}</b></span></div>`; }).join('')}</div>` : '';
     return `<article class="dyday" id="dy-${esc(d.day)}">
       <div class="dydate"><div class="dot" style="background:${dc}"></div><div class="d num">${t.getDate()}</div><div class="m">${MES[t.getMonth()]}</div><div class="w">dia ${d.n}</div></div>
       <div class="dycard">
@@ -1624,23 +1619,24 @@ function renderDiary() {
         <div class="dybody${auto ? ' auto' : ''}${hidden() && !auto ? ' priv' : ''}">${esc(tx.body)}</div></div>
         ${dyChart(d, side)}
         <div class="dytxt"><div class="dym">
-          ${m('APT', pct(d.chg, 1), cls(d.chg))}${m('BTC', d.btc == null ? '—' : pct(d.btc, 1), cls(d.btc || 0))}
+          ${m(esc(dyC), pct(d.chg, 1), cls(d.chg))}${m('BTC', d.btc == null ? '—' : pct(d.btc, 1), cls(d.btc || 0))}
           ${m(d.live ? 'Hoje' : 'Resultado dia', dyUsd(d.dpnl), cls(d.dpnl))}${m('Acumulado', dyUsd(d.pnl), cls(d.pnl))}
-          ${m('Posição', qv(fmt(d.size, 0)) + ' APT')}${m('Preço médio', price(d.avg))}
+          ${m('Posição', qv(fmt(d.size, 0)) + ' ' + esc(dyC))}${m('Preço médio', price(d.avg))}
         </div>${fills}</div>
       </div></article>`;
   }).join('') || `<div class="empty">Nenhum dia com este filtro.</div>`;
   const pend = days.filter(d => !d.live && !d.title).length;
   el.innerHTML = hero + `<div class="dybar"><div class="seg" id="dyFilter">${[['all', 'Todos'], ['ops', 'Com operações'], ['marks', 'Marcos']].map(([k, l]) => `<button data-f="${k}" class="${dy.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <span class="mut" style="font-size:11.5px">${dy.busy ? 'A atualizar…' : dy.at ? 'Atualizado ' + ago(dy.at) : 'Da última visita'}${dy.err ? ' · erro: ' + esc(dy.err) : ''}</span></div>
+    <span class="mut" style="font-size:11.5px">${S.busy ? 'A atualizar…' : S.at ? 'Atualizado ' + ago(S.at) : 'Da última visita'}${S.err ? ' · erro: ' + esc(S.err) : ''}</span></div>
     <div class="dyfeed">${feed}</div>
     <div class="foot">Dias em hora de Lisboa. Resultado = realizado − comissões + funding + não realizado ao fecho de cada hora (replay das execuções da Bybit). ▲/▼ no gráfico = as tuas execuções; tracejado âmbar = preço médio. Textos escritos pelo Claude a partir só destes números, uma vez por dia completo${pend ? ` (${pend} por escrever: texto automático em itálico)` : ''}.${(D.notes || []).length ? ' Notas: ' + esc(D.notes.join(' · ')) : ''}</div>`;
 }
 matchMedia('(max-width:620px)').addEventListener?.('change', () => renderDiary());   // o gráfico muda de proporção ao rodar o ecrã
-function openDiary() {
+function openDiary(sym) {
   if ($('dyOv')) return;
+  dy.sym = sym || dyPick(); if (!dy.sym) return; store.set('diary_sym', dy.sym);
   const ov = document.createElement('div'); ov.className = 'fxov'; ov.id = 'dyOv';
-  ov.innerHTML = `<div class="fxbox dybox" role="dialog" aria-modal="true" aria-label="Diário de bordo APT"><div class="sh-hd"><span class="sh-t">Diário de bordo · APT</span><button class="sh-x" aria-label="Fechar">×</button></div><div class="sh-body"></div></div>`;
+  ov.innerHTML = `<div class="fxbox dybox" role="dialog" aria-modal="true" aria-label="Diário de bordo"><div class="sh-hd"><span class="sh-t">Diário de bordo</span><button class="sh-x" aria-label="Fechar">×</button></div><div class="sh-body"></div></div>`;
   const hold = $('diaryHold'), prevFocus = document.activeElement;
   const close = () => { hold.appendChild($('diary')); ov.remove(); document.removeEventListener('keydown', onKey); try { prevFocus && prevFocus.focus(); } catch (e) {} };
   const onKey = e => { if (e.key === 'Escape') close(); };
@@ -1648,14 +1644,15 @@ function openDiary() {
   document.addEventListener('keydown', onKey);
   ov.querySelector('.sh-body').appendChild($('diary')); document.body.appendChild(ov);
   ov.querySelector('.sh-x').focus({ preventScroll: true });
-  renderDiary(); loadDiary();
+  renderDiary(); loadDiary(dy.sym);
 }
 $('diary').addEventListener('click', e => {
   const g = e.target.closest('[data-go]');
   if (g) { const a = $('dy-' + g.dataset.go); if (!a) { dy.filter = 'all'; store.set('diary_filter', 'all'); renderDiary(); }
     const t = $('dy-' + g.dataset.go); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } return; }
   const f = e.target.closest('[data-f]'); if (f) { dy.filter = f.dataset.f; store.set('diary_filter', dy.filter); renderDiary(); return; }
-  if (e.target.closest('[data-dyr]')) loadDiary(true);
+  const y = e.target.closest('[data-dysym]'); if (y) { dy.sym = y.dataset.dysym; store.set('diary_sym', dy.sym); renderDiary(); loadDiary(dy.sym); return; }
+  if (e.target.closest('[data-dyr]')) loadDiary(dy.sym, true);
 });
 
 /* ── Janelas de detalhe: câmbio EUR/USD e Fear & Greed BTC ─────────────── */
@@ -1901,32 +1898,48 @@ function aiContext_() {
   if (hl.length) L.push('MANCHETES RECENTES:\n' + hl.map(i => `- [${i.src}${i.tag ? '/' + i.tag : ''}] ${i.title}`).join('\n'));
   return L.join('\n') + anContext() + wlContext();
 }
-function renderChat() {
+function renderChat(streaming) {
   $('msgs').innerHTML = (chat.length ? chat.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}</div>`).join('')
     : '<div class="empty" style="padding:8px 4px 4px;text-align:left">Olá! Tenho acesso ao teu portefólio, posições, risco e manchetes em tempo real. Escolhe uma sugestão abaixo ou escreve a tua pergunta.</div>')
-    + (aiBusy ? '<div class="msg a typing"><span></span><span></span><span></span></div>' : '');
-  $('aiSug').innerHTML = chat.length ? '' : SUGG.map(x => `<button class="pill">${esc(x)}</button>`).join('');
-  const sc = $('aiScroll'); if (!$('aiPanel').hidden) requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }));
+    + (aiBusy && !(chat.length && chat[chat.length - 1].role === 'assistant' && chat[chat.length - 1].content) ? '<div class="msg a typing"><span></span><span></span><span></span></div>' : '');
+  $('aiSug').innerHTML = chat.length ? '' : SUGG().map(x => `<button class="pill">${esc(x)}</button>`).join('');
+  const sc = $('aiScroll'); if (!$('aiPanel').hidden) requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: streaming ? 'auto' : 'smooth' }));
 }
-const SUGG = ['Analisa o meu portefólio', 'Qual é o meu maior risco agora?', 'Devo manter a posição em APT?', 'Como me protejo de um crash?', 'Onde alocar capital novo no contexto macro atual?', 'O que dizem as notícias sobre os meus ativos?'];
+const SUGG = () => ['Analisa o meu portefólio', 'Qual é o meu maior risco agora?', ...(() => { const s = dyPick(); return s ? [`Devo manter a posição em ${dyCoinOf(s)}?`] : []; })(), 'Como me protejo de um crash?', 'Onde alocar capital novo no contexto macro atual?', 'O que dizem as notícias sobre os meus ativos?'];
 async function aiSend(text) {
   text = (text || '').trim(); if (!text || aiBusy) return;
   if (!news.market.length) { try { await Promise.race([loadNews(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
   chat.push({ role: 'user', content: text }); aiBusy = true; $('aiSend').disabled = true; $('aiIn').value = ''; renderChat();
   try {
-    const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 150000);
-    const d = await call('trade-advisor', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ messages: chat.slice(-12).map(m => ({ role: m.role, content: m.content })), context: aiContext() }) });
-    clearTimeout(to); chat.push({ role: 'assistant', content: d.insight || 'Sem resposta.' });
-  } catch (e) { chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.name === 'AbortError' ? 'demorou demasiado' : e.message}` }); }
+    // Resposta em streaming (o texto aparece à medida que é escrito). Se a função no servidor ainda for a versão antiga,
+    // responde JSON de uma vez — também funciona.
+    const r = await call('trade-advisor', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, timeout: 150000, raw: true,
+      body: JSON.stringify({ stream: true, messages: chat.slice(-12).map(m => ({ role: m.role, content: m.content })), context: aiContext() }) });
+    if (!/event-stream/.test(r.headers.get('content-type') || '')) {
+      const d = await r.json().catch(() => ({})); if (d.error) throw new Error(d.error);
+      chat.push({ role: 'assistant', content: d.insight || 'Sem resposta.' });
+    } else {
+      const msg = { role: 'assistant', content: '' }; chat.push(msg);
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', err = null, last = 0;
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split('\n\n'); buf = parts.pop();
+        for (const p of parts) { const l = p.trim(); if (!l.startsWith('data:')) continue; try { const ev = JSON.parse(l.slice(5)); if (ev.t) msg.content += ev.t; if (ev.error) err = ev.error; } catch (e) {} }
+        if (msg.content && Date.now() - last > 80) { last = Date.now(); renderChat(true); }
+      }
+      if (err) msg.content += (msg.content ? '\n\n' : '') + `⚠ ${err}`;
+      if (!msg.content) msg.content = 'Sem resposta.';
+    }
+  } catch (e) { chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.message}` }); }
   aiBusy = false; $('aiSend').disabled = false; store.set('chat', chat.slice(-30)); renderChat();
-  if ($('aiPanel').hidden) $('aiFab').classList.add('dot');   // resposta chegou com a janela fechada
+  if ($('aiPanel').hidden) { $('aiFab').classList.add('dot'); $('aiHdr').classList.add('dot'); }   // resposta chegou com a janela fechada
 }
 function aiOpen(on) {
-  $('aiPanel').hidden = !on; $('aiFab').hidden = on; $('aiFab').setAttribute('aria-expanded', String(on));
+  $('aiPanel').hidden = !on; $('aiFab').hidden = on; $('aiFab').setAttribute('aria-expanded', String(on)); $('aiHdr').setAttribute('aria-expanded', String(on));
   document.body.classList.toggle('ai-open', on);
-  if (on) { $('aiFab').classList.remove('dot'); renderChat(); renderBrief(); if (!an.brief) anLoadBrief(); if (matchMedia('(min-width:700px)').matches) $('aiIn').focus({ preventScroll: true }); }
-  else $('aiFab').focus({ preventScroll: true });
+  if (on) { $('aiFab').classList.remove('dot'); $('aiHdr').classList.remove('dot'); renderChat(); renderBrief(); if (!an.brief) anLoadBrief(); if (matchMedia('(min-width:700px)').matches) $('aiIn').focus({ preventScroll: true }); }
+  else (matchMedia('(min-width:700px)').matches ? $('aiFab') : $('aiHdr')).focus({ preventScroll: true });
 }
 function aiGrow() { const t = $('aiIn'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 120) + 'px'; }
 
@@ -2002,7 +2015,6 @@ function tradeItems() {
   return it;
 }
 const curItem = items => items.find(i => i.id === ui.sel) || null;
-// PPR não têm cotação nem velas: ficam fora dos itens com gráfico e aparecem em cartão próprio e nos totais
 /* Calculadora de margem: quanto recua a liquidação ao adicionar margem (estimativa: cada 1 USD de margem desloca a liquidação 1/tamanho) */
 let calcF = null, calcVal = '';
 function marginCalcUpdate() {
@@ -2040,10 +2052,10 @@ function renderTrade() {
 
   const pos = items;
   dayEnsure();
-  // variação de hoje (24 h) por ativo: ações = variação do valor da posição; futuros = PnL do dia (€) e variação do preço (%)
+  // variação nas últimas 24 h por ativo: ações = variação do valor da posição; futuros = PnL do dia (€) e variação do preço (%)
   const dayOf = i => { if (i.kind === 'fut') return dd.fut.get(i.id) || null;
     const d = dd.map.get(i.id); if (d == null || !i.h) return null; const prior = i.h.value - d; return { amt: d, pct: prior > 0 ? d / prior * 100 : null }; };
-  // switch PnL: hoje (variação do dia) ou acumulado (desde a compra/abertura), guardado
+  // switch PnL: últimas 24 h (janela móvel) ou acumulado (desde a compra/abertura), guardado
   const acc = tPnlMode === 'acc';
   const days = acc ? pos.map(i => i.pnl != null && isFinite(i.pnl) ? { amt: i.pnl, pct: i.pct != null && isFinite(i.pct) ? i.pct : null } : null) : pos.map(dayOf),
     totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
@@ -2051,14 +2063,14 @@ function renderTrade() {
   $('tSummary').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div><div class="lbl">Posições abertas</div><div class="big num" style="font-size:30px">${pos.length}</div>
       <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div></div>
-    <div style="text-align:right"><div class="seg" id="tPnlSeg" style="margin-bottom:6px"><button data-pm="day" class="${acc ? '' : 'on'}">Hoje</button><button data-pm="acc" class="${acc ? 'on' : ''}">Acumulado</button></div><div class="lbl">${acc ? 'PnL acumulado' : 'PnL hoje'}</div><div class="num ${totPnl == null ? 'mut' : cls(totPnl)}" style="font-size:24px;font-weight:700">${totPnl == null ? '—' : smoney(totPnl)}</div>
+    <div style="text-align:right"><div class="seg" id="tPnlSeg" style="margin-bottom:6px"><button data-pm="day" class="${acc ? '' : 'on'}" title="Variação nas últimas 24 horas">24h</button><button data-pm="acc" class="${acc ? 'on' : ''}">Acumulado</button></div><div class="lbl">${acc ? 'PnL acumulado' : 'PnL 24h'}</div><div class="num ${totPnl == null ? 'mut' : cls(totPnl)}" style="font-size:24px;font-weight:700">${totPnl == null ? '—' : smoney(totPnl)}</div>
       ${M && M.effLev != null ? `<div class="mut" style="font-size:12px">alavancagem Bybit ${fmt(M.effLev, 1)}×</div>` : ''}</div></div>`;
 
   $('tChips').innerHTML = items.map((i, k) => { const d = days[k]; return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
     <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${d ? `<span class="pc num ${cls(d.amt)}">${d.pct != null ? pct(d.pct, 1) + ' · ' : ''}${smoney(d.amt)}</span>` : '<span class="pc mut">—</span>'}</button>`; }).join('');
 
   renderTfSeg();
-  $('indSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', !!ui.ind[b.dataset.i]));
+  renderIndBtn();
   $('cSym').textContent = sel.kind === 'fut' ? sel.full : sel.src.symbol;
   $('cName').textContent = sel.kind === 'fut' ? `Perpétuo Bybit · ${sel.tag}` : `${sel.full}${sel.kind === 'stock' ? ' · ' + sel.tag : ''}`;
 
@@ -2067,7 +2079,7 @@ function renderTrade() {
   if (sel.kind === 'fut') {
     const f = sel.f, roe = f.im > 0 ? f.upl / f.im * 100 : 0;
     const dc = f.liqDist == null ? '' : f.liqDist < 15 ? 'neg' : f.liqDist < 25 ? 'amber' : 'pos';
-    $('tDetail').innerHTML = `<h2>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></h2>
+    $('tDetail').innerHTML = `<h2><span>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0 0 0 4px">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></span><button class="pill" data-dyopen="${esc(f.symbol)}" style="text-transform:none;letter-spacing:0;font-size:12px">📓 Diário de bordo</button></h2>
       <div class="fgrid">${m('PnL aberto', smoney(sel.pnl) + ' · ' + pct(roe, 1), cls(f.upl))}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
@@ -2093,7 +2105,7 @@ function renderTfSeg() {
 
 /* ── gráfico ── */
 /* ── Execuções da posição atual nos gráficos (Trade e Watchlist): pontos ao preço de cada compra (verde) e venda (laranja)
-   Bybit: execuções do trade atual (diário APT). T212: am-fills (histórico de ordens desde que a posição atual abriu, cache 1 h).
+   Bybit: execuções do trade atual (diário de bordo desse futuro). T212: am-fills (histórico de ordens desde que a posição atual abriu, cache 1 h).
    Execuções na mesma vela juntam-se num ponto ao preço médio. Execuções anteriores à 1.ª vela visível não aparecem. */
 const fl = { t212: new Map() };   // ticker -> { at, qty, fills, busy }
 function holdingFor(source, symbol) {
@@ -2106,9 +2118,10 @@ function holdingFor(source, symbol) {
 function fillsFor(source, symbol) {
   const h = holdingFor(source, symbol); if (!h) return [];
   if (h.kind === 'bybit') {
-    if (!dy.d || dy.d.symbol !== symbol) { loadDiary(); return null; }
-    if (Date.now() - dy.at > 600000) loadDiary();
-    return (dy.d.days || []).flatMap(d => d.fills || []).map(f => ({ t: f.t, side: f.side === 'add' ? (dy.d.side === 'short' ? 'sell' : 'buy') : (dy.d.side === 'short' ? 'buy' : 'sell'), qty: f.qty, px: f.px }));
+    const D = dy.data[symbol];
+    if (!D) { loadDiary(symbol); return null; }
+    if (Date.now() - dySt(symbol).at > 600000) loadDiary(symbol);
+    return (D.days || []).flatMap(d => d.fills || []).map(f => ({ t: f.t, side: f.side === 'add' ? (D.side === 'short' ? 'sell' : 'buy') : (D.side === 'short' ? 'buy' : 'sell'), qty: f.qty, px: f.px }));
   }
   const c = fl.t212.get(h.ticker);
   const fresh = c && c.fills && Math.abs(c.qty - h.qty) <= Math.max(1e-6, h.qty * 1e-4) && Date.now() - c.at < 3600000;
@@ -2193,12 +2206,6 @@ function applyChartTheme() {
 }
 const toBar = c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c });
 const volBar = c => ({ time: c.t, value: c.v, color: hexA(c.c >= c.o ? cv('--green') : cv('--red'), '66') });
-function ema(data, n) {
-  if (data.length < n) return [];
-  const k = 2 / (n + 1); let e = data[0].c; const out = [];
-  data.forEach((c, i) => { e = c.c * k + e * (1 - k); if (i >= n - 1) out.push({ time: c.t, value: e }); });
-  return out;
-}
 function legend(bar, vol) {
   const el = $('cLegend'); if (!bar) { el.innerHTML = ''; return; }
   const up = bar.close >= bar.open, c = up ? 'pos' : 'neg', p = prec(bar.close), chg = bar.open ? (bar.close / bar.open - 1) * 100 : 0;
@@ -2305,32 +2312,29 @@ function setFullscreen(on) {
   $('fsBtn').textContent = on ? '✕' : '⛶';
 }
 $('tSummary').onclick = e => { const b = e.target.closest('[data-pm]'); if (!b || b.dataset.pm === tPnlMode) return; tPnlMode = b.dataset.pm; store.set('tPnlMode', tPnlMode); renderTrade(); };
+$('tDetail').onclick = e => { const b = e.target.closest('[data-dyopen]'); if (b) openDiary(b.dataset.dyopen); };
 $('tChips').onclick = e => { const b = e.target.closest('[data-sel]'); if (b) selectTrade(b.dataset.sel); };
 $('tfSeg').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; const it = curItem(tradeItems()); if (!it) return; ui.tf[it.src.source] = b.dataset.tf; saveUi(); renderTfSeg(); loadCandles(true); startLive(); };
-$('indSeg').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; ui.ind[b.dataset.i] = !ui.ind[b.dataset.i]; saveUi(); b.classList.toggle('on', ui.ind[b.dataset.i]); paintSeries(false); renderLevels(); if (b.dataset.i === 'liq') liqEnsure(); };
+function renderIndBtn() {
+  const bs = [...$('indSeg').querySelectorAll('button')];
+  bs.forEach(b => { b.classList.toggle('on', !!ui.ind[b.dataset.i]); b.setAttribute('aria-pressed', String(!!ui.ind[b.dataset.i])); });
+  $('indN').textContent = bs.filter(b => ui.ind[b.dataset.i]).length || '';
+}
+const indOpen = on => { $('indPop').hidden = !on; $('indBtn').setAttribute('aria-expanded', String(on)); };
+$('indBtn').onclick = e => { e.stopPropagation(); indOpen($('indPop').hidden); };
+document.addEventListener('click', e => { if (!e.target.closest('#indPop, #indBtn') && !$('indPop').hidden && matchMedia('(max-width:699px)').matches) indOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('indPop').hidden && matchMedia('(max-width:699px)').matches) indOpen(false); });
+$('indSeg').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; ui.ind[b.dataset.i] = !ui.ind[b.dataset.i]; saveUi(); renderIndBtn(); paintSeries(false); renderLevels(); if (b.dataset.i === 'liq') liqEnsure(); };
 $('fsBtn').onclick = () => setFullscreen(!$('chartCard').classList.contains('fs'));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('chartCard').classList.contains('fs')) setFullscreen(false); });
 
 /* ── Indicadores técnicos (calculados no browser a partir das velas) ─────────── */
 const smaArr = (v, n) => { const o = Array(v.length).fill(null); let s = 0; for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
-const emaArr = (v, n) => { const o = Array(v.length).fill(null); if (v.length < n) return o; const k = 2 / (n + 1); let e = 0; for (let i = 0; i < n; i++) e += v[i]; e /= n; o[n - 1] = e; for (let i = n; i < v.length; i++) { e = v[i] * k + e * (1 - k); o[i] = e; } return o; };
-function rsiArr(v, n = 14) {                       // RSI de Wilder
-  const o = Array(v.length).fill(null); if (v.length <= n) return o;
-  let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = v[i] - v[i - 1]; if (d >= 0) g += d; else l -= d; } g /= n; l /= n;
-  o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
-  for (let i = n + 1; i < v.length; i++) { const d = v[i] - v[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
-  return o;
-}
+const { emaArr, rsiArr, macdArr } = AMW;           // mesmos cálculos da Watchlist (lib/watch.js)
 function bollArr(v, n = 20, k = 2) {
   const m = smaArr(v, n), up = Array(v.length).fill(null), lo = Array(v.length).fill(null);
   for (let i = n - 1; i < v.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (v[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up[i] = m[i] + k * sd; lo[i] = m[i] - k * sd; }
   return { mid: m, up, lo };
-}
-function macdArr(v, f = 12, s = 26, sg = 9) {
-  const ef = emaArr(v, f), es = emaArr(v, s), macd = v.map((_, i) => ef[i] != null && es[i] != null ? ef[i] - es[i] : null);
-  const first = macd.findIndex(x => x != null), signal = Array(v.length).fill(null);
-  if (first >= 0) { const sig = emaArr(macd.slice(first), sg); sig.forEach((x, i) => { signal[first + i] = x; }); }
-  return { macd, signal, hist: macd.map((x, i) => x != null && signal[i] != null ? x - signal[i] : null) };
 }
 let rangeSync = false;
 function syncRange(src) {
@@ -2402,7 +2406,7 @@ function paintIndicators() {
 }
 
 /* ── Alertas de preço / liquidação (servidor + Web Push) ─────────────────────── */
-const al = { list: [], subs: 0, at: 0, err: null, push: null, formFor: null, msg: '', msgBad: false };
+const al = { list: [], subs: 0, at: 0, err: null };
 const alertApi = body => call('am-alerts', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout: 20000 });
 const alertText = a => {
   const ts = a.triggered_at ? ago(Date.parse(a.triggered_at)) : '';
@@ -2600,11 +2604,12 @@ async function loadPfHistory() {
   } catch (e) { pfSetMsg('Sem histórico: ' + e.message); }
   pf.busy = false;
 }
-// chamado a cada render: recarrega se mudou período/moeda/ativos ou passou 1 min
+// chamado a cada render: recarrega se mudou período/moeda/ativos ou se os dados envelheceram (mais tempo nos períodos longos)
+const PF_TTL = { '1h': 60000, '4h': 120000, '24h': 300000 };
 function pfEnsure() {
   if (!M || !M.holdings.length || $('v-portfolio').hidden) return;
   const key = `${pf.range}|${base}|${M.holdings.map(h => h.id).join(',')}`;
-  if (pf.key !== key || Date.now() - pf.at > 60000) loadPfHistory();
+  if (pf.key !== key || Date.now() - pf.at > (PF_TTL[pf.range] || 900000)) loadPfHistory();
 }
 $('pfSeg').onclick = e => {
   const b = e.target.closest('[data-r]'); if (!b || !PFR[b.dataset.r]) return;
@@ -2640,42 +2645,36 @@ class LiqBars {                                    // primitiva do gráfico: bar
     });
   }
 }
-const liq = { key: '', at: 0, busy: false, data: null, err: null };
-function liqSymbolFor(it) {
-  if (!it) return null;
-  if (it.kind === 'fut') return it.src.symbol;
-  return null;                                      // ações/ETFs não têm liquidações
-}
+const liq = { key: '', at: 0, busy: false, data: null };
+const liqSymbolFor = it => it && it.kind === 'fut' ? it.src.symbol : null;   // ações/ETFs não têm liquidações
 const liqWin = () => ui.liqWin || '1w';
 function liqClear() { if (ch.liq) ch.liq.setData([], 0); }
 function liqEnsure() {
-  if (!ui.ind.liq) { liqClear(); renderLiqPanel(null, null); return; }
+  if (!ui.ind.liq) { liqClear(); renderLiqSeg(null); return; }
   if (!ch.chart) return;
   const it = curItem(tradeItems()), sym = liqSymbolFor(it), key = sym ? `${sym}|${liqWin()}` : '';
-  if (!sym) { liq.key = ''; liq.data = null; liq.err = null; liqClear(); renderLiqPanel(it, null); return; }
-  if (key !== liq.key) { liq.key = key; liq.data = null; liq.err = null; liqClear(); }
+  if (!sym) { liq.key = ''; liq.data = null; liqClear(); renderLiqSeg(null); return; }
+  if (key !== liq.key) { liq.key = key; liq.data = null; liqClear(); }
   if (!liq.data || Date.now() - liq.at > 300000) loadLiq(sym, key);
-  renderLiqPanel(it, sym);
+  renderLiqSeg(sym);
 }
 async function loadLiq(sym, key) {
   if (liq.busy) return; liq.busy = true; liq.at = Date.now();
   try {
     const d = await call(`get-liq-map?symbol=${encodeURIComponent(sym)}&window=${liqWin()}`, { timeout: 20000 });
     if (liq.key !== key) { liq.busy = false; return; }
-    liq.data = d; liq.err = null; ch.liq.setData(d.bins.map(b => ({ p: b.p, l: b.l, s: b.s })), d.bucket);
-  } catch (e) { if (liq.key === key) liq.err = e.message; }
-  liq.busy = false; renderLiqPanel(curItem(tradeItems()), sym);
+    liq.data = d; ch.liq.setData(d.bins.map(b => ({ p: b.p, l: b.l, s: b.s })), d.bucket);
+  } catch (e) { /* sem mapa: o gráfico fica sem as barras */ }
+  liq.busy = false; renderLiqSeg(sym);
 }
-const usdK = v => v >= 1e6 ? '$' + fmt(v / 1e6, 2) + 'M' : v >= 1e3 ? '$' + fmt(v / 1e3, 0) + 'k' : '$' + fmt(v, 0);
-function renderLiqPanel(it, sym) {      // o painel de texto foi removido: só resta o seletor de janela junto ao gráfico
+function renderLiqSeg(sym) {      // seletor da janela do mapa de liquidações, junto ao gráfico
   const seg = $('liqSeg'); seg.hidden = !ui.ind.liq || !sym;
   seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lw === liqWin()));
 }
 $('liqSeg').addEventListener('click', e => { const b = e.target.closest('[data-lw]'); if (!b) return; ui.liqWin = b.dataset.lw; saveUi(); liq.key = ''; liqEnsure(); });
 
-/* ── navegação / eventos ─────────────────────────────────────────────────── */
-/* ── Risco dinâmico (item 3): beta/volatilidade vs BTC e funding ─────────── */
-const rk = { at: 0, sig: '', busy: false, beta: {}, sigma: {}, corr: {}, fund: {} };
+/* ── Risco dinâmico: beta/volatilidade vs BTC e funding ───────────────────── */
+const rk = { at: 0, sig: '', busy: false, beta: {}, sigma: {}, fund: {} };
 const rkBeta = f => rk.beta['f:' + f.symbol];
 async function rkLoad(force) {
   if (!M || !M.fut.length || rk.busy) return;
@@ -2685,15 +2684,15 @@ async function rkLoad(force) {
   try {
     const get = s => call(`get-candles?source=bybit&symbol=${encodeURIComponent(s)}&interval=D&limit=120`, { timeout: 20000 }).then(d => d.candles || []).catch(() => null);
     const [btc, ...cs] = await Promise.all([get('BTCUSDT'), ...syms.map(get)]);
-    syms.forEach((s, i) => { if (cs[i] && btc) { const r = AMP.betaSigma(cs[i], btc); rk.beta['f:' + s] = r.beta; rk.sigma[s] = r.sigmaD; rk.corr[s] = r.corr; } });
+    syms.forEach((s, i) => { if (cs[i] && btc) { const r = AMP.betaSigma(cs[i], btc); rk.beta['f:' + s] = r.beta; rk.sigma[s] = r.sigmaD; } });
     try { const fd = await amPost('am-data', { action: 'funding', symbols: syms }, 20000, true); rk.fund = fd.funding || {}; } catch (e) {}
     rk.at = Date.now(); rk.sig = sig;
   } finally { rk.busy = false; }
   renderPortfolio(); if (!$('v-whatif').hidden) renderWhatIf();
 }
 /* ── Estado partilhado: briefing do assistente + chamadas ao backend ─────── */
-const an = { brief: null, quiet: false };
-const amPost = (name, body, timeout = 30000, quiet = an.quiet) => call(name, { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout, quiet });
+const an = { brief: null };
+const amPost = (name, body, timeout = 30000, quiet = false) => call(name, { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout, quiet });
 async function anLoadBrief() { try { an.brief = (await amPost('am-brief', { action: 'latest' }, 15000, true)).brief; } catch (e) {} renderBrief(); }
 async function anBriefAct(e) {
   const b = e.target.closest('[data-an="brief"]'); if (!b) return;
@@ -2701,8 +2700,6 @@ async function anBriefAct(e) {
   try { b.disabled = true; b.textContent = 'A gerar…'; const d = await amPost('am-brief', { action: 'run', force: true, push: false }, 120000); an.brief = d.brief || an.brief; } catch (er) {}
   renderBrief();
 }
-
-
 function renderBrief() {
   const el = $('aiBrief'); if (!el) return;
   const b = an.brief;
@@ -2902,16 +2899,16 @@ async function wlAdd(source, raw) {
     wls.msg = `Não encontrei ${sym} ${source === 'bybit' ? 'nos perpétuos da Bybit' : 'no Yahoo, nem nas bolsas europeias (.DE, .AS, .L, .PA, .MI, .SW, .MC, .LS). Confirma o símbolo com o sufixo da bolsa'}.`; wls.bad = true;
   } finally { wls.adding = false; renderWatch(); }
 }
-function wlNewList() {
-  const name = (prompt('Nome da nova lista:', '') || '').trim().slice(0, 30); if (!name) return;
+async function wlNewList() {
+  const name = ((await dialog({ title: 'Nova lista', input: '', placeholder: 'Nome da lista', max: 30, ok: 'Criar' })) || '').slice(0, 30); if (!name) return;
   const id = 'w' + Date.now().toString(36); WL.lists.push({ id, name, items: [] }); WL.cur = id; wlSave(); wls.msg = ''; renderWatch();
 }
-function wlRename() {
-  const L = wlCur(), name = (prompt('Novo nome da lista:', L.name) || '').trim().slice(0, 30); if (!name) return;
+async function wlRename() {
+  const L = wlCur(), name = ((await dialog({ title: 'Mudar o nome da lista', input: L.name, max: 30, ok: 'Guardar' })) || '').slice(0, 30); if (!name) return;
   L.name = name; wlSave(); renderWatch();
 }
-function wlDelList() {
-  const L = wlCur(); if (!confirm(`Apagar a lista “${L.name}”${L.items.length ? ` com ${L.items.length} ativo${L.items.length === 1 ? '' : 's'}` : ''}?`)) return;
+async function wlDelList() {
+  const L = wlCur(); if (!(await dialog({ title: 'Apagar lista', text: `Apagar a lista “${L.name}”${L.items.length ? ` com ${L.items.length} ativo${L.items.length === 1 ? '' : 's'}` : ''}?`, ok: 'Apagar', danger: true }))) return;
   WL.lists = WL.lists.filter(l => l.id !== L.id); if (!WL.lists.length) WL.lists.push({ id: 'w' + Date.now().toString(36), name: 'Principal', items: [] });
   WL.cur = WL.lists[0].id; wlSave(); wls.edit = false; renderWatch(); wlRefresh();
 }
@@ -3104,7 +3101,7 @@ $('wBack').onclick = wlClose;
 $('wRange').onclick = e => { const b = e.target.closest('[data-wr]'); if (!b) return; wls.range = b.dataset.wr; store.set('wl-range', wls.range); document.querySelectorAll('#wRange button').forEach(x => x.classList.toggle('on', x === b)); wcLoad(); };
 $('wAna').addEventListener('click', e => {
   if (e.target.closest('[data-wai]')) { wlAskAi(); return; }
-  if (e.target.closest('[data-wrm]')) { const L = wlCur(), i = L.items.findIndex(x => wlKey(x) === wlKey(wls.det)); if (i >= 0 && confirm(`Remover ${wlLabel(wls.det)} de “${L.name}”?`)) { L.items.splice(i, 1); wlSave(); wlClose(); } }
+  if (e.target.closest('[data-wrm]')) { const L = wlCur(), i = L.items.findIndex(x => wlKey(x) === wlKey(wls.det)); if (i >= 0) dialog({ title: 'Remover da lista', text: `Remover ${wlLabel(wls.det)} de “${L.name}”?`, ok: 'Remover', danger: true }).then(ok => { const j = L.items.findIndex(x => wls.det && wlKey(x) === wlKey(wls.det)); if (ok && j >= 0) { L.items.splice(j, 1); wlSave(); wlClose(); } }); }
 });
 setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) { wlRefresh(); wlPull(); } }, 60000);
 wlPull();   // ao abrir a app: envia as listas deste dispositivo (1.ª vez) ou recebe as do servidor
@@ -3112,7 +3109,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif'];
 function go(t) {
-  if (t === 'ai') { aiOpen(true); t = 'portfolio'; }   // antigo separador: abre a janela flutuante
   if (!TABS.includes(t)) t = 'portfolio';
   TABS.forEach(x => { $('v-' + x).hidden = x !== t; });
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -3120,8 +3116,7 @@ function go(t) {
   if (t === 'trade') openTrade(); else stopLive();
   if (t === 'portfolio') pfEnsure();
   if (t === 'news') loadNews();
-  if (t === 'whatif') renderWhatIf();
-  if (t === 'whatif') rkLoad();
+  if (t === 'whatif') { renderWhatIf(); rkLoad(); }
   if (t === 'watch') openWatch();
   window.scrollTo({ top: 0 });
 }
@@ -3147,7 +3142,7 @@ $('aiSug').onclick = e => { const b = e.target.closest('.pill'); if (b) aiSend(b
 $('aiSend').onclick = () => { aiSend($('aiIn').value); aiGrow(); };
 $('aiIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend($('aiIn').value); aiGrow(); } });
 $('aiIn').addEventListener('input', aiGrow);
-$('aiFab').onclick = () => aiOpen(true);
+$('aiFab').onclick = $('aiHdr').onclick = () => aiOpen(true);
 $('aiClose').onclick = () => aiOpen(false);
 $('aiMax').onclick = () => $('aiPanel').classList.toggle('max');
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('aiPanel').hidden && !document.querySelector('.fxov')) aiOpen(false); });
@@ -3179,7 +3174,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tick
 applyTheme(store.get('theme', 'system')); setBaseUI(); renderPfSeg(); installUI(); renderChat(); renderPpr(); pprPull(); restoreT212(); renderStatus(); renderPortfolio();
 go((location.hash || '').slice(1));
 tick(true);
-setInterval(() => { if (!document.hidden) tick(); }, 15000);
+setInterval(() => { if (!document.hidden) tick(); }, 30000);
 </script>
 </body>
 </html>

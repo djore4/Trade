@@ -74,6 +74,44 @@ async function streamAnthropicText(body: Record<string, unknown>, apiKey: string
   return text.trim();
 }
 
+// Com { stream: true }: reenvia ao browser só os pedaços de texto, à medida que chegam (SSE: `data: {"t":"…"}`,
+// no fim `data: {"done":true}` ou `data: {"error":"…"}`). Sem a flag responde JSON como antes (compatível com versões antigas da app).
+function streamToClient(body: Record<string, unknown>, apiKey: string): Response {
+  const enc = new TextEncoder();
+  const out = new ReadableStream({
+    async start(ctl) {
+      const send = (o: unknown) => ctl.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+      try {
+        const res = await fetch(ANTHROPIC_URL, {
+          method: 'POST',
+          headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          body: JSON.stringify({ ...body, stream: true }),
+        });
+        if (!res.ok || !res.body) throw new Error(`Anthropic ${res.status}: ${(await res.text().catch(() => '')).slice(0, 400)}`);
+        const reader = res.body.getReader(), dec = new TextDecoder();
+        let buf = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n'); buf = lines.pop() ?? '';
+          for (const line of lines) {
+            const t = line.trim(); if (!t.startsWith('data:')) continue;
+            try {
+              const ev = JSON.parse(t.slice(5).trim());
+              if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) send({ t: ev.delta.text });
+              else if (ev.type === 'error') throw new Error(ev.error?.message || 'erro da Anthropic');
+            } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+          }
+        }
+        send({ done: true });
+      } catch (e) { send({ error: (e as Error).message }); }
+      ctl.close();
+    },
+  });
+  return new Response(out, { headers: { ...corsHeaders, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   { const denied = await guard(req, corsHeaders); if (denied) return denied; }
@@ -128,13 +166,9 @@ Deno.serve(async (req: Request) => {
       : 'Sem snapshot de mercado/portefólio fornecido nesta chamada.';
     const system = `${SYSTEM_PERSONA}\n\n## Estado atual (dados ao vivo do portefólio e do mercado)\n${ctxStr}\n\nUsa estes dados como verdade de base. Se algo relevante faltar, di-lo.`;
 
-    const insight = await streamAnthropicText({
-      model: 'claude-opus-4-8',
-      max_tokens: 2048,
-      thinking: { type: 'adaptive' },
-      system,
-      messages: convo,
-    }, anthropicKey);
+    const req_ = { model: 'claude-opus-4-8', max_tokens: 2048, thinking: { type: 'adaptive' }, system, messages: convo };
+    if (body?.stream === true) return streamToClient(req_, anthropicKey);
+    const insight = await streamAnthropicText(req_, anthropicKey);
 
     return json({ insight: insight || 'Não consegui gerar uma resposta agora. Tenta novamente.' });
   } catch (error) {
