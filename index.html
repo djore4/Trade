@@ -2309,7 +2309,7 @@ function paintIndicators() {
 }
 
 /* ── Alertas de preço / liquidação (servidor + Web Push) ─────────────────────── */
-const al = { list: [], subs: 0, at: 0, err: null, push: null, formFor: null, msg: '', msgBad: false };
+const al = { list: [], subs: 0, at: 0, err: null };
 const alertApi = body => call('am-alerts', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout: 20000 });
 const alertText = a => {
   const ts = a.triggered_at ? ago(Date.parse(a.triggered_at)) : '';
