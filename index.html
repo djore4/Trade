@@ -2028,6 +2028,7 @@ function renderMarginCalc(f) {
   }
   marginCalcUpdate();
 }
+let tPnlMode = store.get('tPnlMode', 'day');   // 'day' | 'acc'
 function renderTrade() {
   const items = tradeItems();
   if (!items.length) {
@@ -2042,12 +2043,15 @@ function renderTrade() {
   // variação de hoje (24 h) por ativo: ações = variação do valor da posição; futuros = PnL do dia (€) e variação do preço (%)
   const dayOf = i => { if (i.kind === 'fut') return dd.fut.get(i.id) || null;
     const d = dd.map.get(i.id); if (d == null || !i.h) return null; const prior = i.h.value - d; return { amt: d, pct: prior > 0 ? d / prior * 100 : null }; };
-  const days = pos.map(dayOf), totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
+  // switch PnL: hoje (variação do dia) ou acumulado (desde a compra/abertura), guardado
+  const acc = tPnlMode === 'acc';
+  const days = acc ? pos.map(i => i.pnl != null && isFinite(i.pnl) ? { amt: i.pnl, pct: i.pct != null && isFinite(i.pct) ? i.pct : null } : null) : pos.map(dayOf),
+    totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
   const futs = items.filter(i => i.kind === 'fut');
   $('tSummary').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end">
     <div><div class="lbl">Posições abertas</div><div class="big num" style="font-size:30px">${pos.length}</div>
       <div class="mut" style="font-size:12px">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div></div>
-    <div style="text-align:right"><div class="lbl">PnL hoje</div><div class="num ${totPnl == null ? 'mut' : cls(totPnl)}" style="font-size:24px;font-weight:700">${totPnl == null ? '—' : smoney(totPnl)}</div>
+    <div style="text-align:right"><div class="seg" id="tPnlSeg" style="margin-bottom:6px"><button data-pm="day" class="${acc ? '' : 'on'}">Hoje</button><button data-pm="acc" class="${acc ? 'on' : ''}">Acumulado</button></div><div class="lbl">${acc ? 'PnL acumulado' : 'PnL hoje'}</div><div class="num ${totPnl == null ? 'mut' : cls(totPnl)}" style="font-size:24px;font-weight:700">${totPnl == null ? '—' : smoney(totPnl)}</div>
       ${M && M.effLev != null ? `<div class="mut" style="font-size:12px">alavancagem Bybit ${fmt(M.effLev, 1)}×</div>` : ''}</div></div>`;
 
   $('tChips').innerHTML = items.map((i, k) => { const d = days[k]; return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
@@ -2300,6 +2304,7 @@ function setFullscreen(on) {
   $('chartCard').classList.toggle('fs', on); document.body.style.overflow = on ? 'hidden' : '';
   $('fsBtn').textContent = on ? '✕' : '⛶';
 }
+$('tSummary').onclick = e => { const b = e.target.closest('[data-pm]'); if (!b || b.dataset.pm === tPnlMode) return; tPnlMode = b.dataset.pm; store.set('tPnlMode', tPnlMode); renderTrade(); };
 $('tChips').onclick = e => { const b = e.target.closest('[data-sel]'); if (b) selectTrade(b.dataset.sel); };
 $('tfSeg').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; const it = curItem(tradeItems()); if (!it) return; ui.tf[it.src.source] = b.dataset.tf; saveUi(); renderTfSeg(); loadCandles(true); startLive(); };
 $('indSeg').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; ui.ind[b.dataset.i] = !ui.ind[b.dataset.i]; saveUi(); b.classList.toggle('on', ui.ind[b.dataset.i]); paintSeries(false); renderLevels(); if (b.dataset.i === 'liq') liqEnsure(); };
