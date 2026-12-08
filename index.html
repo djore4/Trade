@@ -874,8 +874,11 @@ async function loadBybit() {
     st.bbPos = (p?.result?.list || []).filter(x => n(x.size) > 0);
     if (p?.ordersError) console.warn('Ordens abertas Bybit indisponíveis:', p.ordersError);
     st.bbOrd = (p?.orders || []).filter(o => o.side === 'Buy' && !o.reduceOnly && !o.stopOrderType && n(o.price) > 0);   // ordens de compra abertas (limite)
+    // TP/SL parciais (modo Partial) e stops condicionais reduce-only: a Bybit não os põe em position.stopLoss/takeProfit, vêm como ordens condicionais
+    st.bbStops = (p?.orders || []).filter(o => o.stopOrderType && o.stopOrderType !== 'StopLoss' && o.stopOrderType !== 'TakeProfit' && o.stopOrderType !== 'TrailingStop'
+      && (o.reduceOnly || o.closeOnTrigger || /^Partial/.test(o.stopOrderType)) && n(o.triggerPrice) > 0);
     st.bbWal = acc; st.err.bb = null; st.at.bb = Date.now();
-  } catch (e) { st.err.bb = e.message; st.bbPos = null; st.bbWal = null; st.bbOrd = null; }
+  } catch (e) { st.err.bb = e.message; st.bbPos = null; st.bbWal = null; st.bbOrd = null; st.bbStops = null; }
 }
 const T_CACHE = 't212cache';
 function applyT212(d) {
@@ -959,11 +962,21 @@ function buildModel() {
   if (st.bbWal) {
     const w = st.bbWal, equity = n(w.totalEquity), wallet = n(w.totalWalletBalance), upl = n(w.totalPerpUPL);
     (st.bbPos || []).forEach(p => {
-      const mark = n(p.markPrice), liq = n(p.liqPrice), long = p.side === 'Buy';
+      const mark = n(p.markPrice), liq = n(p.liqPrice), long = p.side === 'Buy', avg = n(p.avgPrice);
+      // stops/TPs parciais desta posição; um 'Stop' condicional genérico conta como SL se dispara do lado da perda (abaixo da entrada num long)
+      const ex = (st.bbStops || []).filter(o => o.symbol === p.symbol && o.side !== p.side).map(o => {
+        const px = n(o.triggerPrice), t = o.stopOrderType;
+        const sl = /StopLoss$/.test(t) || (!/TakeProfit$/.test(t) && (long ? px < (avg || mark) : px > (avg || mark)));
+        return { px, qty: n(o.qty), sl, partial: /^Partial/.test(t) };
+      });
+      const near = arr => arr.sort((a, b) => Math.abs(a.px - mark) - Math.abs(b.px - mark))[0];
+      const slx = ex.filter(o => o.sl), tpx = ex.filter(o => !o.sl);
+      const sl0 = n(p.stopLoss), tp0 = n(p.takeProfit);
       M.fut.push({
+        stops: ex, slPart: !sl0 && slx.length ? near(slx.slice()) : null,
         id: 'f:' + p.symbol, symbol: p.symbol, coin: p.symbol.replace(/(USDT|USDC|PERP|USD)$/, ''), long, size: n(p.size),
         avg: n(p.avgPrice), mark, liq, lev: n(p.leverage), upl: n(p.unrealisedPnl), im: n(p.positionIM),
-        notional: n(p.positionValue), tp: n(p.takeProfit), sl: n(p.stopLoss),
+        notional: n(p.positionValue), tp: tp0 || (tpx.length ? near(tpx.slice()).px : 0), sl: sl0 || (slx.length ? near(slx.slice()).px : 0),
         liqDist: liq > 0 && mark > 0 ? Math.abs(mark - liq) / mark * 100 : null,
       });
     });
@@ -2020,7 +2033,7 @@ const TFS = {
 };
 const Y_RANGE = { '5m': '5d', '15m': '1mo', '60m': '6mo', '1d': '2y', '1wk': '10y' };      // histórico inicial
 const Y_LIVE = { '5m': '1d', '15m': '1d', '60m': '5d', '1d': '5d', '1wk': '1mo' };         // atualização ao vivo
-const ch = { chart: null, candle: null, vol: null, e20: null, e50: null, bbU: null, bbM: null, bbL: null, rsiC: null, rsiS: null, macdC: null, macdH: null, macdL: null, macdS: null, lines: [], levels: [], liq: null, data: [], key: '', timer: null, prevClose: null, last: null };
+const ch = { chart: null, candle: null, vol: null, e20: null, e50: null, bbU: null, bbM: null, bbL: null, rsiC: null, rsiS: null, macdC: null, macdH: null, macdL: null, macdS: null, lines: [], liq: null, data: [], key: '', timer: null, prevClose: null, last: null };
 const cv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const hexA = (hex, a) => /^#[0-9a-f]{6}$/i.test(hex) ? hex + a : hex;
 const prec = p => p >= 100 ? 2 : p >= 1 ? 3 : p >= 0.1 ? 4 : 5;
@@ -2109,7 +2122,7 @@ function renderTrade() {
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
       ${m('Para empatar', f.mark > 0 && f.avg > 0 ? (f.avg / f.mark >= 1 ? '+' : '') + fmt((f.avg / f.mark - 1) * 100, 1) + '%' : '—', (f.long ? f.avg > f.mark : f.avg < f.mark) ? 'amber' : 'pos')}
-      ${m('Stop-loss', f.sl ? price(f.sl) : 'não definido', f.sl ? '' : 'amber')}${m('Take-profit', f.tp ? price(f.tp) : '—')}</div>`;
+      ${m('Stop-loss' + (f.slPart ? ' (parcial)' : ''), f.sl ? price(f.sl) + (f.slPart && f.size > 0 ? ` · ${fmt(f.slPart.qty / f.size * 100, 0)}%` : '') : 'não definido', f.sl ? '' : 'amber')}${m('Take-profit', f.tp ? price(f.tp) : '—')}</div>`;
     renderMarginCalc(f);
   } else if (sel.kind === 'stock') {
     renderMarginCalc(null);
@@ -2198,14 +2211,8 @@ function ensureChart() {
     crosshair: { mode: L.CrosshairMode.Normal },
     handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
   });
-  ch.candle = ch.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red'),
-    // a escala automática inclui os níveis da posição (entrada, liquidação, SL, TP próximo): sem isto ficavam fora do ecrã
-    autoscaleInfoProvider: base => {
-      const r = base(); if (!r || !ch.levels.length) return r;
-      let { minValue, maxValue } = r.priceRange;
-      ch.levels.forEach(v => { if (v < minValue) minValue = v; if (v > maxValue) maxValue = v; });
-      return { priceRange: { minValue, maxValue }, margins: r.margins };
-    } });
+  // os níveis (Entrada, SL, TP, liquidação…) são só desenhados: não entram na escala automática, para não achatar as velas
+  ch.candle = ch.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
   ch.liq = new LiqBars(); ch.candle.attachPrimitive(ch.liq);
   ch.vol = ch.chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
   ch.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
@@ -2273,23 +2280,22 @@ function priceHeader() {
 }
 function renderLevels() {
   if (!ch.candle) return;
-  ch.lines.forEach(l => { try { ch.candle.removePriceLine(l); } catch (e) {} }); ch.lines = []; ch.levels = [];
+  ch.lines.forEach(l => { try { ch.candle.removePriceLine(l); } catch (e) {} }); ch.lines = [];
   const it = curItem(tradeItems());
   if (ui.ind.lines && it) {
-    const ref = ch.data.length ? ch.data[ch.data.length - 1].c : 0;
     const add = (price_, title, color, style) => {
       if (!(price_ > 0)) return;
       ch.lines.push(ch.candle.createPriceLine({ price: price_, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }));
-      if (!ref || Math.abs(price_ / ref - 1) < 0.5) ch.levels.push(price_);      // níveis muito longe (ex.: TP a +800%) não achatam o gráfico
     };
     drawLevels(it, add);
   }
-  ch.chart.priceScale('right').applyOptions({ autoScale: true });
 }
 function drawLevels(it, add) {
   if (it.kind === 'fut') {
     const f = it.f; add(f.avg, 'Entrada', '#5b8cff', 2); if (f.liq) add(f.liq, 'Liquidação', cv('--red'), 0);
-    if (f.sl) add(f.sl, 'Stop-loss', cv('--red'), 3); if (f.tp) add(f.tp, 'Take-profit', cv('--green'), 3);
+    const seen = new Set(), pq = q => f.size > 0 ? ` ${fmt(q / f.size * 100, 0)}%` : '';
+    (f.stops || []).forEach(o => { seen.add(o.px); add(o.px, (o.sl ? 'Stop' : 'TP') + (o.partial ? ' parcial' : '') + pq(o.qty), cv(o.sl ? '--red' : '--green'), 3); });
+    if (f.sl && !seen.has(f.sl)) add(f.sl, 'Stop-loss', cv('--red'), 3); if (f.tp && !seen.has(f.tp)) add(f.tp, 'Take-profit', cv('--green'), 3);
     (st.bbOrd || []).filter(o => o.symbol === f.symbol).forEach(o => add(n(o.price), `Compra ${qv(fmt(n(o.qty) - n(o.cumExecQty), 2))}`, cv('--green'), 1));
   } else add(it.h.avg, 'Preço médio', '#5b8cff', 2);
   (al.list || []).filter(a => a.active && a.kind === 'price' && a.symbol === it.src.symbol && a.source === it.src.source)
