@@ -522,6 +522,10 @@ body.ai-open{overflow:hidden}
 #wMsg[hidden]{display:none}
 .wkey{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin:6px 4px 0}
 .wkey i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.wkey button{font:inherit;color:inherit;background:none;border:0;padding:3px 2px;cursor:pointer;border-radius:6px}
+.wkey button:hover{color:var(--text)}
+.wkey button.off{opacity:.4;text-decoration:line-through}
+.wkey i.dot{width:7px;height:7px;border-radius:50%;margin-right:2px}
 .wbias{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .wbias .tag{font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px}
 .wbias .tag.pos{background:color-mix(in srgb,var(--green) 16%,transparent)}
@@ -651,7 +655,7 @@ body.ai-open{overflow:hidden}
         <div class="chead"><div><div class="csym" id="wSym">—</div><div class="mut" id="wName" style="font-size:12px"></div></div><div class="cprice num" id="wPrice"></div></div>
         <div class="ctools"><div class="seg" id="wRange"><button data-wr="1h">1h</button><button data-wr="4h">4h</button><button data-wr="1d">1D</button><button data-wr="1w">1W</button><button data-wr="1m">1M</button><button data-wr="3m">3M</button><button data-wr="6m">6M</button><button data-wr="1y">1A</button><button data-wr="max">Tudo</button></div></div>
         <div class="cwrap"><div id="wChart"></div><div id="wMsg">A carregar…</div></div>
-        <div class="wkey"><span><i style="background:#f5b83d"></i>EMA 20</span><span><i style="background:#5b8cff"></i>EMA 50</span><span><i style="background:#b08cff"></i>EMA 200</span><span><i style="background:var(--green)"></i>Suporte</span><span><i style="background:var(--red)"></i>Resistência</span></div>
+        <div class="wkey" id="wKey" title="Clica para mostrar ou esconder"><button data-wk="e20"><i style="background:#f5b83d"></i>EMA 20</button><button data-wk="e50"><i style="background:#5b8cff"></i>EMA 50</button><button data-wk="e200"><i style="background:#b08cff"></i>EMA 200</button><button data-wk="sup"><i style="background:var(--green)"></i>Suporte</button><button data-wk="res"><i style="background:var(--red)"></i>Resistência</button><button data-wk="fills"><i class="dot" style="background:var(--green)"></i><i class="dot" style="background:var(--amber)"></i>Compras/vendas</button></div>
       </div>
       <div class="card" id="wAna"></div>
     </div>
@@ -2135,7 +2139,7 @@ function paintFills(series, bars, src) {
 }
 function repaintFills() {
   if (ch.fills && ch.data.length && !$('v-trade').hidden) { const it = curItem(tradeItems()); paintFills(ch.fills, ch.data, it && it.src); }
-  if (wc.fills && wc.data.length && wls.det) paintFills(wc.fills, wc.data, wls.det);
+  if (wc.fills && wc.data.length && wls.det) paintFills(wc.fills, wc.data, wInd.fills ? wls.det : null);
 }
 function ensureChart() {
   if (ch.chart) return true;
@@ -2926,6 +2930,9 @@ function wlDaily(it) {
   dayCache.set(k, { at: Date.now(), p }); p.catch(() => dayCache.delete(k));
   return p;
 }
+// indicadores visíveis no gráfico da Watchlist (clicar na legenda liga/desliga; guardado neste dispositivo)
+const wInd = Object.assign({ e20: true, e50: true, e200: true, sup: true, res: true, fills: true }, store.get('wl-ind', {}));
+function renderWKey() { document.querySelectorAll('#wKey [data-wk]').forEach(b => { b.classList.toggle('off', !wInd[b.dataset.wk]); b.setAttribute('aria-pressed', String(!!wInd[b.dataset.wk])); }); }
 function ensureWc() {
   if (wc.chart) return true;
   if (!window.LightweightCharts) return false;
@@ -2967,13 +2974,14 @@ function wcPaint(reset) {
   wc.candle.setData(d.map(toBar));
   wc.vol.setData(d.some(x => x.v > 0) ? d.map(x => ({ time: x.t, value: x.v, color: hexA(x.c >= x.o ? cv('--green') : cv('--red'), '55') })) : []);
   const line = a => a.map((y, i) => y == null ? null : { time: d[i].t, value: y }).filter(Boolean);
-  wc.e20.setData(line(AMW.emaArr(v, 20))); wc.e50.setData(line(AMW.emaArr(v, 50))); wc.e200.setData(line(AMW.emaArr(v, 200)));
-  paintFills(wc.fills, d, wls.det);
+  wc.e20.setData(wInd.e20 ? line(AMW.emaArr(v, 20)) : []); wc.e50.setData(wInd.e50 ? line(AMW.emaArr(v, 50)) : []); wc.e200.setData(wInd.e200 ? line(AMW.emaArr(v, 200)) : []);
+  paintFills(wc.fills, d, wInd.fills ? wls.det : null);
+  renderWKey();
   wc.lines.forEach(l => { try { wc.candle.removePriceLine(l); } catch (e) {} }); wc.lines = [];
   const a = wc.an;
   if (a) {
-    a.sup.forEach((s, i) => wc.lines.push(wc.candle.createPriceLine({ price: s.p, color: cv('--green'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: i ? '' : 'Suporte' })));
-    a.res.forEach((s, i) => wc.lines.push(wc.candle.createPriceLine({ price: s.p, color: cv('--red'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: i ? '' : 'Resistência' })));
+    if (wInd.sup) a.sup.forEach((s, i) => wc.lines.push(wc.candle.createPriceLine({ price: s.p, color: cv('--green'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: i ? '' : 'Suporte' })));
+    if (wInd.res) a.res.forEach((s, i) => wc.lines.push(wc.candle.createPriceLine({ price: s.p, color: cv('--red'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: i ? '' : 'Resistência' })));
   }
   if (reset) { wcRange(); [80, 300].forEach(ms => setTimeout(wcRange, ms)); }
 }
@@ -3058,6 +3066,7 @@ $('wlTabs').onclick = e => {
   const b = e.target.closest('[data-wl]'); if (!b || b.dataset.wl === WL.cur) return;
   WL.cur = b.dataset.wl; wlSave(); wls.msg = ''; wls.edit = false; renderWatch(); wlRefresh();
 };
+$('wKey').onclick = e => { const b = e.target.closest('[data-wk]'); if (!b) return; wInd[b.dataset.wk] = !wInd[b.dataset.wk]; store.set('wl-ind', wInd); renderWKey(); if (wc.data.length) wcPaint(false); };
 $('wlEdit').onclick = () => { wls.edit = !wls.edit; renderWatch(); };
 $('wlRen').onclick = wlRename;
 $('wlDel').onclick = wlDelList;
@@ -3130,6 +3139,7 @@ function renderAll() {
   if (!$('v-whatif').hidden && !$('wiRows').contains(document.activeElement)) renderWhatIf();
   if (!$('v-news').hidden) renderNews();
   if (!$('v-trade').hidden) renderTrade();
+  repaintFills();   // com as posições já atualizadas (a app pode abrir na Watchlist antes de as posições chegarem)
 }
 $('refresh').onclick = () => { tick(true); };
 setInterval(() => { if (!document.hidden) renderStatus(); }, 20000);   // mantém o aviso de dados velhos atualizado
