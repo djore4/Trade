@@ -97,12 +97,6 @@ button:active{transform:scale(.96)}
 .lbl{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .big{font-size:40px;line-height:1.1;font-weight:760;letter-spacing:-.025em;margin:4px 0 2px}
 @media (max-width:380px){.big{font-size:33px}}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:640px){.grid2{grid-template-columns:1fr}}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
-.kv>span:first-child{color:var(--mut)}
-.badge{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:700;letter-spacing:.03em}
-.b-bybit{background:rgba(247,147,26,.15);color:var(--accent)} .b-t212{background:rgba(91,140,255,.16);color:var(--blue)}
 .alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;margin-bottom:8px;font-size:13px;border:1px solid;animation:slide .3s ease-out}
 .alert.red{background:rgba(255,93,108,.1);border-color:rgba(255,93,108,.35)}
 .alert.amber{background:rgba(245,184,61,.1);border-color:rgba(245,184,61,.35)}
@@ -131,10 +125,8 @@ button:active{transform:scale(.96)}
 .hcapg b{font-size:13.5px;white-space:nowrap}
 .hcapn{font-size:11px;color:var(--mut);margin-top:6px;line-height:1.5}
 .cmp .row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;margin:6px 0;font-size:13px}
-.cmp .row.kv{display:flex;justify-content:space-between;align-items:baseline;gap:10px;white-space:nowrap}
 .cmp .track{height:10px;border-radius:6px;background:var(--card2);overflow:hidden}
 .cmp .fill{height:100%;border-radius:6px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
-svg.spark{width:100%;height:64px;display:block;margin-top:10px}
 
 /* Donut */
 .alloc{display:grid;grid-template-columns:clamp(170px,40%,320px) minmax(0,1fr);gap:18px;align-items:center}
@@ -169,16 +161,11 @@ svg.donut circle{transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease
 .sw{width:10px;height:10px;border-radius:3px}
 
 /* Futuros */
-.fcard{background:var(--card2);border-radius:14px;padding:14px;margin-top:10px}
-.fhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
-.sym{font-weight:700;font-size:16px}
 .side{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:5px;margin-left:8px;vertical-align:middle}
 .side.long{background:rgba(46,204,143,.16);color:var(--green)} .side.short{background:rgba(255,93,108,.16);color:var(--red)}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px 14px}
 .m .k{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
 .m .v{font-size:14.5px;font-weight:600}
-.bar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:5px}
-.bar i{display:block;height:100%;transition:width .6s}
 
 /* Listas */
 .hrow{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 6px;margin:0 -6px;border-bottom:1px solid var(--line);border-radius:10px;transition:background .15s}
@@ -188,11 +175,6 @@ svg.donut circle{transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease
 .hrow .s{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hrow .r{text-align:right}
 .chip{font-size:10px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--card2);color:var(--mut);margin-left:6px;vertical-align:middle}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.tile{background:var(--card2);border-radius:12px;padding:12px;transition:transform .15s}
-.tile:hover{transform:translateY(-2px)}
-.tile .v{font-size:20px;font-weight:700;margin-top:2px}
-.tile .n{font-size:11.5px;color:var(--mut);margin-top:2px}
 
 input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:0;border-color:transparent}
 .btn{padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,#f7931a,#ff5d6c);color:#fff;font-weight:700}
@@ -208,7 +190,6 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 .news .nbody{flex:1;min-width:0}
 .news .nth{flex:none;width:72px;height:54px;object-fit:cover;border-radius:8px;background:var(--card2)}
 .nph{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:.03em}
-.oneline{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fxlink{cursor:pointer;display:inline-flex;align-items:center;gap:0;padding:3px 9px 3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card);transition:border-color .15s,background .15s}
 .fxlink:hover,.fxlink:focus-visible{border-color:var(--mut);outline:0}
 .fxlink::after{content:"";width:5px;height:5px;margin-left:7px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(-45deg);opacity:.8}
@@ -341,13 +322,6 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .chartcard.fs{position:fixed;inset:0;z-index:70;border-radius:0;margin:0;border:0;display:flex;flex-direction:column;padding-top:max(12px,env(safe-area-inset-top));overflow:auto}
 .chartcard.fs .cwrap{flex:1;min-height:0}
 .chartcard.fs #chart{height:100%}
-.attr{margin:6px 4px 0;font-size:10.5px}
-.attr a{color:inherit}
-.trow{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:11px 6px;margin:0 -6px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer;transition:background .15s}
-.trow:hover{background:var(--card2)} .trow:last-child{border-bottom:0}
-.trow.head{cursor:default;color:var(--mut);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;padding-top:0} .trow.head:hover{background:none}
-.trow>div:not(:first-child){text-align:right}
-@media (max-width:520px){.trow{grid-template-columns:1.3fr 1fr 1fr}.trow>.hide-s{display:none}}
 
 /* Indicadores (RSI/MACD) e alertas */
 .subpane{position:relative;margin-top:6px;border-radius:12px;overflow:hidden}
@@ -357,12 +331,6 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 #indSeg{max-width:100%;overflow-x:auto;scrollbar-width:none}
 #indSeg::-webkit-scrollbar{display:none}
 #indSeg button{white-space:nowrap}
-.alform{padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
-.alrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.alrow input.px{width:112px}
-.rep{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:12.5px}
-.alitem{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.alitem:last-child{border-bottom:0}
 
 /* Evolução do portefólio (histórico por período) */
 .pfbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -372,15 +340,6 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 #pfMsg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--mut);font-size:12.5px;pointer-events:none;text-align:center;padding:12px}
 #pfMsg[hidden]{display:none}
 
-/* Mapa de liquidações */
-.liqleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:2px 0 10px}
-.liqleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.liqcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:520px){.liqcols{grid-template-columns:1fr}}
-.liqrow{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
-.liqrow:last-child{border-bottom:0}
-.liqnote{font-size:11px;color:var(--mut);line-height:1.55;margin-top:12px}
-.liqins{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blue) 9%,var(--card2));border:1px solid color-mix(in srgb,var(--blue) 30%,transparent);font-size:13px;line-height:1.5;margin:10px 0}
 
 /* Chat */
 .msgs{display:flex;flex-direction:column;gap:10px}
@@ -435,16 +394,6 @@ body.ai-open{overflow:hidden}
 @keyframes bl{0%,80%,100%{opacity:.25}40%{opacity:1}}
 
 /* Tab bar */
-.arow{display:grid;grid-template-columns:1.6fr .7fr .9fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
-.arow.head{color:var(--mut);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;padding-top:0}
-.gt .arow{grid-template-columns:1.2fr .5fr .6fr 1fr}
-.trade{cursor:pointer} .trade:last-child .arow{border-bottom:0}
-.tagrow{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 10px} .pill.sel{border-color:var(--accent);background:var(--card)}
-.warnbox{background:color-mix(in srgb,var(--amber) 14%,transparent);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin:10px 0}
-.flowform{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center} .flowform .px{flex:1 1 120px;min-width:0}
-.thesis{padding:10px 0;border-bottom:1px solid var(--line)}
-.xbar{display:grid;grid-template-columns:44px 1fr 42px;gap:8px;align-items:center;margin:8px 0;font-size:13px} .xb{height:10px;background:var(--card2);border-radius:6px;overflow:hidden} .xb i{display:block;height:100%;border-radius:6px}
-.briefbody{font-size:14px;line-height:1.6}
 .tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
   background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;z-index:20}
 .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
@@ -603,7 +552,7 @@ body.ai-open{overflow:hidden}
       <div class="cwrap"><div id="chart"></div><div id="cLegend"></div><div id="cMsg">A carregar…</div></div>
       <div class="subpane" id="paneRsi" hidden><div class="sublbl" id="lblRsi">RSI (14)</div><div class="subchart" id="subRsi"></div></div>
       <div class="subpane" id="paneMacd" hidden><div class="sublbl" id="lblMacd">MACD (12,26,9)</div><div class="subchart" id="subMacd"></div></div>
-          </div>
+    </div>
     <div class="card" id="tDetail"></div>
     <div id="diaryHold" hidden><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
@@ -692,7 +641,7 @@ body.ai-open{overflow:hidden}
 </section>
 
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
-<script src="lib/perf.js?v=2026-12-04"></script>
+<script src="lib/perf.js?v=2026-12-08"></script>
 <script src="lib/watch.js?v=2026-12-07"></script>
 <script>
 'use strict';
@@ -760,7 +709,7 @@ function askSecret(msg) {
 // já permite; um header novo seria bloqueado pelo browser nas funções ainda não redeployadas). As funções novas aceitam também
 // `x-am-secret`. Sem código guardado: só as funções novas o pedem logo; as outras tentam sem ele e, se o servidor responder 401,
 // pede-se uma vez e repete-se. Chamadas `quiet` (segundo plano) nunca abrem o ecrã do código.
-const GUARDED = new Set(['am-data', 'am-journal', 'am-brief', 'get-etf-holdings', 'am-diary']);
+const GUARDED = new Set(['am-data', 'am-brief', 'am-diary']);
 async function call(name, opts = {}, retried = false) {
   const { timeout = 25000, quiet = false, ...o } = opts;
   const guardedNew = GUARDED.has(String(name).split('?')[0]);
@@ -814,20 +763,16 @@ function conv(a, from, to) {
   const f = toEur(from), t = toEur(to);
   return f == null || t == null ? null : a * f / t;
 }
-async function lastClose(sym) {
-  const d = await call(`get-stock-history?symbol=${encodeURIComponent(sym)}&range=5d&interval=1d`);
-  const p = d.points || []; return p.length ? p[p.length - 1].c : null;
-}
-async function prevClose(sym) {
-  const d = await call(`get-stock-history?symbol=${encodeURIComponent(sym)}&range=5d&interval=1d`);
-  const p = d.points || []; return p.length > 1 ? p[p.length - 2].c : null;
+// últimos dois fechos diários: [último, anterior]
+async function closes(sym) {
+  const p = (await call(`get-stock-history?symbol=${encodeURIComponent(sym)}&range=5d&interval=1d`)).points || [];
+  return [p.length ? p[p.length - 1].c : null, p.length > 1 ? p[p.length - 2].c : null];
 }
 async function loadFx() {
   try {
-    prevClose('EURUSD=X').then(v => { if (v) { fx.eurusdPrev = v; store.set('fxcache', fx); } }).catch(() => {});
-    const [a, b, c] = await Promise.all([lastClose('EURUSD=X'), lastClose('EURGBP=X'), lastClose('BTC-USD').catch(() => null)]);
+    const [[a, aPrev], [b], [c]] = await Promise.all([closes('EURUSD=X'), closes('EURGBP=X'), closes('BTC-USD').catch(() => [null])]);
     if (!a) throw new Error('sem EURUSD');
-    fx.eurusd = a; if (b) fx.eurgbp = b; if (c) fx.btcusd = c; st.err.fx = null; st.at.fx = Date.now(); store.set('fxcache', fx);
+    fx.eurusd = a; if (aPrev) fx.eurusdPrev = aPrev; if (b) fx.eurgbp = b; if (c) fx.btcusd = c; st.err.fx = null; st.at.fx = Date.now(); store.set('fxcache', fx);
   } catch (e) {
     try {
       const r = await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD,GBP');
@@ -1278,23 +1223,6 @@ function pprCalc(f) {
   const priced = !!(f.price && f.price.v > 0);
   const value = priced ? units * f.price.v : inv;   // sem preço atual: assume o valor investido (resultado 0)
   return { units, inv, value, pnl: value - inv, pct: inv > 0 ? (value - inv) / inv * 100 : 0, priced, avg: units > 0 ? inv / units : 0 };
-}
-// série do valor da unidade: preços implícitos das compras + atualizações manuais (por data)
-function pprSeries(f) {
-  const m = new Map();
-  f.buys.forEach(b => { if (b.units > 0) m.set(b.d, b.amt / b.units); });
-  (f.pxh || []).forEach(p => m.set(p.d, p.v));
-  if (f.price) m.set(f.price.d, f.price.v);
-  return [...m].map(([d, v]) => ({ d, v })).sort((a, b) => a.d.localeCompare(b.d));
-}
-function pprSpark(ser) {
-  if (ser.length < 2) return '<div class="mut" style="font-size:12px">Histórico do valor da unidade: precisa de pelo menos 2 datas (compras ou atualizações de preço).</div>';
-  const W = 320, H = 80, lo = Math.min(...ser.map(p => p.v)), hi = Math.max(...ser.map(p => p.v)), sp = hi - lo || 1;
-  const t0 = Date.parse(ser[0].d), t1 = Date.parse(ser[ser.length - 1].d), tr = (t1 - t0) || 1;
-  const pts = ser.map(p => `${((Date.parse(p.d) - t0) / tr * W).toFixed(1)},${(H - 6 - (p.v - lo) / sp * (H - 12)).toFixed(1)}`).join(' ');
-  const up = ser[ser.length - 1].v >= ser[0].v;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--green)' : 'var(--red)'}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
-    <div class="mut num" style="display:flex;justify-content:space-between;font-size:11px"><span>${esc(ser[0].d)} · ${fmt(ser[0].v, 4)} €</span><span>${esc(ser[ser.length - 1].d)} · ${fmt(ser[ser.length - 1].v, 4)} €</span></div>`;
 }
 const pprApi = body => call('am-ppr', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout: 15000 });
 function pprMerge(a, b) {   // união por id (compras, preços); usada na migração inicial e em conflitos
@@ -1914,11 +1842,10 @@ async function aiSend(text) {
   if (!news.market.length) { try { await Promise.race([loadNews(), new Promise(r => setTimeout(r, 6000))]); } catch (e) {} }
   chat.push({ role: 'user', content: text }); aiBusy = true; $('aiSend').disabled = true; $('aiIn').value = ''; renderChat();
   try {
-    const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 150000);
-    const d = await call('trade-advisor', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, signal: ctrl.signal,
+    const d = await call('trade-advisor', { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, timeout: 150000,
       body: JSON.stringify({ messages: chat.slice(-12).map(m => ({ role: m.role, content: m.content })), context: aiContext() }) });
-    clearTimeout(to); chat.push({ role: 'assistant', content: d.insight || 'Sem resposta.' });
-  } catch (e) { chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.name === 'AbortError' ? 'demorou demasiado' : e.message}` }); }
+    chat.push({ role: 'assistant', content: d.insight || 'Sem resposta.' });
+  } catch (e) { chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.message}` }); }
   aiBusy = false; $('aiSend').disabled = false; store.set('chat', chat.slice(-30)); renderChat();
   if ($('aiPanel').hidden) $('aiFab').classList.add('dot');   // resposta chegou com a janela fechada
 }
@@ -2002,7 +1929,6 @@ function tradeItems() {
   return it;
 }
 const curItem = items => items.find(i => i.id === ui.sel) || null;
-// PPR não têm cotação nem velas: ficam fora dos itens com gráfico e aparecem em cartão próprio e nos totais
 /* Calculadora de margem: quanto recua a liquidação ao adicionar margem (estimativa: cada 1 USD de margem desloca a liquidação 1/tamanho) */
 let calcF = null, calcVal = '';
 function marginCalcUpdate() {
@@ -2193,12 +2119,6 @@ function applyChartTheme() {
 }
 const toBar = c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c });
 const volBar = c => ({ time: c.t, value: c.v, color: hexA(c.c >= c.o ? cv('--green') : cv('--red'), '66') });
-function ema(data, n) {
-  if (data.length < n) return [];
-  const k = 2 / (n + 1); let e = data[0].c; const out = [];
-  data.forEach((c, i) => { e = c.c * k + e * (1 - k); if (i >= n - 1) out.push({ time: c.t, value: e }); });
-  return out;
-}
 function legend(bar, vol) {
   const el = $('cLegend'); if (!bar) { el.innerHTML = ''; return; }
   const up = bar.close >= bar.open, c = up ? 'pos' : 'neg', p = prec(bar.close), chg = bar.open ? (bar.close / bar.open - 1) * 100 : 0;
@@ -2313,24 +2233,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('chartCa
 
 /* ── Indicadores técnicos (calculados no browser a partir das velas) ─────────── */
 const smaArr = (v, n) => { const o = Array(v.length).fill(null); let s = 0; for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
-const emaArr = (v, n) => { const o = Array(v.length).fill(null); if (v.length < n) return o; const k = 2 / (n + 1); let e = 0; for (let i = 0; i < n; i++) e += v[i]; e /= n; o[n - 1] = e; for (let i = n; i < v.length; i++) { e = v[i] * k + e * (1 - k); o[i] = e; } return o; };
-function rsiArr(v, n = 14) {                       // RSI de Wilder
-  const o = Array(v.length).fill(null); if (v.length <= n) return o;
-  let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = v[i] - v[i - 1]; if (d >= 0) g += d; else l -= d; } g /= n; l /= n;
-  o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
-  for (let i = n + 1; i < v.length; i++) { const d = v[i] - v[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
-  return o;
-}
+const { emaArr, rsiArr, macdArr } = AMW;           // mesmos cálculos da Watchlist (lib/watch.js)
 function bollArr(v, n = 20, k = 2) {
   const m = smaArr(v, n), up = Array(v.length).fill(null), lo = Array(v.length).fill(null);
   for (let i = n - 1; i < v.length; i++) { let s = 0; for (let j = i - n + 1; j <= i; j++) s += (v[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); up[i] = m[i] + k * sd; lo[i] = m[i] - k * sd; }
   return { mid: m, up, lo };
-}
-function macdArr(v, f = 12, s = 26, sg = 9) {
-  const ef = emaArr(v, f), es = emaArr(v, s), macd = v.map((_, i) => ef[i] != null && es[i] != null ? ef[i] - es[i] : null);
-  const first = macd.findIndex(x => x != null), signal = Array(v.length).fill(null);
-  if (first >= 0) { const sig = emaArr(macd.slice(first), sg); sig.forEach((x, i) => { signal[first + i] = x; }); }
-  return { macd, signal, hist: macd.map((x, i) => x != null && signal[i] != null ? x - signal[i] : null) };
 }
 let rangeSync = false;
 function syncRange(src) {
@@ -2640,42 +2547,36 @@ class LiqBars {                                    // primitiva do gráfico: bar
     });
   }
 }
-const liq = { key: '', at: 0, busy: false, data: null, err: null };
-function liqSymbolFor(it) {
-  if (!it) return null;
-  if (it.kind === 'fut') return it.src.symbol;
-  return null;                                      // ações/ETFs não têm liquidações
-}
+const liq = { key: '', at: 0, busy: false, data: null };
+const liqSymbolFor = it => it && it.kind === 'fut' ? it.src.symbol : null;   // ações/ETFs não têm liquidações
 const liqWin = () => ui.liqWin || '1w';
 function liqClear() { if (ch.liq) ch.liq.setData([], 0); }
 function liqEnsure() {
-  if (!ui.ind.liq) { liqClear(); renderLiqPanel(null, null); return; }
+  if (!ui.ind.liq) { liqClear(); renderLiqSeg(null); return; }
   if (!ch.chart) return;
   const it = curItem(tradeItems()), sym = liqSymbolFor(it), key = sym ? `${sym}|${liqWin()}` : '';
-  if (!sym) { liq.key = ''; liq.data = null; liq.err = null; liqClear(); renderLiqPanel(it, null); return; }
-  if (key !== liq.key) { liq.key = key; liq.data = null; liq.err = null; liqClear(); }
+  if (!sym) { liq.key = ''; liq.data = null; liqClear(); renderLiqSeg(null); return; }
+  if (key !== liq.key) { liq.key = key; liq.data = null; liqClear(); }
   if (!liq.data || Date.now() - liq.at > 300000) loadLiq(sym, key);
-  renderLiqPanel(it, sym);
+  renderLiqSeg(sym);
 }
 async function loadLiq(sym, key) {
   if (liq.busy) return; liq.busy = true; liq.at = Date.now();
   try {
     const d = await call(`get-liq-map?symbol=${encodeURIComponent(sym)}&window=${liqWin()}`, { timeout: 20000 });
     if (liq.key !== key) { liq.busy = false; return; }
-    liq.data = d; liq.err = null; ch.liq.setData(d.bins.map(b => ({ p: b.p, l: b.l, s: b.s })), d.bucket);
-  } catch (e) { if (liq.key === key) liq.err = e.message; }
-  liq.busy = false; renderLiqPanel(curItem(tradeItems()), sym);
+    liq.data = d; ch.liq.setData(d.bins.map(b => ({ p: b.p, l: b.l, s: b.s })), d.bucket);
+  } catch (e) { /* sem mapa: o gráfico fica sem as barras */ }
+  liq.busy = false; renderLiqSeg(sym);
 }
-const usdK = v => v >= 1e6 ? '$' + fmt(v / 1e6, 2) + 'M' : v >= 1e3 ? '$' + fmt(v / 1e3, 0) + 'k' : '$' + fmt(v, 0);
-function renderLiqPanel(it, sym) {      // o painel de texto foi removido: só resta o seletor de janela junto ao gráfico
+function renderLiqSeg(sym) {      // seletor da janela do mapa de liquidações, junto ao gráfico
   const seg = $('liqSeg'); seg.hidden = !ui.ind.liq || !sym;
   seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lw === liqWin()));
 }
 $('liqSeg').addEventListener('click', e => { const b = e.target.closest('[data-lw]'); if (!b) return; ui.liqWin = b.dataset.lw; saveUi(); liq.key = ''; liqEnsure(); });
 
-/* ── navegação / eventos ─────────────────────────────────────────────────── */
-/* ── Risco dinâmico (item 3): beta/volatilidade vs BTC e funding ─────────── */
-const rk = { at: 0, sig: '', busy: false, beta: {}, sigma: {}, corr: {}, fund: {} };
+/* ── Risco dinâmico: beta/volatilidade vs BTC e funding ───────────────────── */
+const rk = { at: 0, sig: '', busy: false, beta: {}, sigma: {}, fund: {} };
 const rkBeta = f => rk.beta['f:' + f.symbol];
 async function rkLoad(force) {
   if (!M || !M.fut.length || rk.busy) return;
@@ -2685,15 +2586,15 @@ async function rkLoad(force) {
   try {
     const get = s => call(`get-candles?source=bybit&symbol=${encodeURIComponent(s)}&interval=D&limit=120`, { timeout: 20000 }).then(d => d.candles || []).catch(() => null);
     const [btc, ...cs] = await Promise.all([get('BTCUSDT'), ...syms.map(get)]);
-    syms.forEach((s, i) => { if (cs[i] && btc) { const r = AMP.betaSigma(cs[i], btc); rk.beta['f:' + s] = r.beta; rk.sigma[s] = r.sigmaD; rk.corr[s] = r.corr; } });
+    syms.forEach((s, i) => { if (cs[i] && btc) { const r = AMP.betaSigma(cs[i], btc); rk.beta['f:' + s] = r.beta; rk.sigma[s] = r.sigmaD; } });
     try { const fd = await amPost('am-data', { action: 'funding', symbols: syms }, 20000, true); rk.fund = fd.funding || {}; } catch (e) {}
     rk.at = Date.now(); rk.sig = sig;
   } finally { rk.busy = false; }
   renderPortfolio(); if (!$('v-whatif').hidden) renderWhatIf();
 }
 /* ── Estado partilhado: briefing do assistente + chamadas ao backend ─────── */
-const an = { brief: null, quiet: false };
-const amPost = (name, body, timeout = 30000, quiet = an.quiet) => call(name, { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout, quiet });
+const an = { brief: null };
+const amPost = (name, body, timeout = 30000, quiet = false) => call(name, { method: 'POST', headers: { ...HDR, 'content-type': 'application/json' }, body: JSON.stringify(body), timeout, quiet });
 async function anLoadBrief() { try { an.brief = (await amPost('am-brief', { action: 'latest' }, 15000, true)).brief; } catch (e) {} renderBrief(); }
 async function anBriefAct(e) {
   const b = e.target.closest('[data-an="brief"]'); if (!b) return;
@@ -2701,8 +2602,6 @@ async function anBriefAct(e) {
   try { b.disabled = true; b.textContent = 'A gerar…'; const d = await amPost('am-brief', { action: 'run', force: true, push: false }, 120000); an.brief = d.brief || an.brief; } catch (er) {}
   renderBrief();
 }
-
-
 function renderBrief() {
   const el = $('aiBrief'); if (!el) return;
   const b = an.brief;
@@ -3112,7 +3011,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif'];
 function go(t) {
-  if (t === 'ai') { aiOpen(true); t = 'portfolio'; }   // antigo separador: abre a janela flutuante
   if (!TABS.includes(t)) t = 'portfolio';
   TABS.forEach(x => { $('v-' + x).hidden = x !== t; });
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -3120,8 +3018,7 @@ function go(t) {
   if (t === 'trade') openTrade(); else stopLive();
   if (t === 'portfolio') pfEnsure();
   if (t === 'news') loadNews();
-  if (t === 'whatif') renderWhatIf();
-  if (t === 'whatif') rkLoad();
+  if (t === 'whatif') { renderWhatIf(); rkLoad(); }
   if (t === 'watch') openWatch();
   window.scrollTo({ top: 0 });
 }

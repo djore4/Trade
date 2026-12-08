@@ -4,7 +4,7 @@
 //   days[] (do mais antigo para o mais recente; dia = dia civil de Lisboa):
 //     { day, n, live, o, h, l, c, chg, btc, pnl, dpnl, pmin, pmax, size, avg, funding, fees, realized,
 //       adds, reds, fills[{t,side,qty,px}], bars[[t,o,h,l,c,avg,pnl]], title?, body? }
-// Início do trade e replay: mesma regra do am-trade (último instante em que a posição esteve a zero, pelas execuções).
+// Início do trade e replay: último instante em que a posição esteve a zero, pelas execuções).
 // Narrativa: cada dia COMPLETO é escrito uma vez pelo Claude (2–3 frases + título) e fica em am_diary; o dia em curso não é narrado.
 // Se o trade mudar (novo início), as entradas antigas ficam na tabela mas não aparecem (chave inclui trade_start).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
     if (!p) return json({ open: false, symbol: want });
     const signed = p.long ? p.size : -p.size, now = Date.now();
 
-    // 1) início do trade (igual ao am-trade)
+    // 1) início do trade
     const execs: any[] = [];
     let need = signed, startMs: number | null = null, startExecMs = 0, firstExec: any = null, qOpen = 0;
     const tol = Math.max(0.001, Math.abs(signed) * 1e-9);

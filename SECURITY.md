@@ -126,3 +126,14 @@ trade; se o trade mudar, a app mostra um aviso com o botão "Usar o início dest
 (o browser escreve um texto automático). Notícias → "Diário APT".
 Início do trade (`am-trade` e `am-diary`): procura até 2 anos para trás (limite do histórico de execuções da Bybit); se a Bybit
 falhar a meio da procura, para e avisa em vez de assumir um início errado. A curva horária do `am-trade` é paginada (antes cortava aos ~41 dias).
+
+---
+
+# Limpeza de código (08/12/2026)
+Removido do repositório por não ter nenhum chamador (nem a app, nem crons, nem outras funções):
+`am-trade` (era do antigo separador Análise; o `am-diary` tem a sua própria reconstrução do trade), `get-etf-holdings`
+(look-through da Análise), `get-bybit-earn`, `validate-signal` e `diag_bybit.html`. **Continuam implementadas na Supabase**:
+apagá-las no painel (Edge Functions) para deixarem de estar expostas e de gastar quota.
+O separador **Análise** descrito acima já não existe na app; do seu backend continuam vivos `am-data` (fluxos/capital,
+`funding`, snapshot 4/4 h) e o cron `am-journal-hourly` (alimenta `am_trades`, que o `am-brief` lê). As ações
+`flow_add`, `flow_del`, `income`, `settings_get`/`settings_set` (am-data) e `list`/`tag`/`thesis_*` (am-journal) já não têm chamador.
