@@ -521,6 +521,9 @@ body.ai-open{overflow:hidden}
 #wMsg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--mut);font-size:13px;pointer-events:none;text-align:center;padding:20px}
 #wMsg[hidden]{display:none}
 .wkey{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin:6px 4px 0}
+.wlmetals{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0;font-size:12px}
+.wlmetals .pill{padding:4px 10px;font-size:11.5px}
+.wlmetals .pill:disabled{opacity:.7;cursor:default}
 .wkey i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .wkey button{font:inherit;color:inherit;background:none;border:0;padding:3px 2px;cursor:pointer;border-radius:6px}
 .wkey button:hover{color:var(--text)}
@@ -645,6 +648,7 @@ body.ai-open{overflow:hidden}
           <span class="wlin"><input id="wlIn" type="text" enterkeyhint="done" autocapitalize="characters" spellcheck="false" aria-label="Símbolo do ativo">
           <button class="btn" type="submit">Adicionar</button></span>
         </form>
+        <div class="wlmetals" id="wlMetals"></div>
         <div class="wlmsg mut" id="wlMsg"></div>
         <div id="wlList"></div>
       </div>
@@ -2784,8 +2788,13 @@ const wlCur = () => WL.lists.find(l => l.id === WL.cur) || WL.lists[0];
 const wlKey = it => it.source + ':' + it.symbol;
 const wq = new Map();                 // chave -> { at, chg:{last,d1,d7,d30}, sp:[], ccy, name, err, busy }
 const wls = { edit: false, msg: '', bad: false, adding: false, det: null, range: store.get('wl-range', '6m') };
+// metais preciosos: futuros do Yahoo (USD por onça; cobre por libra). Aceita o nome em PT/EN ou o código XAU/XAG…
+const METALS = { 'GC=F': 'Ouro', 'SI=F': 'Prata', 'PL=F': 'Platina', 'PA=F': 'Paládio', 'HG=F': 'Cobre' };
+const METAL_ALIAS = { OURO: 'GC=F', GOLD: 'GC=F', XAU: 'GC=F', XAUUSD: 'GC=F', PRATA: 'SI=F', SILVER: 'SI=F', XAG: 'SI=F', XAGUSD: 'SI=F',
+  PLATINA: 'PL=F', PLATINUM: 'PL=F', XPT: 'PL=F', PALADIO: 'PA=F', PALLADIUM: 'PA=F', XPD: 'PA=F', COBRE: 'HG=F', COPPER: 'HG=F' };
 function wlNorm(raw, source) {
   let s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (source === 'yahoo') { const k = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (METAL_ALIAS[k]) return METAL_ALIAS[k]; }
   if (source === 'bybit') { s = s.replace(/[\/\-_]/g, ''); if (s && !/(USDT|USDC|USD|PERP)$/.test(s)) s += 'USDT'; }
   return /^[A-Z0-9.^=\-]{1,24}$/.test(s) ? s : '';
 }
@@ -2795,7 +2804,7 @@ const WL_SORT = {
   pos: r => { const sp = r.q.sp; if (!sp || sp.length < 2) return null; const lo = Math.min(...sp), hi = Math.max(...sp); return hi > lo ? (sp[sp.length - 1] - lo) / (hi - lo) : null; },
   d1: r => r.q.chg ? r.q.chg.d1 : null, d7: r => r.q.chg ? r.q.chg.d7 : null, d30: r => r.q.chg ? r.q.chg.d30 : null,
 };
-const wlLabel = it => it.source === 'bybit' ? it.symbol.replace(/(USDT|USDC|PERP)$/, '') : it.symbol;
+const wlLabel = it => it.source === 'bybit' ? it.symbol.replace(/(USDT|USDC|PERP)$/, '') : METALS[it.symbol] || it.symbol;
 async function wlQuote(it, force) {
   const k = wlKey(it), q = wq.get(k) || {};
   if (q.busy || (!force && q.at && Date.now() - q.at < 55000)) return q;
@@ -2836,7 +2845,12 @@ function renderWatch() {
     + `<button class="pill" data-wlnew="1" title="Nova lista">＋ Lista</button>`;
   $('wlEdit').classList.toggle('on', wls.edit);
   document.querySelectorAll('#wlSrc button').forEach(b => b.classList.toggle('on', b.dataset.src === WL.src));
-  $('wlIn').placeholder = WL.src === 'bybit' ? 'BTC, ETH, SOL…' : 'AAPL, NVDA, VWCE.DE, IWDA.AS…';
+  $('wlIn').placeholder = WL.src === 'bybit' ? 'BTC, ETH, SOL…' : 'AAPL, VWCE.DE, ouro, prata…';
+  // atalhos para os metais (só em Ação/ETF): um toque adiciona à lista aberta
+  const L0 = wlCur();
+  $('wlMetals').hidden = WL.src !== 'yahoo';
+  $('wlMetals').innerHTML = '<span class="mut">Metais:</span>' + Object.entries(METALS).map(([k, n]) => { const has = L0.items.some(x => x.source === 'yahoo' && x.symbol === k);
+    return `<button type="button" class="pill${has ? ' on' : ''}" data-metal="${k}"${has ? ' disabled title="Já está nesta lista"' : ''}>${has ? '✓ ' : '＋ '}${n}</button>`; }).join('');
   $('wlTools').hidden = !wls.edit;
   renderWlRows();
 }
@@ -3081,6 +3095,7 @@ $('wlRen').onclick = wlRename;
 $('wlDel').onclick = wlDelList;
 $('wlSrc').onclick = e => { const b = e.target.closest('[data-src]'); if (!b) return; WL.src = b.dataset.src; wlSave(); renderWatch(); $('wlIn').focus(); };
 $('wlAdd').onsubmit = e => { e.preventDefault(); wlAdd(WL.src, $('wlIn').value); };
+$('wlMetals').onclick = e => { const b = e.target.closest('[data-metal]'); if (b && !b.disabled) wlAdd('yahoo', b.dataset.metal); };
 $('wlList').addEventListener('click', e => {
   const sg = e.target.closest('[data-wlsug]'); if (sg) { const [s, y] = sg.dataset.wlsug.split('|'); wlAdd(s, y); return; }
   const so = e.target.closest('[data-wsort]');
