@@ -49,11 +49,11 @@ async function fetchPositions(queryString: string, apiKey: string, apiSecret: st
   return data?.result?.list ?? [];
 }
 
-// Ordens abertas (limite) dos futuros lineares — /v5/order/realtime também exige symbol OU settleCoin.
+// Ordens abertas (limite + condicionais, incl. TP/SL parciais) dos futuros — /v5/order/realtime também exige symbol OU settleCoin.
 // Nunca rebenta a resposta: em caso de erro devolve lista vazia + motivo (campo ordersError), e a app continua só com as posições.
-async function fetchOpenOrders(settleCoin: string, apiKey: string, apiSecret: string): Promise<{ list: unknown[]; err: string | null }> {
+async function fetchOpenOrders(settleCoin: string, apiKey: string, apiSecret: string, category = 'linear'): Promise<{ list: unknown[]; err: string | null }> {
   try {
-    const queryString = `category=linear&limit=50&settleCoin=${settleCoin}`;
+    const queryString = `category=${category}&limit=50&settleCoin=${settleCoin}`;
     const timestamp = Date.now().toString();
     const recvWindow = '5000';
     const signature = await hmacSign(`${timestamp}${apiKey}${recvWindow}${queryString}`, apiSecret);
@@ -128,7 +128,14 @@ Deno.serve(async (req: Request) => {
 
     const allPositions = [...linearUsdt, ...linearUsdc, ...inverseList];
 
-    return new Response(JSON.stringify({ result: { list: allPositions }, orders: [...ordUsdt.list, ...ordUsdc.list], ordersError: ordUsdt.err ?? ordUsdc.err }), {
+    // ordens das posições inversas abertas (ex.: stop parcial em APTUSD): settleCoin = moeda-base
+    const invCoins = [...new Set((inverseList as Array<Record<string, unknown>>)
+      .filter(p => Number(p.size) > 0).map(p => String(p.symbol ?? '').replace(/USD$/, '')).filter(Boolean))];
+    const ordInv = await Promise.all(invCoins.map(c => fetchOpenOrders(c, apiKey, apiSecret, 'inverse')));
+    const orders = [...ordUsdt.list, ...ordUsdc.list, ...ordInv.flatMap(o => o.list)];
+    const ordersError = ordUsdt.err ?? ordUsdc.err ?? ordInv.find(o => o.err)?.err ?? null;
+
+    return new Response(JSON.stringify({ result: { list: allPositions }, orders, ordersError }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200,
     });
