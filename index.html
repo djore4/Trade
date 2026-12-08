@@ -2871,16 +2871,25 @@ function renderWlRows() {
 async function wlAdd(source, raw) {
   const sym = wlNorm(raw, source), L = wlCur();
   if (!sym) { wls.msg = 'Símbolo inválido.'; wls.bad = true; renderWlRows(); return; }
-  const it = { source, symbol: sym };
-  if (L.items.some(x => wlKey(x) === wlKey(it))) { wls.msg = `${wlLabel(it)} já está nesta lista.`; wls.bad = true; renderWlRows(); return; }
+  // Yahoo sem sufixo de bolsa: se o símbolo não existir como está (bolsas dos EUA), tenta as bolsas europeias
+  // (ex.: XDWH → XDWH.DE na XETRA, como aparece na T212). Pela ordem: XETRA, Amesterdão, Londres, Paris, Milão, Suíça, Madrid, Lisboa.
+  const cands = source === 'yahoo' && !/[.^=]/.test(sym) ? [sym, ...['DE', 'AS', 'L', 'PA', 'MI', 'SW', 'MC', 'LS'].map(x => `${sym}.${x}`)] : [sym];
+  if (L.items.some(x => x.source === source && x.symbol === sym)) { wls.msg = `${wlLabel({ source, symbol: sym })} já está nesta lista.`; wls.bad = true; renderWlRows(); return; }
   if (wls.adding) return; wls.adding = true; wls.msg = `A procurar ${sym}…`; wls.bad = false; renderWlRows();
+  let found = null;
   try {
-    const q = await wlQuote(it, true);
-    if (!q.chg) throw new Error(q.err || 'sem cotação');
-    L.items.push(it); wlSave(); wls.msg = `${wlLabel(it)} adicionado a “${L.name}”.`; wls.bad = false; $('wlIn').value = '';
+    for (const c of cands) {
+      const it = { source, symbol: c };
+      if (c !== sym) { wls.msg = `A procurar ${c}…`; renderWlRows(); }
+      const q = await wlQuote(it, true);
+      if (q.chg) { found = it; break; }
+      wq.delete(wlKey(it));
+    }
+    if (!found) throw new Error('sem cotação');
+    if (L.items.some(x => wlKey(x) === wlKey(found))) { wls.msg = `${wlLabel(found)} já está nesta lista.`; wls.bad = true; return; }
+    L.items.push(found); wlSave(); wls.msg = `${wlLabel(found)} adicionado a “${L.name}”${found.symbol !== sym && wq.get(wlKey(found)) && wq.get(wlKey(found)).name ? ` (${wq.get(wlKey(found)).name})` : ''}.`; wls.bad = false; $('wlIn').value = '';
   } catch (e) {
-    wq.delete(wlKey(it));
-    wls.msg = `Não encontrei ${sym} ${source === 'bybit' ? 'nos perpétuos da Bybit' : 'no Yahoo (para bolsas europeias usa o sufixo: .DE, .AS, .L, .PA…)'}.`; wls.bad = true;
+    wls.msg = `Não encontrei ${sym} ${source === 'bybit' ? 'nos perpétuos da Bybit' : 'no Yahoo, nem nas bolsas europeias (.DE, .AS, .L, .PA, .MI, .SW, .MC, .LS). Confirma o símbolo com o sufixo da bolsa'}.`; wls.bad = true;
   } finally { wls.adding = false; renderWatch(); }
 }
 function wlNewList() {
