@@ -636,7 +636,7 @@ body.ai-open{overflow:hidden}
       <div class="chead"><div><div class="csym" id="cSym">—</div><div class="mut" id="cName" style="font-size:12px"></div></div><div class="cprice num" id="cPrice"></div></div>
       <div class="ctools">
         <div class="seg" id="tfSeg"></div>
-        <span class="indwrap"><button class="indbtn" id="indBtn" aria-expanded="false" aria-controls="indPop" aria-label="Indicadores" title="Indicadores"><svg class="indic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="indtx">Indicadores</span> <b id="indN"></b> ▾</button><div class="indpop" id="indPop" hidden><div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button></div></div></span>
+        <span class="indwrap"><button class="indbtn" id="indBtn" aria-expanded="false" aria-controls="indPop" aria-label="Indicadores" title="Indicadores"><svg class="indic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l5-6 4 4 8-9"/><path d="M3 21h18"/></svg><span class="indtx">Indicadores</span> <b id="indN"></b> ▾</button><div class="indpop" id="indPop" hidden><div class="seg" id="indSeg"><button data-i="vol">Vol</button><button data-i="ema20">EMA 20</button><button data-i="ema50">EMA 50</button><button data-i="bb">Bollinger</button><button data-i="rsi">RSI</button><button data-i="macd">MACD</button><button data-i="liq">Liq. map</button><button data-i="lines">Níveis</button><button data-i="fills" title="Marcadores das compras/reforços (DCA) e vendas">Compras/DCA</button></div></div></span>
         <span class="seg" id="liqSeg" hidden title="Janela do mapa de liquidações"><button data-lw="1d">24H</button><button data-lw="1w">1W</button><button data-lw="1m">1M</button></span>
         <span class="grow"></span>
         <button class="iconbtn" id="fsBtn" title="Ecrã inteiro" aria-label="Ecrã inteiro" style="width:32px;height:32px">⛶</button>
@@ -2132,8 +2132,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanels(
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ── Trade: posições abertas + gráfico de velas (TradingView Lightweight Charts) ─ */
-const ui = Object.assign({ sel: null, tf: { bybit: '15', yahoo: '15m' }, ind: { vol: true, ema20: false, ema50: false, lines: true } }, store.get('trade-ui', {}));
-ui.tf = Object.assign({ bybit: '15', yahoo: '15m' }, ui.tf); ui.ind = Object.assign({ vol: true, ema20: false, ema50: false, bb: false, rsi: false, macd: false, liq: false, lines: true }, ui.ind);
+const ui = Object.assign({ sel: null, tf: { bybit: '15', yahoo: '15m' }, ind: { vol: true, ema20: false, ema50: false, lines: true, fills: true } }, store.get('trade-ui', {}));
+ui.tf = Object.assign({ bybit: '15', yahoo: '15m' }, ui.tf); ui.ind = Object.assign({ vol: true, ema20: false, ema50: false, bb: false, rsi: false, macd: false, liq: false, lines: true, fills: true }, ui.ind);
 const saveUi = () => store.set('trade-ui', ui);
 const TFS = {
   bybit: [['1', '1m'], ['5', '5m'], ['15', '15m'], ['60', '1h'], ['240', '4h'], ['D', '1D'], ['W', '1W']],
@@ -2301,7 +2301,7 @@ function paintFills(series, bars, src) {
   series.buy.setData(fillPoints(bars, f, 'buy').map(x => ({ ...x, color: g }))); series.sell.setData(fillPoints(bars, f, 'sell').map(x => ({ ...x, color: a })));
 }
 function repaintFills() {
-  if (ch.fills && ch.data.length && !$('v-trade').hidden) { const it = curItem(tradeItems()); paintFills(ch.fills, ch.data, it && it.src); }
+  if (ch.fills && ch.data.length && !$('v-trade').hidden) { const it = curItem(tradeItems()); paintFills(ch.fills, ch.data, ui.ind.fills && it && it.src); }
   if (wc.fills && wc.data.length && wls.det) paintFills(wc.fills, wc.data, wInd.fills ? wls.det : null);
 }
 function ensureChart() {
@@ -2364,7 +2364,7 @@ function paintSeries(reset) {
     ch.vol.setData(hasVol ? d.map(volBar) : []);
     ch.last = toBar(last); legend(ch.last, last.v); priceHeader();
     paintIndicators();
-    { const it = curItem(tradeItems()); paintFills(ch.fills, d, it && it.src); }
+    { const it = curItem(tradeItems()); paintFills(ch.fills, d, ui.ind.fills && it && it.src); }
   } finally { rangeSync = wasSync; }
   if (reset) {
     const key = ch.key, n = d.length, r = { from: Math.max(0, n - 110), to: n + 6 };
@@ -2468,7 +2468,7 @@ const indOpen = on => { $('indPop').hidden = !on; $('indBtn').setAttribute('aria
 $('indBtn').onclick = e => { e.stopPropagation(); indOpen($('indPop').hidden); };
 document.addEventListener('click', e => { if (!e.target.closest('#indPop, #indBtn') && !$('indPop').hidden && matchMedia('(max-width:699px)').matches) indOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('indPop').hidden && matchMedia('(max-width:699px)').matches) indOpen(false); });
-$('indSeg').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; ui.ind[b.dataset.i] = !ui.ind[b.dataset.i]; saveUi(); renderIndBtn(); paintSeries(false); renderLevels(); if (b.dataset.i === 'liq') liqEnsure(); };
+$('indSeg').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; ui.ind[b.dataset.i] = !ui.ind[b.dataset.i]; saveUi(); renderIndBtn(); paintSeries(false); renderLevels(); if (b.dataset.i === 'liq') liqEnsure(); if (b.dataset.i === 'fills') repaintFills(); };
 $('fsBtn').onclick = () => setFullscreen(!$('chartCard').classList.contains('fs'));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('chartCard').classList.contains('fs')) setFullscreen(false); });
 
