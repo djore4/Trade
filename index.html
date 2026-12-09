@@ -595,6 +595,9 @@ body.ai-open{overflow:hidden}
         <div class="seg" id="baseSeg"><button data-b="EUR">EUR €</button><button data-b="USD">USD $</button><button data-b="BTC">BTC ₿</button></div></div>
       <div class="mi"><div class="lbl">Modo demonstração</div>
         <div class="seg" id="privSeg"><button data-p="0">Mostrar valores</button><button data-p="1">Ocultar valores</button></div></div>
+      <div class="mi"><div class="lbl">Notificações push</div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="pushBtn" style="flex:1">…</button><button class="btn" id="pushTest" hidden>Testar</button></div>
+        <div class="mut" id="pushNote" style="font-size:12px;margin-top:8px;line-height:1.5">Alertas de RSI, preço, liquidação e pré-abertura dos EUA, mesmo com a app fechada.</div></div>
       <div class="mi"><div class="lbl">Aplicação</div>
         <button class="btn" id="installBtn" style="width:100%;margin-top:8px">⬇ Descarregar app</button>
         <div class="mut" id="installNote" style="font-size:12px;margin-top:8px;line-height:1.5"></div></div>
@@ -2543,6 +2546,48 @@ async function loadAlerts() {
   try { const d = await alertApi({ action: 'list' }); al.list = d.alerts || []; al.premkt = d.premkt || []; al.subs = d.subscribers || 0; al.err = null; } catch (e) { al.err = e.message; }
   renderNotifs(); renderLevels(); rsiSync(); rsiPopup();
 }
+/* ── Web Push neste dispositivo (subscrição guardada em am_push_subs; o envio é do am-alerts-check) ── */
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = s => { const raw = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('service worker indisponível (abre a app por https)')), 8000))]);
+async function pushStatus() {
+  if (!pushSupported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  try { const sub = await (await swReady()).pushManager.getSubscription(); return sub ? 'on' : 'off'; } catch (e) { return 'off'; }
+}
+async function enablePush() {
+  if (!pushSupported()) throw new Error('este navegador não suporta notificações push (no iPhone, instala a app no ecrã principal)');
+  if (await Notification.requestPermission() !== 'granted') throw new Error('permissão recusada — ativa as notificações nas definições do navegador');
+  const reg = await swReady(), cfg = await alertApi({ action: 'config' });
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cfg.vapidPublic) });
+  await alertApi({ action: 'subscribe', subscription: sub.toJSON() });
+}
+async function disablePush() {
+  const sub = await (await swReady()).pushManager.getSubscription();
+  if (sub) { await alertApi({ action: 'unsubscribe', subscription: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
+}
+async function renderPush(msg, bad) {
+  const s = await pushStatus(), b = $('pushBtn');
+  b.textContent = s === 'on' ? 'Desativar neste dispositivo' : 'Ativar neste dispositivo';
+  b.disabled = s === 'unsupported' || s === 'denied';
+  $('pushTest').hidden = s !== 'on';
+  $('pushNote').innerHTML = msg ? `<span class="${bad ? 'neg' : 'pos'}">${esc(msg)}</span>`
+    : s === 'on' ? 'Ativas neste dispositivo ✓ Recebes RSI, preço, liquidação e pré-abertura dos EUA mesmo com a app fechada.'
+    : s === 'denied' ? '<span class="neg">Bloqueadas nas definições do navegador/telemóvel para este site.</span>'
+    : s === 'unsupported' ? 'Este navegador não suporta push. No iPhone: instala a app no ecrã principal (Partilhar → Adicionar ao ecrã principal).'
+    : 'Desativadas: os alertas (RSI, preço, liquidação, pré-abertura) só aparecem dentro da app.';
+}
+$('pushBtn').addEventListener('click', async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try { if (await pushStatus() === 'on') { await disablePush(); await renderPush('Desativadas neste dispositivo.'); } else { await enablePush(); await renderPush('Ativadas ✓'); } }
+  catch (err) { await renderPush(err.message, true); } finally { b.disabled = false; }
+});
+$('pushTest').addEventListener('click', async () => {
+  try { const r = await alertApi({ action: 'test' }); renderPush(`Enviada para ${r.sent} dispositivo(s).`); } catch (err) { renderPush(err.message, true); }
+});
+renderPush();
+
 /* ── Sobrevenda (RSI diário < 30) nos ativos detidos ─────────────────────────
    A lista de ativos vigiados no servidor = posições atuais (futuros Bybit + T212). O servidor (am-alerts-check) calcula
    o RSI de 15 em 15 min, envia push e re-arma quando o RSI volta a ≥ 35. Aqui: sincronizar a lista e mostrar o popup. */
