@@ -373,6 +373,10 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .mkrow.off .mkbar i.reg{background:color-mix(in srgb,var(--mut) 35%,transparent)}
 .mkrow.off .mkbar i.pre,.mkrow.off .mkbar i.post{background:color-mix(in srgb,var(--mut) 15%,transparent)}
 .mkbar .now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--card)}
+.mkmv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 0 15px}
+.mkmv span{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--card2);white-space:nowrap}
+.mkmv span.pos.hot{background:color-mix(in srgb,var(--green) 15%,transparent)} .mkmv span.neg.hot{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.mkmv b{font-weight:650}
 .mkaxis{display:grid;grid-template-columns:158px 1fr;gap:0 12px;margin-top:2px}
 .mkaxis div:last-child{position:relative;height:13px;font-size:9.5px;color:var(--mut);font-variant-numeric:tabular-nums;opacity:.8}
 .mkaxis span{position:absolute;top:0;transform:translateX(-50%)}
@@ -1257,6 +1261,14 @@ function renderHero(loadingFirst) {
 }
 /* ── Bolsas: abertura/fecho das bolsas onde há ativos (lib/markets.js) ──────── */
 let mkHs = [];
+// Pré-mercado / after-hours (só EUA): preços via am-alerts 'ext', de 2 em 2 min enquanto a fase dura.
+const mkExt = { at: 0, busy: false, q: {} };
+async function mkExtLoad(syms) {
+  if (mkExt.busy || Date.now() - mkExt.at < 120000) return;
+  mkExt.busy = true; mkExt.at = Date.now();
+  try { mkExt.q = (await alertApi({ action: 'ext', symbols: syms })).quotes || {}; renderMarkets(); } catch (e) {} finally { mkExt.busy = false; }
+}
+const mkPct = v => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), 1)}%`;
 const mkDur = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : ''}`; };
 const mkHM = t => new Date(t).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
 // Até 12h: contagem decrescente; mais longe: dia da semana + hora local (ex.: "seg 14:30").
@@ -1266,7 +1278,10 @@ function renderMarkets(hs) {
   if (hs) mkHs = hs;
   const el = $('mkBody'); if (!el) return;
   const by = {};
-  mkHs.filter(h => h.kind === 't212').forEach(h => { const k = AMK.exchangeOf(h.id.slice(2)); if (k) (by[k] = by[k] || []).push(h.label); });
+  mkHs.filter(h => h.kind === 't212').forEach(h => {
+    const tk = h.id.slice(2), k = AMK.exchangeOf(tk);
+    if (k) (by[k] = by[k] || []).push({ label: h.label, sym: String(yahooSym(tk, (st.instr[tk] || {}).shortName)).toUpperCase() });
+  });
   const keys = Object.keys(by);
   if (!keys.length) { el.innerHTML = ''; return; }
   const now = Date.now(), d0 = new Date(now); d0.setHours(0, 0, 0, 0);
@@ -1282,10 +1297,20 @@ function renderMarkets(hs) {
         : st.phase === 'post' ? `<b class="amber">After-hours</b> · até ${mkHM(t)}`
         : `<b class="mut">${st.why === 'holiday' ? 'Feriado' : 'Fechada'}</b> · ${t ? 'abre ' + mkWhen(t, now) : '—'}`;
       const segs = AMK.timeline(k, a, b).map(s => `<i class="${s.k}" style="left:${(s.a * 100).toFixed(2)}%;width:${((s.b - s.a) * 100).toFixed(2)}%"></i>`).join('');
-      const tip = `${ex.name}: ${by[k].length} ${by[k].length === 1 ? 'ativo' : 'ativos'} (${by[k].join(', ')})`;
+      const tip = `${ex.name}: ${by[k].length} ${by[k].length === 1 ? 'ativo' : 'ativos'} (${by[k].map(x => x.label).join(', ')})`;
+      // movimentos fora de horas dos ativos detidos (pré-mercado → gap face ao fecho de ontem; after-hours → face ao fecho de hoje)
+      let mv = '';
+      if (k === 'us' && (st.phase === 'pre' || st.phase === 'post')) {
+        mkExtLoad(by[k].map(x => x.sym));
+        const ph = st.phase === 'pre' ? 'pre' : 'post';
+        const list = by[k].map(x => ({ ...x, q: mkExt.q[x.sym] })).filter(x => x.q && x.q.phase === ph && isFinite(x.q.pct))
+          .sort((x, y) => Math.abs(y.q.pct) - Math.abs(x.q.pct));
+        if (list.length) mv = `<div class="mkmv" title="${ph === 'pre' ? 'Pré-mercado vs fecho anterior' : 'After-hours vs fecho de hoje'}">${list.slice(0, 4).map(x =>
+          `<span class="${x.q.pct >= 0 ? 'pos' : 'neg'}${Math.abs(x.q.pct) >= PREMKT_LVL ? ' hot' : ''}">${esc(x.label)} <b class="num">${mkPct(x.q.pct)}</b></span>`).join('')}${list.length > 4 ? `<span class="mut">+${list.length - 4}</span>` : ''}</div>`;
+      }
       return `<div class="mkrow${st.phase === 'closed' ? ' off' : ''}" title="${esc(tip)}">
         <div><div class="mkname"><i class="mkdot ${st.phase}"></i>${esc(ex.name)}<span class="n">${by[k].length}</span></div><div class="mkst num">${txt}</div></div>
-        <div class="mkbar" role="img" aria-label="${esc(ex.name)}: sessões de hoje na hora local">${segs}<span class="now" style="left:${nowX.toFixed(2)}%"></span></div></div>`;
+        <div class="mkbar" role="img" aria-label="${esc(ex.name)}: sessões de hoje na hora local">${segs}<span class="now" style="left:${nowX.toFixed(2)}%"></span></div>${mv}</div>`;
     }).join('')}
     <div class="mkaxis"><div></div><div>${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, '0')}</span>`).join('')}</div></div></div>`;
 }
@@ -1321,6 +1346,8 @@ function buildNotifs() {
   risks(M).forEach(r => a.push({ ...r, g: 'Risco' }));
   (al.list || []).filter(x => x.triggered_at && Date.now() - Date.parse(x.triggered_at) < 864e5)
     .forEach(x => a.push({ id: `alert:${x.id}:${x.triggered_at}`, lvl: x.kind === 'liq' ? 'amber' : 'info', g: 'Alertas', t: alertText(x) }));
+  (al.premkt || []).filter(x => Date.now() - Date.parse(x.at) < 12 * 3600e3)
+    .forEach(x => a.push({ id: `premkt:${x.ex}:${x.at}`, lvl: 'info', g: 'Alertas', t: `${x.name} · pré-abertura: ${(x.movers || []).slice(0, 5).map(m => `${m.label} ${mkPct(m.pct)}`).join(' · ')} · ${ago(Date.parse(x.at))}` }));
   return a;
 }
 function renderNotifs() {
@@ -2513,13 +2540,14 @@ const alertText = a => {
 };
 async function loadAlerts() {
   al.at = Date.now();
-  try { const d = await alertApi({ action: 'list' }); al.list = d.alerts || []; al.subs = d.subscribers || 0; al.err = null; } catch (e) { al.err = e.message; }
+  try { const d = await alertApi({ action: 'list' }); al.list = d.alerts || []; al.premkt = d.premkt || []; al.subs = d.subscribers || 0; al.err = null; } catch (e) { al.err = e.message; }
   renderNotifs(); renderLevels(); rsiSync(); rsiPopup();
 }
 /* ── Sobrevenda (RSI diário < 30) nos ativos detidos ─────────────────────────
    A lista de ativos vigiados no servidor = posições atuais (futuros Bybit + T212). O servidor (am-alerts-check) calcula
    o RSI de 15 em 15 min, envia push e re-arma quando o RSI volta a ≥ 35. Aqui: sincronizar a lista e mostrar o popup. */
 const RSI_LVL = 30;
+const PREMKT_LVL = 2;   // igual ao do servidor (am-alerts-check): movimento no pré-mercado que gera aviso 15 min antes da abertura
 let rsiSyncBusy = false;
 async function rsiSync() {
   if (rsiSyncBusy || !M || !st.at.bb || !st.at.t || st.tLocal || st.err.t || st.err.bb) return;   // só com as duas fontes reais (senão apagava vigias)
