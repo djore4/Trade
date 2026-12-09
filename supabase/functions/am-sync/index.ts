@@ -1,4 +1,4 @@
-// am-sync — dados da app sincronizados entre todos os dispositivos (hoje: watchlists).
+// am-sync — dados da app sincronizados entre todos os dispositivos (watchlists, marcos do portefólio).
 // POST { action, key, ... }:
 //   get { key }               -> { data, rev }   (rev 0 e data null = ainda nada guardado)
 //   put { key, data, rev }    -> grava se `rev` for a revisão atual: { ok: true, rev }
@@ -28,6 +28,17 @@ const VALIDATORS: Record<string, (d: any) => string | null> = {
         if ((it?.source !== 'bybit' && it?.source !== 'yahoo') || typeof it.symbol !== 'string' || !SYM_RE.test(it.symbol)) return 'ativo invalido';
       }
     }
+    return null;
+  },
+  // marcos do portefólio (lib/milestones.js): { got: {id: ISO}, best, beArm, beFire, log: [...] }
+  milestones(d) {
+    if (!d || typeof d !== 'object' || !d.got || typeof d.got !== 'object') return 'data.got invalido';
+    const keys = Object.keys(d.got);
+    if (keys.length > 3000) return 'demasiados marcos';
+    for (const k of keys) if (!/^(v|p|d|be):[0-9-]{1,12}$/.test(k) || typeof d.got[k] !== 'string') return 'marco invalido';
+    if (typeof d.best !== 'number' || !isFinite(d.best)) return 'best invalido';
+    for (const f of ['beArm', 'beFire']) if (d[f] != null && typeof d[f] !== 'string') return `${f} invalido`;
+    if (!Array.isArray(d.log) || d.log.length > 40) return 'log invalido';
     return null;
   },
 };
