@@ -353,6 +353,30 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 
 /* Evolução do portefólio (histórico por período) */
 .pfbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+/* Bolsas: estado das bolsas onde há ativos, numa barra de 24h na hora local */
+.mkbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.mkhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.mkrow{display:grid;grid-template-columns:158px 1fr;gap:4px 12px;align-items:center;padding:7px 0}
+.mkrow+.mkrow{border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+.mkname{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650;white-space:nowrap}
+.mkname .n{font-size:10.5px;font-weight:600;color:var(--mut);padding:0 6px;border-radius:99px;background:var(--card2)}
+.mkst{font-size:11.5px;margin:1px 0 0 15px;white-space:nowrap}
+.mkst b{font-weight:650}
+.mkdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mut);opacity:.55}
+.mkdot.open{background:var(--green);opacity:1;box-shadow:0 0 0 0 color-mix(in srgb,var(--green) 55%,transparent);animation:mkpulse 2s infinite}
+.mkdot.pre,.mkdot.post{background:var(--amber);opacity:1}
+@keyframes mkpulse{70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.mkbar{position:relative;height:8px;border-radius:5px;background:var(--card2);overflow:visible}
+.mkbar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.mkbar i.reg{background:color-mix(in srgb,var(--green) 70%,transparent)}
+.mkbar i.pre,.mkbar i.post{background:color-mix(in srgb,var(--amber) 38%,transparent)}
+.mkrow.off .mkbar i.reg{background:color-mix(in srgb,var(--mut) 35%,transparent)}
+.mkrow.off .mkbar i.pre,.mkrow.off .mkbar i.post{background:color-mix(in srgb,var(--mut) 15%,transparent)}
+.mkbar .now{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--card)}
+.mkaxis{display:grid;grid-template-columns:158px 1fr;gap:0 12px;margin-top:2px}
+.mkaxis div:last-child{position:relative;height:13px;font-size:9.5px;color:var(--mut);font-variant-numeric:tabular-nums;opacity:.8}
+.mkaxis span{position:absolute;top:0;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.mkdot.open{animation:none}}
 .pfhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px;flex-wrap:wrap}
 #pfChart{height:180px;width:100%}
 .pflegend{position:absolute;left:6px;top:4px;z-index:3;pointer-events:none;font-size:11.5px;background:color-mix(in srgb,var(--card) 70%,transparent);border-radius:8px;padding:2px 6px}
@@ -577,7 +601,7 @@ body.ai-open{overflow:hidden}
   <!-- ══ PORTEFÓLIO ══ -->
   <main class="view" id="v-portfolio">
     <div class="pgrid">
-      <section class="card" id="hero"><div id="heroBody"></div>
+      <section class="card" id="hero"><div id="heroBody"></div><div id="mkBody"></div>
         <div class="pfbox"><div class="pfhead"><div><div class="lbl">Evolução</div><div class="num" id="pfDelta" style="font-weight:600;font-size:14px">—</div></div>
           <div class="seg" id="pfSeg"><button data-r="1h">1H</button><button data-r="4h">4H</button><button data-r="24h">24H</button><button data-r="1w">1W</button></div></div>
           <div class="cwrap"><div id="pfChart"></div><div class="pflegend" id="pfLegend"></div><div id="pfMsg">A carregar histórico…</div></div>
@@ -694,6 +718,7 @@ body.ai-open{overflow:hidden}
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="lib/perf.js?v=2026-12-08"></script>
 <script src="lib/watch.js?v=2026-12-07"></script>
+<script src="lib/markets.js?v=2026-12-09"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -1227,8 +1252,44 @@ function renderHero(loadingFirst) {
       <div class="row"><span class="mut">Investido</span><div class="track"><div class="fill" style="width:${cost / mx * 100}%;background:var(--mut)"></div></div><b class="num">${money(cost)}</b></div>
       <div class="row"><span class="mut">Atual</span><div class="track"><div class="fill" style="width:${value / mx * 100}%;background:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}"></div></div><b class="num">${money(value)}</b></div>
     </div>${sel ? heroCapital(hs, value) : ''}`;
-  tween($('heroVal'), lastHero, value, v => money(v)); lastHero = value;   // anima do valor anterior (total ↔ série)
+  tween($('heroVal'), lastHero, value, v => money(v)); lastHero = value;
+  renderMarkets(hs);   // anima do valor anterior (total ↔ série)
 }
+/* ── Bolsas: abertura/fecho das bolsas onde há ativos (lib/markets.js) ──────── */
+let mkHs = [];
+const mkDur = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') + 'm' : ''}`; };
+const mkHM = t => new Date(t).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+// Até 12h: contagem decrescente; mais longe: dia da semana + hora local (ex.: "seg 14:30").
+const mkWhen = (t, now) => t - now < 12 * 3600000 ? `em ${mkDur(t - now)}`
+  : `${new Date(t).toDateString() === new Date(now + 86400000).toDateString() ? 'amanhã' : ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(t).getDay()]} ${mkHM(t)}`;
+function renderMarkets(hs) {
+  if (hs) mkHs = hs;
+  const el = $('mkBody'); if (!el) return;
+  const by = {};
+  mkHs.filter(h => h.kind === 't212').forEach(h => { const k = AMK.exchangeOf(h.id.slice(2)); if (k) (by[k] = by[k] || []).push(h.label); });
+  const keys = Object.keys(by);
+  if (!keys.length) { el.innerHTML = ''; return; }
+  const now = Date.now(), d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+  const a = d0.getTime(), b = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1).getTime(), nowX = (now - a) / (b - a) * 100;
+  const RANK = { open: 0, pre: 1, post: 2, closed: 3 };
+  const rows = keys.map(k => ({ k, st: AMK.status(k, now) }))
+    .sort((x, y) => RANK[x.st.phase] - RANK[y.st.phase] || (x.st.at || 9e15) - (y.st.at || 9e15));
+  el.innerHTML = `<div class="mkbox"><div class="mkhead"><span class="lbl">Bolsas</span><span class="mut" style="font-size:11px">hora local · <b class="num">${mkHM(now)}</b></span></div>
+    ${rows.map(({ k, st }) => {
+      const ex = AMK.EX[k], t = st.at;
+      const txt = st.phase === 'open' ? `<b class="pos">${st.short ? 'Sessão curta' : 'Aberta'}</b> · fecha ${mkWhen(t, now)}`
+        : st.phase === 'pre' ? `<b class="amber">Pré-abertura</b> · abre ${mkWhen(t, now)}`
+        : st.phase === 'post' ? `<b class="amber">After-hours</b> · até ${mkHM(t)}`
+        : `<b class="mut">${st.why === 'holiday' ? 'Feriado' : 'Fechada'}</b> · ${t ? 'abre ' + mkWhen(t, now) : '—'}`;
+      const segs = AMK.timeline(k, a, b).map(s => `<i class="${s.k}" style="left:${(s.a * 100).toFixed(2)}%;width:${((s.b - s.a) * 100).toFixed(2)}%"></i>`).join('');
+      const tip = `${ex.name}: ${by[k].length} ${by[k].length === 1 ? 'ativo' : 'ativos'} (${by[k].join(', ')})`;
+      return `<div class="mkrow${st.phase === 'closed' ? ' off' : ''}" title="${esc(tip)}">
+        <div><div class="mkname"><i class="mkdot ${st.phase}"></i>${esc(ex.name)}<span class="n">${by[k].length}</span></div><div class="mkst num">${txt}</div></div>
+        <div class="mkbar" role="img" aria-label="${esc(ex.name)}: sessões de hoje na hora local">${segs}<span class="now" style="left:${nowX.toFixed(2)}%"></span></div></div>`;
+    }).join('')}
+    <div class="mkaxis"><div></div><div>${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, '0')}</span>`).join('')}</div></div></div>`;
+}
+setInterval(() => { if (!document.hidden && !$('v-portfolio').hidden) renderMarkets(); }, 30000);
 function renderPortfolio() {
   M = buildModel();
   const errs = [];
