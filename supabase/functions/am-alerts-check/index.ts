@@ -2,10 +2,19 @@
 //  - price: Bybit (tickers lineares, 1 pedido) ou Yahoo (por símbolo) vs nivel acima/abaixo
 //  - liq:   distancia % do mark a liquidacao (posicoes Bybit, pedido assinado com BYBIT_API_KEY/SECRET)
 //  - rsi:   RSI(14) diário < level nos ativos detidos (de 15 em 15 min); re-arma quando volta a ≥ level + 5
+//  - pré-abertura: 15 min antes da abertura de uma bolsa, se algum ativo detido nela já se mexe ≥ PREMKT_LVL% no
+//    pré-mercado, um push com os maiores movimentos (uma vez por bolsa e por dia). Só EUA: as bolsas europeias não
+//    têm preço fora de horas. Ativos = os mesmos que a app sincroniza para o RSI (kind='rsi', source='yahoo').
 // Disparo unico por defeito; com repeat=true re-arma quando a condicao deixa de se verificar.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { guard } from '../_shared/auth.ts';
+import { extQuote, yahooExchange } from '../_shared/prepost.ts';
+import '../_shared/markets.js';
+// deno-lint-ignore no-explicit-any
+const AMK = (globalThis as any).AMK;
+const PREMKT_LVL = 2, PREMKT_LEAD = 15 * 60000, PREMKT_EX = ['us'];
+const pctTxt = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}%`;
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
 const fmtNum = (v: number) => v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(3) : v.toFixed(5);
@@ -123,7 +132,49 @@ Deno.serve(async (req: Request) => {
       else if (!cond && !a.armed && a.repeat) await supa.from('am_alerts').update({ armed: true }).eq('id', a.id);
     }
 
+    // ── pré-abertura (uma vez por bolsa e dia, nos 15 min antes da abertura) ──
+    const pre: { title: string; body: string }[] = [];
+    const now = Date.now();
+    const due = PREMKT_EX.filter((k) => { const s = AMK.status(k, now); return s.phase === 'pre' && s.at - now <= PREMKT_LEAD; });
+    if (due.length) {
+      const { data: row } = await supa.from('am_settings').select('value').eq('key', 'premkt').maybeSingle();
+      const st = (row?.value ?? {}) as { sent?: Record<string, string>; last?: unknown[] };
+      const sentDay = st.sent ?? {};
+      let changed = false;
+      for (const k of due) {
+        const p = AMK.parts(now, AMK.EX[k].tz), day = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+        if (sentDay[k] === day) continue;
+        const held = alerts.filter((a) => a.kind === 'rsi' && a.source === 'yahoo' && yahooExchange(a.symbol) === k);
+        if (!held.length) { sentDay[k] = day; changed = true; continue; }
+        const q = await Promise.all(held.map(async (a) => ({ a, q: await extQuote(a.symbol) })));
+        const ok = q.filter((x) => x.q && x.q.phase === 'pre');
+        if (ok.length < Math.ceil(held.length / 2)) continue;          // dados insuficientes: tenta no minuto seguinte
+        sentDay[k] = day; changed = true;
+        const movers = ok.map((x) => ({ label: String(x.a.label || x.a.symbol), sym: x.a.symbol, pct: x.q!.pct }))
+          .filter((m) => Math.abs(m.pct) >= PREMKT_LVL).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+        if (!movers.length) continue;
+        const mins = Math.max(1, Math.round((AMK.status(k, now).at - now) / 60000));
+        const top = movers.slice(0, 4).map((m) => `${m.label} ${pctTxt(m.pct)}`).join(' · ');
+        pre.push({ title: `🔔 ${AMK.EX[k].name} abre em ${mins} min`, body: `Pré-mercado: ${top}${movers.length > 4 ? ` (+${movers.length - 4})` : ''}` });
+        st.last = [{ at: new Date(now).toISOString(), ex: k, name: AMK.EX[k].name, movers: movers.slice(0, 8) }, ...(st.last ?? [])].slice(0, 10);
+      }
+      if (changed) await supa.from('am_settings').upsert({ key: 'premkt', value: { ...st, sent: sentDay }, updated_at: new Date().toISOString() });
+    }
+
     let sent = 0;
+    if (pre.length) {
+      const { data: cfg } = await supa.from('cs_config').select('vapid_public, vapid_private, vapid_subject').eq('id', 1).maybeSingle();
+      const { data: subs } = await supa.from('am_push_subs').select('*');
+      if (cfg?.vapid_public && cfg?.vapid_private && subs?.length) {
+        webpush.setVapidDetails(cfg.vapid_subject || 'mailto:alerts@assetmanager.local', cfg.vapid_public, cfg.vapid_private);
+        for (const n of pre) {
+          await Promise.all(subs.map(async (s) => {
+            try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...n, data: { url: './#portfolio' } })); sent++; }
+            catch (_e) { /* subscrições mortas são limpas no envio dos outros alertas */ }
+          }));
+        }
+      }
+    }
     if (fired.length) {
       const now = new Date().toISOString();
       for (const { a, value } of fired) {
@@ -149,7 +200,7 @@ Deno.serve(async (req: Request) => {
         if (dead.length) await supa.from('am_push_subs').delete().in('endpoint', [...new Set(dead)]);
       }
     }
-    return json({ checked: alerts.length, triggered: fired.length, sent });
+    return json({ checked: alerts.length, triggered: fired.length, premarket: pre.length, sent });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);
   }

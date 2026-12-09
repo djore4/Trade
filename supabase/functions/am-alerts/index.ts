@@ -7,10 +7,13 @@
 //   rsi_sync { items:[{source,symbol,label}], level? }  alertas de sobrevenda (RSI diário) = ativos detidos; remove os que já não estão
 //   delete { id } | rearm { id }
 //   test                           -> envia uma notificação de teste a todos os dispositivos
+//   ext { symbols }                -> { quotes: { SYM: {phase, price, ref, pct, t} } }  pré-mercado/after-hours (Yahoo, EUA)
+//   list devolve também premkt: últimos avisos de pré-abertura (am_settings 'premkt')
 // Usa a service role (tabelas am_* fechadas). Não devolve segredos (só a chave pública VAPID).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { guard } from '../_shared/auth.ts';
+import { extQuote } from '../_shared/prepost.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -55,7 +58,15 @@ Deno.serve(async (req) => {
       const { data, error } = await supa.from('am_alerts').select('*').order('created_at', { ascending: false }).limit(100);
       if (error) return json({ error: error.message }, 400);
       const { count } = await supa.from('am_push_subs').select('endpoint', { count: 'exact', head: true });
-      return json({ alerts: data, subscribers: count ?? 0 });
+      const { data: pm } = await supa.from('am_settings').select('value').eq('key', 'premkt').maybeSingle();
+      return json({ alerts: data, subscribers: count ?? 0, premkt: (pm?.value as { last?: unknown[] } | null)?.last ?? [] });
+    }
+
+    if (action === 'ext') {
+      const syms = [...new Set((Array.isArray(body?.symbols) ? body.symbols : []).map((x: unknown) => String(x || '').trim().toUpperCase())
+        .filter((x: string) => SYMBOL_RE.test(x)))].slice(0, 30) as string[];
+      const q = await Promise.all(syms.map(async (x) => [x, await extQuote(x)] as const));
+      return json({ quotes: Object.fromEntries(q.filter(([, v]) => v)) });
     }
 
     if (action === 'create') {

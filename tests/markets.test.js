@@ -47,3 +47,8 @@ test('timeline: EUA visto de Lisboa num dia de semana', () => {
   assert.ok(Math.abs(reg.a - 14.5 / 24) < 1e-9 && Math.abs(reg.b - 21 / 24) < 1e-9);
   assert.ok(seg.some(s => s.k === 'post' && s.a < 0.01));   // after-hours da véspera até à 01:00
 });
+test('cópia do servidor (supabase/functions/_shared/markets.js) igual a lib/markets.js', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  assert.equal(fs.readFileSync(path.join(__dirname, '../supabase/functions/_shared/markets.js'), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '../lib/markets.js'), 'utf8'));
+});
