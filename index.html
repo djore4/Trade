@@ -201,6 +201,16 @@ input.px:focus,.chatbar textarea:focus{outline:2px solid color-mix(in srgb,var(-
 @media (min-width:600px){.fxov{align-items:center;padding:16px}.fxbox{width:min(420px,100%);border-radius:20px;padding:18px 20px 20px;box-shadow:0 24px 60px var(--shadow);animation:popin .22s ease-out}.fxbox::before{display:none}}
 @media (min-width:600px){.fxbox.dybox{width:min(760px,100%)}}
 .fxbox.dybox{max-height:90vh}
+/* Marcos do portefólio: celebração + confetis */
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:70;transition:opacity .8s}
+.msbox{text-align:center}
+.msbox .mse{font-size:46px;line-height:1;margin:6px 0 10px;animation:mspop .5s cubic-bezier(.2,1.6,.4,1)}
+.msbox .mst{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.msbox .mss{font-size:14px;margin-top:4px}
+.msbox .msn{font-size:12.5px;color:var(--mut);margin:12px auto 0;max-width:330px;line-height:1.5}
+.msbox .msmore{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:13px}
+.msbox .btn{margin-top:16px;min-width:140px}
+@keyframes mspop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @keyframes sheetup{from{transform:translateY(40px);opacity:.4}}
 @keyframes popin{from{transform:scale(.96);opacity:0}}
@@ -726,6 +736,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/perf.js?v=2026-12-08"></script>
 <script src="lib/watch.js?v=2026-12-07"></script>
 <script src="lib/markets.js?v=2026-12-09"></script>
+<script src="lib/milestones.js?v=2026-12-09"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -1080,6 +1091,7 @@ async function loadDayDelta() {
   } catch (e) { dd.miss = true; }
   finally { dd.busy = false; dd.at = Date.now(); }
   renderAlloc(); if (!$('v-trade').hidden) renderTrade();
+  msCheck();
 }
 const ddKey = () => `${base}|${M.holdings.map(h => h.id).join(',')}|${M.fut.map(f => f.symbol + f.size).join(',')}`;
 // recalcula se mudaram as posições/moeda, a cada minuto, ou ao fim de 10 s quando faltou algum dado
@@ -1333,6 +1345,7 @@ function renderPortfolio() {
   renderNotifs();
   rkLoad().catch(() => {});
   pfEnsure();
+  msCheck();
 }
 
 /* ── Centro de notificações ──────────────────────────────────────────────── */
@@ -1349,6 +1362,10 @@ function buildNotifs() {
   risks(M).forEach(r => a.push({ ...r, g: 'Risco' }));
   (al.list || []).filter(x => x.triggered_at && Date.now() - Date.parse(x.triggered_at) < 864e5)
     .forEach(x => a.push({ id: `alert:${x.id}:${x.triggered_at}`, lvl: x.kind === 'liq' ? 'amber' : 'info', g: 'Alertas', t: alertText(x) }));
+  ((ms.data && ms.data.log) || []).filter(e => Date.now() - Date.parse(e.at) < 7 * 864e5).forEach(e => {
+    const c = msCard(e, { value: 0, cost: 0 });
+    a.push({ id: `ms:${e.id}`, lvl: 'info', g: 'Marcos', t: `${c.e} ${e.kind === 'value' ? 'Portefólio passou ' + c.t : e.kind === 'profit' ? 'Lucro acumulado ' + c.t : e.kind === 'breakeven' ? 'De volta ao breakeven' : c.t + (e.record ? ' · recorde' : '')} · ${ago(Date.parse(e.at))}` });
+  });
   (al.premkt || []).filter(x => Date.now() - Date.parse(x.at) < 12 * 3600e3)
     .forEach(x => a.push({ id: `premkt:${x.ex}:${x.at}`, lvl: 'info', g: 'Alertas', t: `${x.name} · pré-abertura: ${(x.movers || []).slice(0, 5).map(m => `${m.label} ${mkPct(m.pct)}`).join(' · ')} · ${ago(Date.parse(x.at))}` }));
   return a;
@@ -2624,6 +2641,113 @@ function rsiPopup() {
     if (b || e.target === ov || e.target.closest('.sh-x')) close();
   });
   document.body.appendChild(ov);
+}
+
+/* ── Marcos do portefólio (lib/milestones.js) ──────────────────────────────────
+   Valor (5k, 10k…), lucro (+500, +1k…), regresso ao breakeven e dias ≥ +500 US$ em 24h. Cada marco celebra-se uma vez:
+   o estado sincroniza entre dispositivos (am-sync 'milestones') e só celebra quem o regista primeiro no servidor.
+   Só avalia com dados reais das duas fontes, e o marco tem de se confirmar em duas leituras com ≥ 90 s (evita picos). */
+const ms = { data: store.get('ms-data', null), rev: store.get('ms-rev', null), prev: null, busy: false, pulled: false, queue: [] };
+const msSave = () => { store.set('ms-data', ms.data); store.set('ms-rev', ms.rev); };
+const msYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function msSnap() {
+  const usd = v => conv(v, base, 'USD'), value = usd(M.value), cost = usd(M.cost);
+  if (value == null || cost == null || !(value > 0)) return null;
+  let day = null, dayFut = 0;
+  if (dd.at && !dd.busy && !dd.miss && dd.key === ddKey()) {
+    let sum = 0, ok = true;
+    M.holdings.forEach(h => { if (h.kind === 'cash') return; const v = dd.map.get(h.id); if (v == null) ok = false; else sum += v; });
+    if (ok) { day = usd(sum); dayFut = usd(dd.map.get('b:eq') || 0) || 0; }
+  }
+  return { value, cost, day, dayFut, date: msYmd(new Date()), at: new Date().toISOString() };
+}
+// Estado do servidor junto com o local (1.ª vez neste dispositivo, e antes de cada celebração)
+async function msPull() {
+  const cur = await syncApi({ action: 'get', key: 'milestones' });
+  ms.data = AMS.merge(ms.data || AMS.empty(), cur.data || AMS.empty()); ms.rev = cur.rev; ms.pulled = true; msSave();
+  return cur;
+}
+async function msPut(state) {
+  const p = await syncApi({ action: 'put', key: 'milestones', rev: ms.rev || 0, data: state });
+  if (p.conflict) { ms.data = AMS.merge(ms.data, p.data || AMS.empty()); ms.rev = p.rev; msSave(); return false; }
+  ms.data = state; ms.rev = p.rev; msSave(); return true;
+}
+async function msCheck() {
+  if (ms.queue.length && !document.querySelector('.fxov')) { msCelebrate(ms.queue.shift()); return; }
+  if (ms.busy || !M || !M.holdings.length || !st.at.bb || !st.at.t || st.tLocal || st.err.t || st.err.bb) return;
+  const x = msSnap(); if (!x) return;
+  ms.busy = true;
+  try {
+    if (!ms.pulled) await msPull().catch(() => {});
+    const r = AMS.evaluate(ms.data || AMS.empty(), x), ids = r.fire.map(f => f.id).sort().join(',');
+    if (!r.fire.length) {          // sem marcos: guarda o resto (melhor dia, breakeven armado) quando muda
+      ms.prev = null;
+      if (JSON.stringify(r.state) !== JSON.stringify(ms.data)) { ms.data = r.state; msSave(); if (ms.pulled) await msPut(r.state).catch(() => {}); }
+      return;
+    }
+    const now = Date.now();
+    if (!ms.prev || ms.prev.ids !== ids) { ms.prev = { ids, at: now }; return; }
+    if (now - ms.prev.at < 90000) return;
+    ms.prev = null;
+    let fire = r.fire;
+    try {
+      await msPull();                                             // outro dispositivo pode já ter celebrado
+      const r2 = AMS.evaluate(ms.data, x); fire = r2.fire;
+      if (fire.length && !(await msPut(r2.state))) return;        // conflito: volta a tentar na próxima leitura
+    } catch (e) { ms.data = r.state; msSave(); }                  // sem servidor: celebra na mesma, sincroniza depois
+    if (fire.length) { const c = { fire: AMS.sortFire(fire), x }; if (document.querySelector('.fxov')) ms.queue.push(c); else msCelebrate(c); }
+  } finally { ms.busy = false; }
+}
+function msCard(f, x) {
+  const U = v => money(v, 'USD', 0), pnl = x.value - x.cost, pp = x.cost > 0 ? pnl / x.cost * 100 : 0;
+  const res = `resultado ${smoney(pnl, 'USD', 0)} (${pct(pp, 1)})`;
+  if (f.kind === 'value') return { e: '🎉', t: U(f.level), s: 'O portefólio passou este valor pela primeira vez.',
+    n: `Investido ${U(x.cost)} · ${res}. ` + (pnl < 0 ? 'Chegaste aqui com depósitos: o próximo marco que mede crescimento é o breakeven.' : `${fmt(pnl / x.value * 100, 0)}% deste valor é lucro.`) };
+  if (f.kind === 'profit') return { e: '📈', t: `+${U(f.level)}`, s: 'de lucro acumulado no portefólio.', n: `Agora: ${res} sobre ${U(x.cost)} investidos.` };
+  if (f.kind === 'breakeven') return { e: '⚖️', t: 'Breakeven', s: 'Recuperaste tudo o que investiste.', n: `Depois de ter estado abaixo de ${fmt(AMS.BE_ARM, 0)}%. Agora: ${res}.` };
+  return { e: f.record ? '🏆' : '🔥', t: `${smoney(f.amt, 'USD', 0)} em 24 h`, s: f.record ? 'Novo recorde: o melhor dia do portefólio.' : 'Um dia forte.',
+    n: `${pct(f.pct, 1)} no portefólio.${f.futShare >= 0.5 ? ` ${fmt(f.futShare * 100, 0)}% deste ganho veio dos futuros (alavancados).` : ''}` };
+}
+function msCelebrate({ fire, x }) {
+  const [a, ...rest] = fire.map(f => msCard(f, x));
+  const ov = document.createElement('div'); ov.className = 'fxov';
+  ov.innerHTML = `<div class="fxbox msbox" role="dialog" aria-modal="true" aria-label="Marco atingido">
+    <div class="sh-hd"><span class="sh-t">Marco atingido</span><button class="sh-x" aria-label="Fechar">×</button></div>
+    <div class="mse">${a.e}</div><div class="mst num">${esc(a.t)}</div><div class="mss">${esc(a.s)}</div><div class="msn">${esc(a.n)}</div>
+    ${rest.length ? `<div class="msmore">${rest.map(c => `<div>${c.e} <b class="num">${esc(c.t)}</b> <span class="mut">${esc(c.s)}</span></div>`).join('')}</div>` : ''}
+    <button class="btn" data-ok>Boa!</button></div>`;
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.sh-x') || e.target.closest('[data-ok]')) ov.remove(); });
+  document.body.appendChild(ov);
+  confetti();
+  if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+}
+// Confetis em canvas (sem bibliotecas): dois canhões nos cantos de baixo, ~4 s. Respeita "reduzir movimento".
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
+  const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement), col = ['--accent', '--green', '--blue', '--amber', '--red'].map(v => cs.getPropertyValue(v).trim()).concat('#ffd84d', '#ffffff');
+  const P = Array.from({ length: Math.min(220, Math.round(W / 2.2)) }, (_, i) => {
+    const L = i % 2 === 0, sp = 11 + Math.random() * 11, ang = 0.2 + Math.random() * 0.55;   // ângulo a partir da vertical, para dentro
+    return { x: L ? -6 : W + 6, y: H * 0.85, vx: (L ? 1 : -1) * Math.sin(ang) * sp, vy: -Math.cos(ang) * sp * 1.15,
+      w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35, t: Math.random() * 6, c: col[i % col.length] };
+  });
+  const t0 = performance.now(); let last = t0;
+  const step = t => {
+    const dt = Math.min(2, (t - last) / 16.7); last = t;
+    g.clearRect(0, 0, W, H);
+    let alive = 0;
+    P.forEach(p => {
+      p.vy += 0.32 * dt; p.vx *= Math.pow(0.985, dt); p.vy *= Math.pow(0.985, dt);
+      p.x += p.vx * dt + Math.sin(p.t) * 0.6; p.y += p.vy * dt; p.r += p.vr * dt; p.t += 0.12 * dt;
+      if (p.y < H + 30) alive++;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, Math.cos(p.t)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore();
+    });
+    if (t - t0 > 3200) c.style.opacity = '0';
+    if (alive && t - t0 < 4200) requestAnimationFrame(step); else c.remove();
+  };
+  requestAnimationFrame(step);
 }
 
 /* ── Evolução do portefólio por período (1H / 4H / 24H / 1W) ─────────────────────
