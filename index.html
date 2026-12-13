@@ -128,21 +128,20 @@ button:active{transform:scale(.96)}
 .cmp .track{height:10px;border-radius:6px;background:var(--card2);overflow:hidden}
 .cmp .fill{height:100%;border-radius:6px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 
-/* Donut */
-.alloc{display:grid;grid-template-columns:clamp(170px,40%,320px) minmax(0,1fr);gap:18px;align-items:center}
+/* Alocação: barra empilhada horizontal */
+.alloc{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .allocside{min-width:0}
 #alloc{container-type:inline-size}
-@container (min-width:640px){.alloc{gap:28px}.lg,.lgh{grid-template-columns:12px minmax(0,1fr) 56px 80px 110px}.lg{padding:10px 0;font-size:13.5px}}
-@container (max-width:460px){.alloc{grid-template-columns:1fr}.donutwrap{max-width:240px;margin:0 auto}}
-.donutwrap{width:100%}
-svg.donut circle[data-s]{cursor:pointer;transition:opacity .2s,stroke-width .2s}
+@container (min-width:640px){.lg,.lgh{grid-template-columns:12px minmax(0,1fr) 56px 80px 110px}.lg{padding:10px 0;font-size:13.5px}}
+.abar{display:flex;gap:3px;height:22px;align-items:center;margin:2px 0}
+.abar.anim{animation:pop .55s ease-out}
+.abar>i{display:block;height:16px;min-width:4px;border-radius:3px;cursor:pointer;transition:flex-grow .6s ease,opacity .2s,height .2s}
+.abar>i:first-child{border-radius:8px 3px 3px 8px}.abar>i:last-child{border-radius:3px 8px 8px 3px}.abar>i:only-child{border-radius:8px}
+.abar>i.on{height:22px}
 .lg[data-s]{cursor:pointer;border-radius:8px;transition:opacity .2s,background .15s}
 .lg[data-s]:hover{background:var(--card2)}
 .lg.sel{background:var(--card2)}
-.lg.dim,svg.donut.hasSel circle.dim{opacity:.35}
-svg.donut{width:100%;height:auto;display:block}
-svg.donut.anim{animation:pop .55s ease-out}
-svg.donut circle{transition:stroke-dasharray .6s ease,stroke-dashoffset .6s ease}
+.lg.dim,.abar>i.dim{opacity:.35}
 .legend{display:grid;gap:2px}
 .lg,.lgh{display:grid;grid-template-columns:12px minmax(0,1fr) 46px 64px 92px;gap:8px;align-items:center}
 .lg{padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -1051,20 +1050,12 @@ function buildModel() {
 /* ── gráficos ────────────────────────────────────────────────────────────── */
 const PAL = ['#5b8cff', '#f7931a', '#2ecc8f', '#b08cff', '#ff6b8a', '#39c5d4', '#e8c547', '#8a8a97'];
 const CATCOL = { 'PPR': '#2ecc8f', 'Ações': '#5b8cff', 'ETFs': '#b08cff', 'Cripto': '#f7931a', 'Cash': '#8a8a97', 'Outros': '#39c5d4' };
-function donut(slices, total, c1, c2, anim, sel) {
-  const R = 62, C = 2 * Math.PI * R; let off = 0, c3 = '';
-  const hit = sel != null && slices.find(x => x.label === sel);
-  if (hit) { c1 = hit.label.length > 12 ? hit.label.slice(0, 11) + '…' : hit.label; c2 = money(hit.value, base, 0); c3 = fmt(hit.value / total * 100, 1) + '%'; }
-  const arcs = slices.map(s => {
-    const len = s.value / total * C, d = Math.max(0, len - 1.6);
-    const on = sel === s.label, el = `<circle data-s="${esc(s.label)}" class="${sel != null && !on ? 'dim' : ''}" r="${R}" cx="80" cy="80" fill="none" stroke="${s.color}" stroke-width="${on ? 28 : 22}" stroke-dasharray="${d} ${C - d}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;
-    off += len; return el;
-  }).join('');
-  return `<svg viewBox="0 0 160 160" class="donut${anim ? ' anim' : ''}${sel != null ? ' hasSel' : ''}" role="img" aria-label="Distribuição do portefólio"><circle r="${R}" cx="80" cy="80" fill="none" stroke="var(--card2)" stroke-width="22"/>${arcs}
-    <text x="80" y="${c3 ? 72 : 76}" text-anchor="middle" font-size="9.5" fill="var(--mut)" style="letter-spacing:.1em;text-transform:uppercase">${esc(c1)}</text>
-    <text x="80" y="${c3 ? 89 : 94}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text)">${esc(c2)}</text>${c3 ? `<text x="80" y="104" text-anchor="middle" font-size="9.5" fill="var(--mut)">${esc(c3)}</text>` : ''}</svg>`;
+function allocBar(slices, total, anim, sel) {
+  const t = s => `${s.label} ${fmt(s.value / total * 100, 1)}% · ${money(s.value, base, 0)}`;
+  return `<div class="abar${anim ? ' anim' : ''}" role="img" aria-label="Distribuição do portefólio: ${esc(slices.map(t).join('; '))}">${slices.map(s =>
+    `<i data-s="${esc(s.label)}" title="${esc(t(s))}" class="${sel === s.label ? 'on' : sel != null ? 'dim' : ''}" style="flex:${s.value / total} 1 0;background:${s.color}"></i>`).join('')}</div>`;
 }
-let allocBy = store.get('allocBy', 'cat'), allocSel = null;   // allocSel: grupo realçado (clique no donut ou na legenda)
+let allocBy = store.get('allocBy', 'cat'), allocSel = null;   // allocSel: grupo realçado (clique na barra ou na legenda)
 /* Variação por grupo da alocação: 24h (preço atual vs há 24h) ou vs compra média (resultado / investido). Modo por grupo, guardado. */
 let allocMode = store.get('allocMode', {});   // só { _d: '24h' | 'avg' }: um único switch global
 const dd = { map: new Map(), fut: new Map(), at: 0, busy: false, key: '', miss: false };      // id da posição -> variação em 24h na moeda base
@@ -1187,14 +1178,14 @@ function renderAlloc(loadingFirst) {
   $('alloc').innerHTML = tot > 0 ? `
     <h2>Alocação <span class="seg" id="allocSeg">
       ${[['cat', 'Categoria'], ['asset', 'Ativo'], ['ccy', 'Moeda']].map(([k, l]) => `<button data-a="${k}" class="${allocBy === k ? 'on' : ''}">${l}</button>`).join('')}</span></h2>
-    <div class="alloc"><div class="donutwrap">${donut(slices, tot, 'Total', money(tot, base, 0), firstDraw, allocSel)}</div>
+    <div class="alloc">${allocBar(slices, tot, firstDraw, allocSel)}
     <div class="allocside"><div class="lgmode"><span>Variação:</span><span class="seg" id="modeSeg">${[['24h', '24h'], ['avg', 'vs compra']].map(([k, l]) => `<button data-gm="${k}" class="${m === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
     <div class="lgcols${allocBy === 'asset' ? ' wq' : ''}"><div class="lgh"><i></i><span>Grupo</span><span>Peso</span>${allocBy === 'asset' ? '<span>Qtd.</span>' : ''}<span>Valor</span><span>${m === 'avg' ? 'vs compra' : '24h'}</span></div>
     <div class="legend">${slices.map(s => `<div class="lg${allocSel === s.label ? ' sel' : allocSel != null ? ' dim' : ''}" data-s="${esc(s.label)}"><i class="sw" style="background:${s.color}"></i><span>${esc(s.label)}</span><b class="num">${fmt(s.value / tot * 100, 1)}%</b>${allocBy === 'asset' ? `<span class="mut num">${allocQty(s)}</span>` : ''}<span class="mut num">${money(s.value, base, 0)}</span>${allocChip(s)}</div>`).join('')}</div></div></div></div>`
     : loadingFirst ? `<div class="sk" style="height:150px"></div>` : '';
   if (tot > 0) firstDraw = false;
 }
-/* ── Topo do Portefólio: total ou a série isolada no donut (+ capital depositado dessa fonte) ── */
+/* ── Topo do Portefólio: total ou a série isolada na alocação (+ capital depositado dessa fonte) ── */
 // Depósitos/levantamentos: Bybit = livro de transferências da conta de trading desde o início do trade (am_flows);
 // T212 = histórico completo da conta (t212_capital); PPR = as entregas registadas. Na T212 os depósitos são da conta, não de um ativo.
 const flw = { list: null, start: null, at: 0, busy: false, t: null, tAt: 0, tBusy: false };
@@ -2812,7 +2803,7 @@ function applyPfTheme() {
   pf.chart.applyOptions({ layout: { textColor: cv('--mut') }, grid: { horzLines: { color: cv('--line') } } });
   paintPf();
 }
-// grupo selecionado no donut/legenda (null = portefólio todo): o gráfico mostra só a soma das componentes desse grupo
+// grupo selecionado na barra/legenda (null = portefólio todo): o gráfico mostra só a soma das componentes desse grupo
 const pfSel = () => allocSel != null && M ? allocSlices(M).find(x => x.label === allocSel) || null : null;
 function pfBuild() {
   const sel = pfSel(), ids = (sel ? sel.hs : (M ? M.holdings : [])).map(h => h.id).filter(id => pf.comp.has(id));
