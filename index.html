@@ -954,6 +954,24 @@ async function loadT212(force) {
 const T_GUESS = t => /_US_EQ$/.test(t) ? 'USD' : /d_EQ$/.test(t) ? 'EUR' : /l_EQ$/.test(t) ? 'GBX' : null;
 const cleanTicker = t => { let s = String(t || '?').split('_')[0]; if (/^[A-Z0-9]{2,}[a-z]$/.test(s)) s = s.slice(0, -1); return s; };
 
+// Vendas fechadas cujo resultado realizado (T212: câmbio e comissões incluídos) entra no investido do total,
+// para a perda não desaparecer do "vs investido" quando a posição sai da carteira. since = abertura do ciclo.
+const REALIZED = [{ ticker: 'MSTR_US_EQ', since: '2026-10-21T00:00:00Z' }];
+const rlz = store.get('t212-rlz', {});
+let rlzBusy = false;
+async function rlzLoad() {
+  const due = REALIZED.filter(r => { const x = rlz[r.ticker]; return !x || x.since !== r.since || Date.now() - x.at > 6 * 3600000; });
+  if (rlzBusy || !due.length) return;
+  rlzBusy = true; let changed = false;
+  for (const r of due) {
+    try {
+      const d = await amPost('am-fills', { action: 'realized', ticker: r.ticker, since: r.since }, 120000, true);
+      if (d && d.complete && isFinite(+d.pnl)) { const old = rlz[r.ticker]; rlz[r.ticker] = { pnl: +d.pnl, ccy: d.ccy || null, since: r.since, at: Date.now() }; changed = changed || !old || old.pnl !== +d.pnl; }
+    } catch (e) {}
+  }
+  rlzBusy = false; store.set('t212-rlz', rlz);
+  if (changed) renderPortfolio();
+}
 const wiOk = (w, ac) => !!w && w.cost > 0 && w.value > 0 && (!w.ccy || w.ccy === ac);
 function buildModel() {
   const M = { holdings: [], fut: [], t: null, b: null, fxMissing: false, adj: 0 };
@@ -995,6 +1013,11 @@ function buildModel() {
       const inv = conv(st.acct.invested, ac, base);
       if (inv != null) { M.adj = inv - tCost; tCost = inv; }
     }
+    // resultado realizado das vendas fechadas (perda → soma ao investido)
+    REALIZED.forEach(r => {
+      const x = rlz[r.ticker]; if (!x || x.since !== r.since || !x.pnl) return;
+      const c = conv(-x.pnl, x.ccy || ac, base); if (c != null) { M.adj += c; tCost += c; }
+    });
     const free = st.acct ? n(st.acct.free) : 0;
     if (free > 0.005) {
       const v = conv(free, ac, base);
@@ -1344,6 +1367,7 @@ function renderMarkets(hs) {
 setInterval(() => { if (!document.hidden && !$('v-portfolio').hidden) renderMarkets(); }, 30000);
 function renderPortfolio() {
   M = buildModel();
+  rlzLoad();
   const errs = [];
   if (st.err.bb) errs.push(`Bybit: ${esc(st.err.bb)}`);
   if (st.err.t) errs.push(`Trading 212: ${esc(st.err.t)}`);
