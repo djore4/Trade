@@ -3,6 +3,9 @@
 //   Percorre o histórico de ordens do ticker do mais recente para o mais antigo, desfazendo cada execução à quantidade
 //   atual (`qty`), até a posição chegar a zero: só ficam as execuções desde que a posição atual foi aberta.
 //   A T212 limita o histórico de ordens (~6 pedidos/min): páginas de 50 com pausa e cache de 1 h em pf_cache.
+// POST { action: 'realized', ticker, since } -> { ticker, pnl, ccy, n, complete, cached }
+//   PnL REALIZADO (moeda da conta, câmbio e comissões incluídos) das vendas do ticker desde `since` (ISO).
+//   Usa fill.walletImpact.realisedProfitLoss; sem ele, vendas − compras (netValue) no período. Cache de 6 h.
 // Aceita o formato novo da API (items[].order + items[].fill) e o antigo (campos planos).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { guard } from '../_shared/auth.ts';
@@ -39,12 +42,48 @@ function parseFill(x: any): { t: number; side: 'buy' | 'sell'; qty: number; px: 
   return { t, side, qty, px };
 }
 
+async function realized(body: any): Promise<Response> {
+  const ticker = String(body?.ticker || ''), since = Date.parse(String(body?.since || ''));
+  if (!TICKER_RE.test(ticker) || !since) return json({ error: 'ticker/since invalido' }, 400);
+  if (!Deno.env.get('T212_API_KEY')) return json({ error: 'T212 nao configurada' }, 500);
+  const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const K = `t212:realized:${ticker}:${new Date(since).toISOString().slice(0, 10)}`;
+  const { data: c } = await supa.from('pf_cache').select('v,at').eq('k', K).maybeSingle();
+  if (c?.v && Date.now() - Date.parse(c.at) < 6 * TTL && !body?.force) return json({ ticker, ...c.v, cached: true });
+  const host = new URL(t212Base()).host;
+  let next: string | null = `${t212Base()}/equity/history/orders?ticker=${encodeURIComponent(ticker)}&limit=50`;
+  let rpl = 0, haveRpl = false, sells = 0, buys = 0, n = 0, ccy: string | null = null, complete = false, error: string | null = null;
+  pages: for (let i = 0; i < MAX_PAGES && next; i++) {
+    if (i) await sleep(10500);
+    let r = await fetch(next, { headers: t212Headers(), signal: AbortSignal.timeout(15000) });
+    if (r.status === 429) { await sleep(12000); r = await fetch(next, { headers: t212Headers(), signal: AbortSignal.timeout(15000) }); }
+    if (!r.ok) { error = `T212 ${r.status}`; break; }
+    const d = await r.json();
+    for (const x of (d.items ?? []) as any[]) {
+      const f = parseFill(x); if (!f) continue;
+      if (f.t < since) { complete = true; break pages; }   // histórico vem do mais recente para o mais antigo
+      const wi = x?.fill?.walletImpact ?? null;
+      if (wi?.currency) ccy = String(wi.currency);
+      const nv = Math.abs(num(wi?.netValue));
+      if (f.side === 'sell') { n++; sells += nv; if (wi && wi.realisedProfitLoss != null) { haveRpl = true; rpl += num(wi.realisedProfitLoss); } }
+      else buys += nv;
+    }
+    next = d.nextPagePath ? `https://${host}${d.nextPagePath}` : null;
+  }
+  if (!next && !error) complete = true;
+  const pnl = haveRpl ? rpl : (sells > 0 && buys > 0 ? sells - buys : 0);
+  const v = { pnl: Math.round(pnl * 100) / 100, ccy, n, complete, method: haveRpl ? 'realisedProfitLoss' : 'netValue', error };
+  if (!error && complete) await supa.from('pf_cache').upsert({ k: K, v, at: new Date().toISOString() });
+  return json({ ticker, ...v, cached: false });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   { const denied = await guard(req, cors); if (denied) return denied; }
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   try {
     const body = await req.json().catch(() => ({}));
+    if (String(body?.action || '') === 'realized') return await realized(body);
     if (String(body?.action || '') !== 't212') return json({ error: 'action invalida' }, 400);
     const ticker = String(body?.ticker || ''), qty = num(body?.qty);
     if (!TICKER_RE.test(ticker)) return json({ error: 'ticker invalido' }, 400);
