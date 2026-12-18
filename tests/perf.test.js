@@ -35,6 +35,13 @@ test('netCapital: ignora lixo e sem valor não calcula ganho', () => {
   assert.equal(P.netCapital([], 10).pct, null);
 });
 
+test('netCapital: movimento marcado skip fica fora do líquido e do resultado', () => {
+  // 3000 depositados, levantou 800 de uma venda com perda e mandou ignorar: líquido 3000, valor 1900 → −1100
+  const r = P.netCapital([{ ts: 1, eur: 3000 }, { ts: 2, eur: -800, skip: true }], 1900);
+  close(r.withdrawals, 0); close(r.net, 3000); close(r.gain, -1100); close(r.skipped, -800);
+  assert.equal(r.nSkip, 1); assert.equal(r.n, 1);
+});
+
 test('futPnlUsd: linear usa size em moedas', () => {
   close(P.futPnlUsd({ symbol: 'APTUSDT', size: 1000, long: true }, 2, 2.2), 200);
   close(P.futPnlUsd({ symbol: 'BTCUSDT', size: 0.03, long: false }, 60000, 59000), 30);
