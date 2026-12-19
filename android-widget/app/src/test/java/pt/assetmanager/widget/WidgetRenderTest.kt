@@ -62,7 +62,8 @@ class WidgetRenderTest {
     }
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace('\u202F', ' ')
     private fun View.shown(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
-    private fun View.rows() = listOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4).count { shown(it) }
+    private val rowIds = listOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5, R.id.row6, R.id.row7, R.id.row8, R.id.row9)
+    private fun View.rows() = rowIds.count { shown(it) }
 
     @Test fun tamanhosNadaCortado() {
         state()
@@ -80,8 +81,8 @@ class WidgetRenderTest {
         val small = draw("p-baixo", 330, 130); val mid = draw("p-medio", 395, 280); val tall = draw("p-alto", 395, 420)
         assertTrue(!small.shown(R.id.chartBox))
         assertTrue(mid.shown(R.id.chartBox) && mid.shown(R.id.bar))
-        assertTrue(tall.shown(R.id.chartBox)); assertEquals(5, tall.rows())
-        assertTrue(tall.findViewById<ImageView>(R.id.chart).height > mid.findViewById<ImageView>(R.id.chart).height)
+        assertTrue(tall.shown(R.id.chartBox)); assertEquals(6, tall.rows())
+        assertTrue(tall.rows() > mid.rows())                                     // mais altura = mais ativos visíveis
         val ts = { v: View -> v.findViewById<TextView>(R.id.value).textSize }
         assertTrue("letra proporcional", ts(tall) > ts(small) || ts(mid) > ts(small))
     }
@@ -93,13 +94,27 @@ class WidgetRenderTest {
         assertTrue(v.text(R.id.pnl), v.text(R.id.pnl).contains("vs investido") && v.text(R.id.pnl).contains("breakeven"))
         assertTrue(v.text(R.id.d24), v.text(R.id.d24).startsWith("24h −") && v.text(R.id.d24).contains("€"))
         assertEquals("AAPL", v.text(R.id.r0lab))
-        assertEquals("Outros", v.text(R.id.r4lab))          // 6 grupos → 4 + Outros
+        assertEquals(6, v.rows()); assertEquals("APT (fut.)", v.text(R.id.r4lab))   // cabem todos: nada em "Outros"
         assertEquals("28,3%", v.text(R.id.r0w))
         assertTrue(v.text(R.id.r0a), v.text(R.id.r0a).endsWith(" €") && v.text(R.id.r0a).matches(Regex("[+−].*")))   // variação 24h em €
         assertTrue(v.text(R.id.r0d), v.text(R.id.r0d).endsWith("%"))
         assertEquals("€", v.text(R.id.cur))
         assertTrue(v.text(R.id.chDelta), v.text(R.id.chDelta).contains("24 h"))
         assertEquals("24H", v.text(R.id.c0))
+    }
+
+    @Test fun todosOsAtivosQuandoHaEspaco() {
+        // 9 ativos: com espaço aparecem todos (sem "Outros"); na legenda compacta também
+        val j = org.json.JSONObject(sample); val a = j.getJSONArray("alloc")
+        listOf("MSFT", "NVDA", "ETH (fut.)").forEach { l -> a.put(org.json.JSONObject().put("label", l).put("value", 50.0).put("w", 0.6).put("d24", 1.0)) }
+        Store(ctx).apply { secret = "x"; lastJson = j.toString(); hidden = false; cur = "EUR"; range = "24h"; loading = false; error = null }
+        val big = draw("9ativos-grande", 400, 640)
+        assertEquals(9, big.rows())
+        assertTrue((0 until 9).none { big.findViewById<TextView>(listOf(R.id.r0lab, R.id.r1lab, R.id.r2lab, R.id.r3lab, R.id.r4lab, R.id.r5lab, R.id.r6lab, R.id.r7lab, R.id.r8lab)[it]).text == "Outros" })
+        val mid = draw("9ativos-medio", 395, 300)
+        assertTrue(mid.shown(R.id.legend))
+        val lg = mid.text(R.id.legend)
+        assertTrue(lg, lg.contains("ETH (fut.)") && !lg.contains("Outros"))
     }
 
     @Test fun dolarEBitcoin() {

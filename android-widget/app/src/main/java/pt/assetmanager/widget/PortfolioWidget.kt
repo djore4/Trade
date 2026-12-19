@@ -79,13 +79,20 @@ class PortfolioWidget : AppWidgetProvider() {
         private val GREEN = Color.parseColor("#2ecc8f"); private val RED = Color.parseColor("#ff5d6c"); private val AMBER = Color.parseColor("#f5b83d")
         private val LINE = Color.parseColor("#25252d")
         private val PAL = listOf("#5b8cff", "#f7931a", "#2ecc8f", "#b08cff", "#ff6b8a", "#39c5d4", "#e8c547", "#8a8a97").map { Color.parseColor(it) }
+        // até 10 linhas por ativo; só se agrupa em "Outros" o que não couber
         private val ROWS = listOf(
             intArrayOf(R.id.row0, R.id.r0dot, R.id.r0lab, R.id.r0w, R.id.r0a, R.id.r0d),
             intArrayOf(R.id.row1, R.id.r1dot, R.id.r1lab, R.id.r1w, R.id.r1a, R.id.r1d),
             intArrayOf(R.id.row2, R.id.r2dot, R.id.r2lab, R.id.r2w, R.id.r2a, R.id.r2d),
             intArrayOf(R.id.row3, R.id.r3dot, R.id.r3lab, R.id.r3w, R.id.r3a, R.id.r3d),
             intArrayOf(R.id.row4, R.id.r4dot, R.id.r4lab, R.id.r4w, R.id.r4a, R.id.r4d),
+            intArrayOf(R.id.row5, R.id.r5dot, R.id.r5lab, R.id.r5w, R.id.r5a, R.id.r5d),
+            intArrayOf(R.id.row6, R.id.r6dot, R.id.r6lab, R.id.r6w, R.id.r6a, R.id.r6d),
+            intArrayOf(R.id.row7, R.id.r7dot, R.id.r7lab, R.id.r7w, R.id.r7a, R.id.r7d),
+            intArrayOf(R.id.row8, R.id.r8dot, R.id.r8lab, R.id.r8w, R.id.r8a, R.id.r8d),
+            intArrayOf(R.id.row9, R.id.r9dot, R.id.r9lab, R.id.r9w, R.id.r9a, R.id.r9d),
         )
+        private const val MAX_ROWS = 10
         private val CHIPS = intArrayOf(R.id.c0, R.id.c1, R.id.c2, R.id.c3)
 
         fun updateAll(ctx: Context) {
@@ -134,26 +141,38 @@ class PortfolioWidget : AppWidgetProvider() {
         private fun portraitW(o: Bundle) = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 }?.toFloat() ?: 330f
         private fun portraitH(o: Bundle) = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 }?.toFloat() ?: 230f
 
-        internal fun plan(wDp: Float, hDp: Float, slices: Int, hasChart: Boolean = true): Plan {
+        internal fun plan(wDp: Float, hDp: Float, slices: Int, hasChart: Boolean = true, legendNeed: Int = 2): Plan {
             val cw = wDp - 28f
             val s = min(cw / 300f, hDp / 260f).coerceIn(0.9f, 1.3f)
             fun lh(size: Float) = size * s * 1.42f   // inclui a fonte de recurso do ₿, mais alta
             var a = hDp - 24f - 28f - (2f + 30f * s * 1.42f) - 2 * lh(14f)     // padding, cabeçalho, valor, 2 linhas
-            val barB = 8f + 8f * s; val rowH = lh(14f) + 3f; val legH = lh(13f)
-            val chipRow = lh(12.5f) + 6f + 4f; val chartMin = 8f + chipRow + 52f
+            val barB = 8f + 8f * s; val rowH = lh(14f) + 3f; val legH = lh(12f)
+            val chipRow = lh(12.5f) + 6f + 4f; val chartMin = 8f + chipRow + 46f
             val bar = slices > 0 && a >= barB
             if (bar) a -= barB
             var chart = false; var rows = 0; var leg = 0; var ch = 0f
-            if (hasChart && a >= chartMin + (if (bar) legH + 3f else 0f)) {
-                chart = true
-                val n = min(min(slices, 5), floor((a - chartMin) / rowH).toInt())
-                if (bar && n >= min(3, slices)) rows = n
-                else if (bar) leg = if (a - chartMin >= 2 * legH + 3f && slices > 3) 2 else 1
-                ch = a - 8f - chipRow - rows * rowH - leg * legH - (if (leg > 0) 3f else 0f)
-            } else if (bar) {
-                val n = min(min(slices, 5), floor(a / rowH).toInt())
-                if (n >= 2) rows = n else leg = min(2, floor((a - 3f) / legH).toInt()).coerceAtLeast(0)
+            // Prioridade: ver todos os ativos. Linhas por ativo (com a variação de cada um) se couberem todas; senão a legenda
+            // compacta se couber inteira; só em último caso linhas com "Outros" (ou a legenda encurtada).
+            val maxRows = min(slices, MAX_ROWS); val need = legendNeed.coerceAtLeast(1)
+            fun choose(space: Float, floorSpace: Float, minRowsForOutros: Int) {
+                val n = floor(space / rowH).toInt(); val nF = floor(floorSpace / rowH).toInt()
+                val l = floor((space - 3f) / legH).toInt(); val lF = floor((floorSpace - 3f) / legH).toInt()
+                when {
+                    slices <= MAX_ROWS && n >= slices -> rows = slices
+                    slices <= MAX_ROWS && nF >= slices -> rows = slices
+                    l >= need -> leg = need
+                    lF >= need -> leg = need
+                    min(n, maxRows) >= minRowsForOutros -> rows = min(n, maxRows)
+                    else -> leg = l.coerceIn(0, need)
+                }
             }
+            // o gráfico pode baixar até chartFloor se isso mostrar todos os ativos (sem "Outros") ou a legenda inteira
+            val chartFloor = 8f + chipRow + 38f
+            if (hasChart && a >= chartFloor + (if (bar) min(need, 2) * legH + 3f else 0f)) {
+                chart = true
+                if (bar) { choose(a - chartMin, a - chartFloor, 3); if (rows == 0 && leg == 0) leg = 1 }
+                ch = a - 8f - chipRow - rows * rowH - leg * legH - (if (leg > 0) 3f else 0f)
+            } else if (bar) choose(a, a, 2)
             return Plan(s, cw, bar, chart, ch, rows, leg, cw >= 280f)
         }
 
@@ -177,13 +196,20 @@ class PortfolioWidget : AppWidgetProvider() {
             val d = s.lastJson?.let { runCatching { JSONObject(it) }.getOrNull() }
             val alloc = d?.optJSONArray("alloc") ?: JSONArray()
             val hist = d?.optJSONObject("hist")?.optJSONObject(s.range)
-            val p = plan(wDp, hDp, min(alloc.length(), 5), d?.has("hist") == true)
+            // linhas que a legenda compacta precisa para mostrar todos os ativos (≈ 0,62 em por carácter, com folga para a quebra de linha)
+            // medida com o texto real (mesma letra e largura que a legenda vai ter)
+            val sEst = min((wDp - 28f) / 300f, hDp / 260f).coerceIn(0.9f, 1.3f)
+            val legText = (0 until alloc.length()).joinToString("  ") { i -> alloc.optJSONObject(i).let { o -> "● " + o.optString("label") + " " + num(o.optDouble("w"), 0) + "%" } }
+            val legNeed = android.text.StaticLayout.Builder.obtain(legText, 0, legText.length,
+                android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f * sEst * dens }, ((wDp - 28f) * dens).toInt().coerceAtLeast(1))
+                .build().lineCount.coerceIn(1, 4)
+            val p = plan(wDp, hDp, alloc.length(), d?.has("hist") == true, legNeed)
 
             // letra proporcional ao tamanho
             listOf(R.id.title, R.id.`when`).forEach { v.size(it, 12f * p.s) }
             v.size(R.id.value, 30f * p.s); v.size(R.id.pnl, 14f * p.s); v.size(R.id.d24, 14f * p.s)
             v.size(R.id.cur, 17f * p.s); v.size(R.id.chDelta, 12.5f * p.s); CHIPS.forEach { v.size(it, 12.5f * p.s) }
-            v.size(R.id.legend, 13f * p.s)
+            v.size(R.id.legend, 12f * p.s)
             ROWS.forEach { r ->
                 v.size(r[1], 10f * p.s); (2..5).forEach { v.size(r[it], 14f * p.s) }
                 v.width(r[3], 52f * p.s); v.width(r[4], 80f * p.s); v.width(r[5], 60f * p.s)
@@ -281,7 +307,7 @@ class PortfolioWidget : AppWidgetProvider() {
                 val o = alloc.getJSONObject(i); val x = if (o.isNull("d24")) null else o.optDouble("d24")
                 Sl(o.optString("label"), o.optDouble("w"), x, o.optDouble("value") - (x ?: 0.0), PAL[i % PAL.size])
             }
-            val slots = if (p.rows > 0) p.rows else 5
+            val slots = if (p.rows > 0) p.rows else all.size   // legenda: todos (o texto quebra/encurta sozinho)
             val shown = if (all.size <= slots) all else all.take(slots - 1) + all.drop(slots - 1).let { rest ->
                 val known = rest.filter { it.d24 != null }
                 Sl("Outros", rest.sumOf { it.w }, if (known.isEmpty()) null else known.sumOf { it.d24!! }, known.sumOf { it.prior }, MUT)
@@ -292,7 +318,7 @@ class PortfolioWidget : AppWidgetProvider() {
             if (p.legend > 0) {
                 v.setInt(R.id.legend, "setMaxLines", p.legend)
                 val lg = SpannableStringBuilder()
-                shown.forEachIndexed { i, sl -> if (i > 0) lg.append("   "); lg.add("● ", sl.color).add(sl.label + " ", TEXT).add(num(sl.w, 0) + "%", MUT) }
+                shown.forEachIndexed { i, sl -> if (i > 0) lg.append("  "); lg.add("● ", sl.color).add(sl.label + " ", TEXT).add(num(sl.w, 0) + "%", MUT) }
                 v.setTextViewText(R.id.legend, lg)
             }
             val showAmt = p.amt && !hide
