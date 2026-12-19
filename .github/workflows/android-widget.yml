@@ -1,0 +1,50 @@
+# Compila o widget Android (android-widget/) e publica o APK na release "widget-latest" do repositório,
+# para instalar no telemóvel a partir do link da release. Corre quando o código do widget muda no main, ou à mão.
+name: Android widget
+
+on:
+  push:
+    branches: [main]
+    paths: ['android-widget/**', '.github/workflows/android-widget.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-widget
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Testes (desenho do widget com um resumo real)
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Chave de assinatura (secrets WIDGET_KEYSTORE_B64 e WIDGET_KEYSTORE_PASS)
+        env:
+          KS_B64: ${{ secrets.WIDGET_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::Faltam os secrets WIDGET_KEYSTORE_B64/WIDGET_KEYSTORE_PASS (ver android-widget/README.md)"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/widget.keystore"
+      - name: APK
+        env:
+          WIDGET_KEYSTORE: ${{ runner.temp }}/widget.keystore
+          WIDGET_KEYSTORE_PASS: ${{ secrets.WIDGET_KEYSTORE_PASS }}
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AssetsWidget-apk
+          path: android-widget/app/build/outputs/apk/release/app-release.apk
+      - name: Publicar na release widget-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk AssetsWidget.apk
+          gh release view widget-latest >/dev/null 2>&1 || gh release create widget-latest --title "Widget Android" --notes "APK do widget do portefólio. Instala por cima da versão anterior."
+          gh release upload widget-latest AssetsWidget.apk --clobber
