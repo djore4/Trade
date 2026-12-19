@@ -7,7 +7,8 @@
 // Body: { order_id: number }  (linha em status 'confirmed'; ou 'pending_confirm'
 // se cs_bot_state.auto_confirm=true). Usa a service role.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { bybitKeysFromEnv, bybitGet, bybitPost, fetchFilters, roundStep, roundTick } from '../_shared/bybit.ts';
+import { bybitKeysFromEnv, bybitPost, fetchFilters, roundStep, roundTick } from '../_shared/bybit.ts';
+import { GuardError, hasKeys, openPositionCount, placedToday, validRisk } from '../_shared/cs-guards.ts';
 import { guard } from '../_shared/auth.ts';
 
 const cors = {
@@ -17,8 +18,6 @@ const cors = {
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
-
-const utcDayStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -51,24 +50,25 @@ Deno.serve(async (req) => {
 
     // ── Guarda-costas (revalidados aqui) ──
     const keys = bybitKeysFromEnv();
-    if (!keys.apiKey || (!keys.apiSecret && !keys.privateKeyPem))
+    if (!hasKeys(keys))
       return json({ error: 'Credenciais Bybit da subconta não configuradas (falta API key + secret HMAC ou chave privada RSA).' }, 500);
 
-    // nº posições abertas reais na subconta
-    const pos = await bybitGet('/v5/position/list', 'category=linear&settleCoin=USDT', keys);
-    const openPos = (pos?.result?.list || []).filter((p: any) => Math.abs(+p.size) > 0).length;
+    // Fail-closed: erro a ler posições/ordens bloqueia (a linha fica 'confirmed' e expira pelo TTL).
+    if (!validRisk(row.risk_usd)) return json({ blocked: 'risk_usd inválido' }, 200);
+    let openPos: number, today: { count: number; risk: number };
+    try {
+      openPos = await openPositionCount(keys);
+      today = await placedToday(supa);
+    } catch (e) {
+      if (e instanceof GuardError) return json({ blocked: 'guard_unavailable', detail: e.message }, 200);
+      throw e;
+    }
     if (openPos >= st.max_open_positions)
       return json({ blocked: `max_open_positions (${openPos}/${st.max_open_positions})` }, 200);
-
-    // ordens já colocadas hoje + risco acumulado
-    const { data: today } = await supa.from('cs_bot_orders')
-      .select('risk_usd').eq('status', 'placed').gte('placed_at', utcDayStart());
-    const placedToday = (today || []).length;
-    const riskToday = (today || []).reduce((s: number, r: any) => s + (+r.risk_usd || 0), 0);
-    if (placedToday >= st.max_daily_orders)
-      return json({ blocked: `max_daily_orders (${placedToday}/${st.max_daily_orders})` }, 200);
-    if (riskToday + (+row.risk_usd || 0) > st.max_daily_risk_usd)
-      return json({ blocked: `max_daily_risk_usd (${(riskToday + (+row.risk_usd || 0)).toFixed(2)}/${st.max_daily_risk_usd})` }, 200);
+    if (today.count >= st.max_daily_orders)
+      return json({ blocked: `max_daily_orders (${today.count}/${st.max_daily_orders})` }, 200);
+    if (today.risk + +row.risk_usd > st.max_daily_risk_usd)
+      return json({ blocked: `max_daily_risk_usd (${(today.risk + +row.risk_usd).toFixed(2)}/${st.max_daily_risk_usd})` }, 200);
     if ((+row.notional || 0) > st.max_notional_usd)
       return json({ blocked: `max_notional_usd (${row.notional}/${st.max_notional_usd})` }, 200);
 

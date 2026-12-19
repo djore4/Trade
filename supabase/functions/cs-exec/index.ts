@@ -11,6 +11,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { bybitKeysFromEnv, bybitPost, fetchFilters, roundStep, roundTick } from '../_shared/bybit.ts';
 import { guard } from '../_shared/auth.ts';
+import { GuardError, hasKeys, openPositionCount, placedToday, validRisk } from '../_shared/cs-guards.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -20,7 +21,6 @@ const cors = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const utcDayStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
 const hourBucket = (d = new Date()) => '' + d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0') + String(d.getUTCHours()).padStart(2, '0');
 
 Deno.serve(async (req) => {
@@ -50,12 +50,22 @@ Deno.serve(async (req) => {
 
     // ── Guarda-costas (dinheiro real) ──
     const keys = bybitKeysFromEnv();
-    if (!keys.apiKey || (!keys.apiSecret && !keys.privateKeyPem)) return json({ error: 'Credenciais Bybit não configuradas.' }, 500);
+    if (!hasKeys(keys)) return json({ error: 'Credenciais Bybit não configuradas.' }, 500);
+    if (!validRisk(p.risk_usd)) return json({ blocked: 'risk_usd inválido' });
 
-    const { data: today } = await supa.from('cs_bot_orders').select('risk_usd').eq('status', 'placed').gte('placed_at', utcDayStart());
-    if ((today || []).length >= st.max_daily_orders) return json({ blocked: `max_daily_orders (${(today || []).length}/${st.max_daily_orders})` });
-    const riskToday = (today || []).reduce((s: number, r: any) => s + (+r.risk_usd || 0), 0);
-    if (riskToday + (+p.risk_usd || 0) > st.max_daily_risk_usd) return json({ blocked: `max_daily_risk_usd (${(riskToday + (+p.risk_usd || 0)).toFixed(2)}/${st.max_daily_risk_usd})` });
+    // Fail-closed: erro a ler posições/ordens bloqueia. O caminho manual respeita
+    // o mesmo teto de posições que o loop (antes não era verificado aqui).
+    let openPos: number, today: { count: number; risk: number };
+    try {
+      openPos = await openPositionCount(keys);
+      today = await placedToday(supa);
+    } catch (e) {
+      if (e instanceof GuardError) return json({ blocked: 'guard_unavailable', detail: e.message });
+      throw e;
+    }
+    if (openPos >= st.max_open_positions) return json({ blocked: `max_open_positions (${openPos}/${st.max_open_positions})` });
+    if (today.count >= st.max_daily_orders) return json({ blocked: `max_daily_orders (${today.count}/${st.max_daily_orders})` });
+    if (today.risk + +p.risk_usd > st.max_daily_risk_usd) return json({ blocked: `max_daily_risk_usd (${(today.risk + +p.risk_usd).toFixed(2)}/${st.max_daily_risk_usd})` });
     if ((+p.notional || 0) > st.max_notional_usd) return json({ blocked: `max_notional_usd (${(+p.notional || 0).toFixed(0)}/${st.max_notional_usd})` });
 
     // Registo base da ordem (snapshot do cartão).

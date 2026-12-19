@@ -11,7 +11,8 @@ import {
   buildConfig, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
   type Candidate, type Kline, type LSR,
 } from '../_shared/cs-engine.ts';
-import { bybitKeysFromEnv, bybitGet } from '../_shared/bybit.ts';
+import { bybitKeysFromEnv } from '../_shared/bybit.ts';
+import { GuardError, openPositionCount, pendingCount } from '../_shared/cs-guards.ts';
 import { guard } from '../_shared/auth.ts';
 
 const cors = {
@@ -78,18 +79,17 @@ Deno.serve(async (req) => {
     });
     if (st.min_confidence != null) cfg.minConfidence = +st.min_confidence;
 
-    // Slots livres = teto − posições reais abertas na subconta.
-    let freeSlots = st.max_open_positions;
-    const keys = bybitKeysFromEnv();
-    if (keys.apiKey && (keys.apiSecret || keys.privateKeyPem)) {
-      const pos = await bybitGet('/v5/position/list', 'category=linear&settleCoin=USDT', keys);
-      const openPos = (pos?.result?.list || []).filter((p: any) => Math.abs(+p.size) > 0).length;
-      freeSlots = Math.max(0, st.max_open_positions - openPos);
+    // Slots livres = teto − posições reais abertas na subconta − fila.
+    // Fail-closed: sem credenciais ou sem resposta válida, não enfileira nada.
+    let freeSlots: number;
+    try {
+      const openPos = await openPositionCount(bybitKeysFromEnv());
+      const queued = await pendingCount(supa);
+      freeSlots = Math.max(0, st.max_open_positions - openPos - queued);
+    } catch (e) {
+      if (e instanceof GuardError) return json({ skipped: 'guard_unavailable', detail: e.message });
+      throw e;
     }
-    // Menos os que já estão na fila à espera de confirmação/colocação.
-    const { count: pendingCount } = await supa.from('cs_bot_orders')
-      .select('*', { count: 'exact', head: true }).in('status', ['pending_confirm', 'confirmed', 'placing']);
-    freeSlots = Math.max(0, freeSlots - (pendingCount ?? 0));
     if (freeSlots <= 0) return json({ scanned: 0, enqueued: 0, note: 'sem slots livres' });
 
     // ── Universo ──
