@@ -310,9 +310,9 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 @media (min-width:900px){.wgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 
 /* Trade (posições abertas + gráfico de velas) */
-.tchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tchips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tchips::-webkit-scrollbar{display:none}
-.tchip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-width:96px;text-align:left}
+.tchip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:6px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-width:96px;text-align:left}
 .tchip:hover{border-color:var(--mut)}
 .tchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));box-shadow:0 0 0 1px var(--accent) inset}
 .tchip b{font-size:13.5px}
@@ -325,10 +325,14 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .ctools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 2px 8px}
 .ctools .seg button{padding:5px 9px}
 .ctools .grow{flex:1}
-.tsum{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;row-gap:2px}
-.tsum .seg{justify-self:end}.tsum .seg button{padding:4px 9px;font-size:11.5px}
-.tsum .big{font-size:30px;line-height:1.15}.tsum .tsv{font-size:24px;font-weight:700;text-align:right}
-.tsum .tss{font-size:12px}.tsum .r{text-align:right}
+/* topo do Trade numa só faixa: nº de posições + composição à esquerda, PnL + switch à direita */
+#tSummary{padding:9px 14px;margin-bottom:8px}
+.tsum{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.tsum .tsn{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1 1 auto}
+.tsum .tsn b{font-size:20px;font-weight:750;line-height:1}
+.tsum .tss{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsum .tsv{font-size:18px;font-weight:700;white-space:nowrap;margin-left:auto}
+.tsum .seg button{padding:3px 8px;font-size:11px}
 /* telemóvel: períodos, indicadores e ecrã inteiro numa só linha; os períodos encolhem (e deslizam se não couberem) */
 @media (max-width:699px){
   .ctools{gap:6px}.ctools .grow{display:none}
@@ -622,7 +626,7 @@ body.ai-open{overflow:hidden}
     <div class="pgrid">
       <section class="card" id="hero"><div id="heroBody"></div><div id="mkBody"></div>
         <div class="pfbox"><div class="pfhead"><div><div class="lbl">Evolução</div><div class="num" id="pfDelta" style="font-weight:600;font-size:14px">—</div></div>
-          <div class="seg" id="pfSeg"><button data-r="1h">1H</button><button data-r="4h">4H</button><button data-r="24h">24H</button><button data-r="1w">1W</button></div></div>
+          <div class="seg" id="pfSeg"><button data-r="1h">1H</button><button data-r="4h">4H</button><button data-r="24h">24H</button><button data-r="1w">1W</button><button data-r="1m">1M</button><button data-r="6m">6M</button></div></div>
           <div class="cwrap"><div id="pfChart"></div><div class="pflegend" id="pfLegend"></div><div id="pfMsg">A carregar histórico…</div></div>
           <div class="foot" id="pfNote" style="margin-top:6px;font-size:10.5px"></div></div></section>
       <section class="card" id="alloc"></section>
@@ -1096,7 +1100,7 @@ async function loadDayDelta() {
       jobs.push(histCandles('yahoo', yahooSym(tk, (st.instr[tk] || {}).shortName), R).then(c => { const f = priceAtFn(c); const p0 = f && h.price > 0 ? f(ago) : 0; if (p0 > 0) out.set(h.id, h.value * (1 - p0 / h.price)); else dd.miss = true; }).catch(() => { dd.miss = true; }));
     });
     if (M.fut.length) jobs.push(Promise.all(M.fut.map(f => histCandles('bybit', f.symbol, R).then(c => { const g = priceAtFn(c), p0 = g ? g(ago) : 0; if (!(p0 > 0)) return null;
-        const usd = AMP.futPnlUsd(f, p0, f.mark), e = conv(usd, 'USD', base); if (e != null) dd.fut.set(f.id, { amt: e, pct: (f.mark / p0 - 1) * 100 }); return usd; }).catch(() => null)))
+        const usd = AMP.futPnlUsd(f, p0, f.mark), e = conv(usd, 'USD', base); if (e != null) { dd.fut.set(f.id, { amt: e, pct: (f.mark / p0 - 1) * 100 }); out.set('bf:' + f.symbol, e); } return usd; }).catch(() => null)))
       .then(arr => {
         if (arr.some(x => x == null)) dd.miss = true;
         const ok = arr.filter(x => x != null); if (!ok.length) return;     // soma as posições com dados (melhor que nada)
@@ -1127,9 +1131,20 @@ function groupChg(hs, mode) {
   const val = known.reduce((a, h) => a + h.value, 0), d = known.reduce((a, h) => a + dd.map.get(h.id), 0), prior = val - d;
   return prior > 0 ? { pct: d / prior * 100, amt: d } : null;
 }
+// Modo Ativo: a equity Bybit é repartida pelas posições de futuros (margem + PnL de cada uma), para cada cripto aparecer
+// em separado. Ids 'bf:<símbolo>' (variação 24h em dd.map e série em pf.comp); a soma das partes é a equity da conta.
+function futParts(M, h) {
+  if (!h || h.kind !== 'bybit' || M.fut.length < 2) return [h];
+  const w = M.fut.map(f => Math.max(0, f.im + f.upl)), W = w.reduce((a, x) => a + x, 0), N = M.fut.reduce((a, f) => a + f.notional, 0);
+  return M.fut.map((f, i) => {
+    const k = W > 0 ? w[i] / W : N > 0 ? f.notional / N : 1 / M.fut.length, value = h.value * k, up = conv(f.upl, 'USD', base);
+    const pnl = up != null ? up : h.pnl * k, cost = value - pnl;
+    return { ...h, id: 'bf:' + f.symbol, label: f.coin, name: `${f.symbol} · futuros Bybit`, qty: f.size, value, cost, pnl, pnlPct: cost > 0 ? pnl / cost * 100 : 0 };
+  });
+}
 function allocSlices(M) {
   const map = new Map();
-  M.holdings.forEach(h => {
+  (allocBy === 'asset' ? M.holdings.flatMap(h => futParts(M, h)) : M.holdings).forEach(h => {
     if (h.value <= 0) return;
     const key = allocBy === 'cat' ? h.cat : allocBy === 'ccy' ? h.ccy : (h.kind === 'bybit' ? h.label + ' (fut.)' : h.label);
     const g = map.get(key) || { value: 0, hs: [] }; g.value += h.value; g.hs.push(h); map.set(key, g);
@@ -1176,10 +1191,12 @@ function renderStatus() {
   const stale = ageS > 120 ? `<span class="amber" title="Última atualização com sucesso">⚠ dados de há ${ageS < 3600 ? Math.round(ageS / 60) + ' min' : Math.round(ageS / 3600) + ' h'}</span>` : '';
   $('status').innerHTML = chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
     + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
-    + (() => { const sym = dyPick(); if (!sym) return ''; const f = M.fut.find(x => x.symbol === sym), c = dyCoinOf(sym);
-      // luz: cor = distância à liquidação (vermelho < 15%, laranja < 25%, verde acima)
-      const lc = f.liqDist == null ? 'var(--mut)' : f.liqDist < 15 ? 'var(--red)' : f.liqDist < 25 ? 'var(--amber)' : 'var(--green)';
-      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo do trade ${esc(c)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário ${esc(c)}${M.fut.length > 1 ? ` <small class="mut">+${M.fut.length - 1}</small>` : ''}</span>`; })()
+    + (() => { if (!dyPick()) return '';
+      // luz: cor = distância à liquidação da posição mais exposta (vermelho < 15%, laranja < 25%, verde acima)
+      const ds = M.fut.map(f => f.liqDist).filter(v => v != null), d = ds.length ? Math.min(...ds) : null;
+      const lc = d == null ? 'var(--mut)' : d < 15 ? 'var(--red)' : d < 25 ? 'var(--amber)' : 'var(--green)';
+      const coins = [...new Set(M.fut.map(f => dyCoinOf(f.symbol)))].join(' · ');
+      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário Crypto</span>`; })()
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
@@ -1249,7 +1266,7 @@ function capBlock(title, r, value, note, extra) {
 function heroCapital(hs, selValue) {
   const out = [], has = k => hs.some(h => h.kind === k);
   if (has('bybit')) {
-    const hb = hs.find(h => h.kind === 'bybit');
+    const hb = M.holdings.find(h => h.kind === 'bybit');
     if (flw.list == null) out.push(`<div class="hcap"><div class="hcapt">Bybit · capital depositado</div><div class="hcapn">${flw.busy || !flw.at ? 'a carregar…' : 'indisponível (código de acesso ou ligação)'}</div></div>`);
     else {
       const items = flw.list.map(f => ({ ts: Date.parse(f.ts), eur: toBase(+f.eur, +f.usd) })).filter(x => x.eur != null);
@@ -2236,13 +2253,12 @@ function renderTrade() {
   const days = acc ? pos.map(i => i.pnl != null && isFinite(i.pnl) ? { amt: i.pnl, pct: i.pct != null && isFinite(i.pct) ? i.pct : null } : null) : pos.map(dayOf),
     totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
   const futs = items.filter(i => i.kind === 'fut');
+  const nStk = pos.length - futs.length;
   $('tSummary').innerHTML = `<div class="tsum">
-    <div class="lbl">Posições abertas</div>
-    <div class="seg" id="tPnlSeg" role="group" aria-label="PnL"><button data-pm="day" class="${acc ? '' : 'on'}" title="PnL nas últimas 24 horas">PnL 24h</button><button data-pm="acc" class="${acc ? 'on' : ''}" title="PnL desde a compra/abertura">Acumulado</button></div>
-    <div class="big num">${pos.length}</div>
-    <div class="num tsv ${totPnl == null ? 'mut' : cls(totPnl)}">${totPnl == null ? '—' : smoney(totPnl)}</div>
-    <div class="mut tss">${futs.length} futuro${futs.length === 1 ? '' : 's'} · ${pos.length - futs.length} ação/ETF</div>
-    <div class="mut tss r">${M && M.effLev != null ? `alavancagem Bybit ${fmt(M.effLev, 1)}×` : ''}</div></div>`;
+    <div class="tsn"><b class="num">${pos.length}</b><span class="lbl">posiç${pos.length === 1 ? 'ão' : 'ões'}</span>
+      <span class="mut tss" title="${M && M.effLev != null ? 'Alavancagem efetiva da conta Bybit (nocional / equity)' : ''}">${futs.length} fut.${nStk ? ` · ${nStk} ação/ETF` : ''}${M && M.effLev != null ? ` · alav. ${fmt(M.effLev, 1)}×` : ''}</span></div>
+    <div class="num tsv ${totPnl == null ? 'mut' : cls(totPnl)}" title="${acc ? 'PnL acumulado das posições abertas' : 'PnL das posições abertas nas últimas 24 h'}">${totPnl == null ? '—' : smoney(totPnl)}</div>
+    <div class="seg" id="tPnlSeg" role="group" aria-label="PnL"><button data-pm="day" class="${acc ? '' : 'on'}" title="PnL nas últimas 24 horas">24h</button><button data-pm="acc" class="${acc ? 'on' : ''}" title="PnL desde a compra/abertura">Acum.</button></div></div>`;
 
   $('tChips').innerHTML = items.map((i, k) => { const d = days[k]; return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
     <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${d ? `<span class="pc num ${cls(d.amt)}">${d.pct != null ? pct(d.pct, 1) + ' · ' : ''}${smoney(d.amt)}</span>` : '<span class="pc mut">—</span>'}</button>`; }).join('');
@@ -2782,15 +2798,17 @@ function confetti() {
   requestAnimationFrame(step);
 }
 
-/* ── Evolução do portefólio por período (1H / 4H / 24H / 1W) ─────────────────────
+/* ── Evolução do portefólio por período (1H / 4H / 24H / 1W / 1M / 6M) ─────────────────────
    Reconstruída a partir do histórico de preços de mercado das posições atuais (velas Bybit/Yahoo + câmbio),
    por isso é igual em qualquer dispositivo e funciona logo ao abrir, mesmo depois de dias sem uso.
    Pressuposto: as posições de hoje já existiam em todo o período (ignora compras, vendas e depósitos). */
 const PFR = {
-  '1h':  { step: 60,   win: 3600,   by: '1',  yi: '1m',  yr: '1d',  lim: 70,  label: '1H' },
-  '4h':  { step: 300,  win: 14400,  by: '5',  yi: '5m',  yr: '5d',  lim: 60,  label: '4H' },
-  '24h': { step: 900,  win: 86400,  by: '15', yi: '15m', yr: '5d',  lim: 110, label: '24H' },
-  '1w':  { step: 3600, win: 604800, by: '60', yi: '60m', yr: '1mo', lim: 180, label: '1W' },
+  '1h':  { step: 60,   win: 3600,   by: '1',  yi: '1m',  yr: '1d',  lim: 70,  label: '1H', txt: 'na última hora' },
+  '4h':  { step: 300,  win: 14400,  by: '5',  yi: '5m',  yr: '5d',  lim: 60,  label: '4H', txt: 'nas últimas 4 h' },
+  '24h': { step: 900,  win: 86400,  by: '15', yi: '15m', yr: '5d',  lim: 110, label: '24H', txt: 'nas últimas 24 h' },
+  '1w':  { step: 3600, win: 604800, by: '60', yi: '60m', yr: '1mo', lim: 180, label: '1W', txt: 'na última semana' },
+  '1m':  { step: 14400, win: 2592000, by: '240', yi: '60m', yr: '3mo', lim: 200, label: '1M', txt: 'no último mês' },
+  '6m':  { step: 86400, win: 15552000, by: 'D', yi: '1d', yr: '1y', lim: 200, label: '6M', txt: 'nos últimos 6 meses' },
 };
 const pf = { chart: null, series: null, line: null, range: store.get('pf-range', '24h'), key: '', at: 0, busy: false, data: [], missing: 0, times: [], comp: new Map() };
 if (!PFR[pf.range]) pf.range = '24h';
@@ -2865,7 +2883,7 @@ function paintPf() {
   if (cost > 0) pf.line = pf.series.createPriceLine({ price: cost, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Investido' });
   pf.chart.timeScale().fitContent();
   const d = last - first;
-  $('pfDelta').innerHTML = `<span class="${cls(d)}">${smoney(d, base, base === 'BTC' ? 6 : 2)} · ${pct(first ? d / first * 100 : 0, 2)}</span> <span class="mut" style="font-weight:400">${sel ? esc(sel.label) + ' · ' : ''}nas últimas ${PFR[pf.range].label}</span>`;
+  $('pfDelta').innerHTML = `<span class="${cls(d)}">${smoney(d, base, base === 'BTC' ? 6 : 2)} · ${pct(first ? d / first * 100 : 0, 2)}</span> <span class="mut" style="font-weight:400">${sel ? esc(sel.label) + ' · ' : ''}${PFR[pf.range].txt}</span>`;
 }
 async function loadPfHistory() {
   if (pf.busy || !M || !M.holdings.length || !ensurePfChart()) return;
@@ -2923,6 +2941,9 @@ async function loadPfHistory() {
         const eq = Math.max(0, eq0 + fut.reduce((a, x) => a + (x.P ? AMP.futPnlUsd(x.f, x.p0, x.P(t)) || 0 : 0), 0));
         return M.b.value * (eq0 > 0 ? eq / eq0 : 0) * (rate('USD', t) / u0);
       }));
+      // partes por cripto (modo Ativo): quota da equity de agora + PnL da própria posição ao longo do período
+      futParts(M, hb).forEach((p, i) => { if (p === hb) return; const x = fut[i];
+        comp.set(p.id, times.map(t => eq0 > 0 ? Math.max(0, p.value / M.b.value * eq0 + (x.P ? AMP.futPnlUsd(x.f, x.p0, x.P(t)) || 0 : 0)) * (M.b.value / eq0) * (rate('USD', t) / u0) : 0)); });
     }
     pf.times = times; pf.comp = comp;
     pf.at = Date.now(); pfSetMsg(''); paintPf();
