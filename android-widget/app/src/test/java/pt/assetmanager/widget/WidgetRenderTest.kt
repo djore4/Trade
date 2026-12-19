@@ -3,7 +3,9 @@ package pt.assetmanager.widget
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -14,8 +16,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.math.abs
 
-/** Desenha o widget com um resumo real da função am-widget e verifica textos; guarda PNGs em build/widget-*.png. */
+/** Desenha o widget com um resumo real da função am-widget, em vários tamanhos, e verifica textos e que nada fica
+ *  cortado nem esticado; guarda PNGs em build/widget-*.png. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -23,62 +27,115 @@ class WidgetRenderTest {
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val sample = javaClass.classLoader!!.getResource("sample.json").readText()
 
-    // 4×3 num telemóvel típico ≈ 330×230 dp (o mínimo da variante completa); a compacta a partir de 100 dp de altura
-    private fun draw(name: String, compact: Boolean = false, hDp: Int = 230): View {
+    private fun state(hidden: Boolean = false, cur: String = "EUR", range: String = "24h", error: String? = null) =
+        Store(ctx).apply { secret = "x"; lastJson = sample; this.hidden = hidden; this.cur = cur; this.range = range; loading = false; this.error = error }
+
+    private fun draw(name: String, wDp: Int, hDp: Int): View {
         val root = FrameLayout(ctx)
-        val v = PortfolioWidget.build(ctx, compact).apply(ctx, root)
+        val v = PortfolioWidget.build(ctx, wDp.toFloat(), hDp.toFloat()).apply(ctx, root)
         val d = ctx.resources.displayMetrics.density
-        val w = (330 * d).toInt(); val h = (hDp * d).toInt()
+        val w = (wDp * d).toInt(); val h = (hDp * d).toInt()
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         v.layout(0, 0, w, h)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { drawColor(0xFF2A2F3A.toInt()) }.let { v.draw(it) }
         File("build/widget-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        // nada pode ficar cortado: o fundo da última vista visível tem de caber dentro da área útil
-        val last = (v as android.view.ViewGroup).let { g -> (0 until g.childCount).map { g.getChildAt(it) }.last { it.visibility == View.VISIBLE } }
-        assertTrue("conteúdo cortado: ${last.bottom} > ${h - v.paddingBottom}", last.bottom <= h - v.paddingBottom)
+        // nada pode ficar cortado: medido sem limite de altura, o conteúdo tem de caber (o LinearLayout encolhe a última
+        // vista em vez de a pôr fora, por isso medir só o fundo dela não chega)
+        val g = v as ViewGroup
+        val need = FrameLayout(ctx).let { _ ->
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            (0 until g.childCount).map { g.getChildAt(it) }.filter { it.visibility != View.GONE }
+                .sumOf { it.measuredHeight + (it.layoutParams as ViewGroup.MarginLayoutParams).let { m -> m.topMargin + m.bottomMargin } } + v.paddingTop + v.paddingBottom
+        }
+        assertTrue("$name: conteúdo cortado: precisa de $need px, tem $h", need <= h)
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
+        // imagens ao tamanho exato (sem esticar): a vista tem o tamanho do bitmap
+        listOf(R.id.bar, R.id.chart).forEach { id ->
+            val iv = v.findViewById<ImageView>(id)
+            if (iv.isShown && iv.drawable != null) {
+                assertTrue("$name: imagem esticada ${iv.width}x${iv.height} vs ${iv.drawable.intrinsicWidth}x${iv.drawable.intrinsicHeight}",
+                    abs(iv.width - iv.drawable.intrinsicWidth) <= 2 && abs(iv.height - iv.drawable.intrinsicHeight) <= 2)
+            }
+        }
         return v
     }
-    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace('\u202F', ' ')
+    private fun View.shown(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
+    private fun View.rows() = listOf(R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4).count { shown(it) }
 
-    @Test fun mostraValores() {
-        Store(ctx).apply { secret = "x"; lastJson = sample; hidden = false; loading = false; error = null }
-        val v = draw("valores")
-        assertEquals("8 129,63 €", v.text(R.id.value).replace('\u202F', ' '))
-        assertTrue(v.text(R.id.pnl), v.text(R.id.pnl).contains("vs investido") && v.text(R.id.pnl).contains("breakeven"))
-        assertTrue(v.text(R.id.d24), v.text(R.id.d24).startsWith("24h −"))
-        assertEquals("AAPL", v.text(R.id.r0lab))
-        assertEquals("Outros", v.text(R.id.r4lab))          // 6 grupos → 4 + Outros
-        assertEquals("28,3%", v.text(R.id.r0w)); assertEquals("10,3%", v.text(R.id.r4w))   // vírgula decimal em todas as linhas
-        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.row4).visibility)
+    @Test fun tamanhosNadaCortado() {
+        state()
+        // (largura × altura em dp): 4×3 típico, o do utilizador, alto, baixo, estreito, ecrã inteiro
+        listOf(330 to 230, 395 to 280, 395 to 420, 330 to 130, 220 to 230, 400 to 600, 250 to 180).forEach { (w, h) -> draw("${w}x$h", w, h) }
     }
 
-    @Test fun compactoSemLinhas() {
-        Store(ctx).apply { secret = "x"; lastJson = sample; hidden = false; loading = false; error = null }
-        val v = draw("compacto", compact = true, hDp = 150)
-        assertEquals(View.GONE, v.findViewById<View>(R.id.row0).visibility)
-        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.bar).visibility)
+    @Test fun tamanhosEmBitcoinNadaCortado() {
+        state(cur = "BTC", range = "6m")   // o ₿ usa uma fonte de recurso mais alta
+        listOf(330 to 230, 395 to 280, 395 to 420, 330 to 130, 220 to 230, 250 to 180).forEach { (w, h) -> draw("btc-${w}x$h", w, h) }
+    }
+
+    @Test fun conteudoCresceComOTamanho() {
+        state()
+        val small = draw("p-baixo", 330, 130); val mid = draw("p-medio", 395, 280); val tall = draw("p-alto", 395, 420)
+        assertTrue(!small.shown(R.id.chartBox))
+        assertTrue(mid.shown(R.id.chartBox) && mid.shown(R.id.bar))
+        assertTrue(tall.shown(R.id.chartBox)); assertEquals(5, tall.rows())
+        assertTrue(tall.findViewById<ImageView>(R.id.chart).height > mid.findViewById<ImageView>(R.id.chart).height)
+        val ts = { v: View -> v.findViewById<TextView>(R.id.value).textSize }
+        assertTrue("letra proporcional", ts(tall) > ts(small) || ts(mid) > ts(small))
+    }
+
+    @Test fun mostraValoresEVariacaoPorAtivo() {
+        state()
+        val v = draw("valores", 395, 420)
+        assertEquals("8 129,63 €", v.text(R.id.value))
+        assertTrue(v.text(R.id.pnl), v.text(R.id.pnl).contains("vs investido") && v.text(R.id.pnl).contains("breakeven"))
+        assertTrue(v.text(R.id.d24), v.text(R.id.d24).startsWith("24h −") && v.text(R.id.d24).contains("€"))
+        assertEquals("AAPL", v.text(R.id.r0lab))
+        assertEquals("Outros", v.text(R.id.r4lab))          // 6 grupos → 4 + Outros
+        assertEquals("28,3%", v.text(R.id.r0w))
+        assertTrue(v.text(R.id.r0a), v.text(R.id.r0a).endsWith(" €") && v.text(R.id.r0a).matches(Regex("[+−].*")))   // variação 24h em €
+        assertTrue(v.text(R.id.r0d), v.text(R.id.r0d).endsWith("%"))
+        assertEquals("€", v.text(R.id.cur))
+        assertTrue(v.text(R.id.chDelta), v.text(R.id.chDelta).contains("24 h"))
+        assertEquals("24H", v.text(R.id.c0))
+    }
+
+    @Test fun dolarEBitcoin() {
+        state(cur = "USD")
+        val u = draw("usd", 395, 420)
+        assertEquals("8 780,00 US$", u.text(R.id.value))                 // 8129,63 € × 1,08
+        assertEquals("$", u.text(R.id.cur))
+        assertTrue(u.text(R.id.r0a), u.text(R.id.r0a).endsWith("US$"))
+        state(cur = "BTC", range = "6m")
+        val b = draw("btc", 395, 420)
+        assertEquals("₿0,092421", b.text(R.id.value))                    // 8780 / 95000
+        assertEquals("₿", b.text(R.id.cur))
+        assertTrue(b.text(R.id.chDelta), b.text(R.id.chDelta).contains("₿") && b.text(R.id.chDelta).contains("6 meses"))
     }
 
     @Test fun escondeMontantes() {
-        Store(ctx).apply { secret = "x"; lastJson = sample; hidden = true; loading = false; error = null }
-        val v = draw("escondido")
+        state(hidden = true)
+        val v = draw("escondido", 395, 420)
         assertEquals("•••• €", v.text(R.id.value))
         assertTrue(v.text(R.id.pnl), !v.text(R.id.pnl).contains("€") && v.text(R.id.pnl).contains("%"))
         assertTrue(v.text(R.id.d24), !v.text(R.id.d24).contains("€"))
+        assertTrue(v.text(R.id.chDelta), !v.text(R.id.chDelta).contains("€"))
+        assertTrue(!v.shown(R.id.r0a) && v.shown(R.id.r0d))
     }
 
     @Test fun erroMantemUltimosDados() {
-        Store(ctx).apply { secret = "x"; lastJson = sample; hidden = false; loading = false; error = "sem ligação" }
-        val v = draw("erro")
+        state(error = "sem ligação")
+        val v = draw("erro", 330, 230)
         assertTrue(v.text(R.id.`when`), v.text(R.id.`when`).startsWith("⚠ sem ligação"))
-        assertEquals("8 129,63 €", v.text(R.id.value).replace('\u202F', ' '))
+        assertEquals("8 129,63 €", v.text(R.id.value))
     }
 
     @Test fun semCodigoPedeConfiguracao() {
         Store(ctx).apply { secret = ""; lastJson = null }
-        val v = draw("config")
+        val v = draw("config", 330, 230)
         assertEquals("Configurar", v.text(R.id.value))
-        assertEquals(View.GONE, v.findViewById<View>(R.id.row0).visibility)
+        assertEquals(0, v.rows()); assertTrue(!v.shown(R.id.chartBox))
     }
 }

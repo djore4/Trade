@@ -19,6 +19,14 @@ class Store(ctx: Context) {
     var hidden: Boolean
         get() = p.getBoolean("hidden", false)
         set(v) = p.edit().putBoolean("hidden", v).apply()
+    /** Moeda mostrada no widget: EUR, USD ou BTC (o servidor manda EUR + câmbio). */
+    var cur: String
+        get() = p.getString("cur", "EUR") ?: "EUR"
+        set(v) = p.edit().putString("cur", v).apply()
+    /** Período do gráfico de evolução: 24h, 1w, 1m ou 6m. */
+    var range: String
+        get() = p.getString("range", "24h") ?: "24h"
+        set(v) = p.edit().putString("range", v).apply()
     var loading: Boolean
         get() = p.getBoolean("loading", false)
         set(v) = p.edit().putBoolean("loading", v).apply()
