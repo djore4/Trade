@@ -16,7 +16,7 @@
 // enabled=false desliga tudo (nem regista).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
-  ENGINE_VERSION, buildConfig, isCryptoInstrument, isScannableCoin, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
+  ENGINE_VERSION, buildConfig, isCryptoInstrument, isScannableCoin, evaluateCandidate, isSuggestion, rejectReasons, sigKey, coinOf, csSetupType,
   type Candidate, type Kline, type LSR,
 } from '../_shared/cs-engine.ts';
 import { bybitKeysFromEnv } from '../_shared/bybit.ts';
@@ -189,6 +189,24 @@ Deno.serve(async (req) => {
     const fetchErrors = enrich.filter(c => c.err).length;
     const coreErrors = enrich.filter(c => c.err && core.has(c.symbol)).length;
 
+    // ── Diagnóstico: porque é que os pares não passam (não muda decisões) ──
+    // first = 1.º filtro chumbado; any = todos os chumbados; only = único filtro chumbado
+    // (se só esse fosse aliviado, o par passava); core_first = 1.º motivo só na lista core.
+    const rejects: Record<string, Record<string, number>> = { first: {}, any: {}, only: {}, core_first: {} };
+    const inc = (o: Record<string, number>, k: string) => { o[k] = (o[k] ?? 0) + 1; };
+    const nearAll: any[] = [];
+    for (const c of enrich) {
+      if (c.err) continue;
+      const rs = rejectReasons(c, cfg);
+      if (c.dir) nearAll.push({ s: c.symbol, core: core.has(c.symbol), score: +(c.score ?? 0).toFixed(1), conf: +(c.confidence ?? 0).toFixed(1),
+        stop: c.plan ? +c.plan.stopPct.toFixed(2) : null, rr: c.plan ? +c.plan.blendedRR.toFixed(2) : null, why: rs });
+      if (!rs.length) continue;
+      inc(rejects.first, rs[0]); rs.forEach(g => inc(rejects.any, g));
+      if (rs.length === 1) inc(rejects.only, rs[0]);
+      if (core.has(c.symbol)) inc(rejects.core_first, rs[0]);
+    }
+    const near = nearAll.sort((a, b) => a.why.length - b.why.length || b.score - a.score).slice(0, 6);
+
     const sug = enrich
       .filter(c => !c.err && c.dir !== 0 && isSuggestion(c, cfg))
       .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
@@ -268,12 +286,12 @@ Deno.serve(async (req) => {
       engine_version: ENGINE_VERSION, scanned: enrich.length, core_scanned: enrich.filter(c => core.has(c.symbol)).length,
       fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
       candidates: sug.length, core_candidates: coreCandidates, logged, enqueued, slot_note: slotNote,
-      duration_ms: Date.now() - t0, retries: net.retries, recovered,
+      duration_ms: Date.now() - t0, retries: net.retries, recovered, rejects, near,
     });
 
     return json({
       fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
-      retries: net.retries, recovered, run_log_error: runErr?.message ?? null,
+      retries: net.retries, recovered, rejects, near, run_log_error: runErr?.message ?? null,
       scanned: enrich.length, candidates: sug.length, core_candidates: coreCandidates, logged, log_error: logError,
       freeSlots, slot_note: slotNote, enqueued, queued,
       engine_version: ENGINE_VERSION, mode: st.auto_confirm ? 'auto' : 'semi', dry_run: st.dry_run,

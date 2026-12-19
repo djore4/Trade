@@ -40,3 +40,40 @@ test('render: escapa texto, mostra revisão agendada e lista', () => {
   assert.equal(B.render(null), '<div class="card"><div class="empty">Sem dados.</div></div>');
 });
 test('se: 1/√n', () => { assert.equal(B.se(100), 0.1); assert.equal(B.se(0), null); });
+
+test('render: motivos de rejeição ordenados por único motivo e pares perto de passar', () => {
+  const d = base();
+  d.last24.rejects_runs = 2;
+  d.last24.rejects = { first: { score: 100, stop: 4 }, any: { score: 120, confianca: 90, stop: 30 }, only: { stop: 6, score: 2 }, core_first: { score: 30 } };
+  d.runs[0].near = [{ s: 'SOLUSDT', core: true, score: 24.1, conf: 3.6, stop: 4.6, rr: 2.1, why: ['stop'] }];
+  const h = B.render(d, NOW);
+  assert.match(h, /Porque não há sinais · 2 corridas/);
+  assert.ok(h.indexOf('Stop &gt; máximo') < h.indexOf('Score baixo'));   // stop tem mais "único motivo"
+  assert.match(h, /SOLUSDT/); assert.match(h, /4,6%/);
+  delete d.last24.rejects; assert.doesNotMatch(B.render(d, NOW), /Porque não há sinais/);
+});
+
+test('nível 1: três perguntas em linguagem simples', () => {
+  const a = B.answers(base(), NOW);
+  assert.equal(a.length, 3);
+  assert.equal(a[0].c, 'amber'); assert.match(a[0].a, /falhas/);        // 27% de erros
+  assert.match(a[1].a, /Ainda não/); assert.match(a[2].a, /são precisos pelo menos 30/);
+  const d = base(); d.last24.error_rate = 0; d.sample.all = { n: 50, hours: 20, settled: 100, avg_r: 0.3 }; d.sample.core = { n: 30 };
+  const b = B.answers(d, NOW);
+  assert.equal(b[0].c, 'pos'); assert.match(b[1].a, /30 nas 20 moedas/); assert.equal(b[2].c, 'pos');
+});
+test('nível 2: funil da lista core a partir do 1.º motivo', () => {
+  const f = B.funnel({ core_scanned: 20, core_fetch_errors: 0, rejects: { core_first: { direcao: 12, score: 7, confianca: 1 } } });
+  assert.equal(f.total, 20);
+  assert.deepEqual(f.rows.map(r => r.left), [8, 1, 1, 0, 0]);
+  assert.equal(f.signals, 0);
+  assert.equal(B.funnel({}), null);
+});
+test('render: resumo e funil no topo, detalhe recolhido', () => {
+  const d = base(); d.runs[0].rejects = { core_first: { direcao: 12, score: 8 } };
+  const h = B.render(d, NOW);
+  assert.ok(h.indexOf('Em resumo') < h.indexOf('Onde as moedas param'));
+  assert.ok(h.indexOf('Próxima decisão') < h.indexOf('<details'));
+  assert.match(h, /12 param aqui/);
+  assert.equal((h.match(/<details class="bdet">/g) || []).length, 4);
+});

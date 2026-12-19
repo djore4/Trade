@@ -508,6 +508,26 @@ export function isSuggestion(c: Candidate, cfg: CsConfig): boolean {
   return true;
 }
 
+// Motivos de rejeição — só diagnóstico (não muda decisões). Lista TODOS os filtros que o candidato
+// chumba, pela ordem de GATES. Vazio ⇔ isSuggestion() verdadeiro (com direção definida).
+// Sem direção não há plano, por isso 'direcao' vem sempre com 'plano'.
+export const GATES = ['direcao', 'score', 'plano', 'custos', 'rr', 'confianca', 'stop', 'liquidez'] as const;
+export type Gate = typeof GATES[number];
+export function rejectReasons(c: Candidate, cfg: CsConfig): Gate[] {
+  const r: Gate[] = [];
+  if (!c.dir) r.push('direcao');
+  if ((c.score ?? 0) < cfg.scoreThreshold) r.push('score');
+  if (!c.plan) r.push('plano');
+  else {
+    if (c.plan.rejectedCost) r.push('custos');
+    if (c.plan.rejectedRR) r.push('rr');
+  }
+  if ((c.confidence ?? 0) < cfg.minConfidence) r.push('confianca');
+  if (c.plan && (!(c.plan.stopPct > 0) || c.plan.stopPct > cfg.maxStopPct)) r.push('stop');
+  if (cfg.requireHealthyLiq && c.lowLiq) r.push('liquidez');
+  return r;
+}
+
 // Chave de dedup — 1 por moeda/lado/hora (espelho de csLogSuggestions).
 export function sigKey(symbol: string, dir: number, d = new Date()): string {
   const side = dir > 0 ? 'long' : 'short';
