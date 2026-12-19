@@ -1,6 +1,6 @@
 // Testes do sizing por risco do motor CryptoScan.  Correr: deno test supabase/functions/_shared/
 import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
-import { buildConfig, csTradePlan, isCryptoInstrument, isScannableCoin, isSuggestion, rejectReasons, type Candidate } from './cs-engine.ts';
+import { buildConfig, csTradePlan, isCryptoInstrument, isScannableCoin, isSuggestion, rejectReasons, encodePair, simKnobs, simPass, type Candidate } from './cs-engine.ts';
 
 // Velas de 15m sintéticas à volta de 100, com range suficiente para TPs não serem cortados.
 const k15 = (() => {
@@ -87,4 +87,21 @@ Deno.test('rejectReasons: lista todos os filtros chumbados e é coerente com isS
   const bad = { ...ok, plan: { ...ok.plan!, rejected: true, rejectedRR: true } };
   assertEquals(rejectReasons(bad, cfg), ['rr']);
   assert(!isSuggestion(bad, cfg));
+});
+
+Deno.test('simulador: com os limites atuais, simPass(encodePair(c)) == isSuggestion(c)', () => {
+  const cfg = buildConfig({ sensitivity: 'balanced' });
+  const plan = csTradePlan(100, 1, 1, 100, null, 12, 'ranging', cfg)!;
+  const ok: Candidate = { symbol: 'XUSDT', coin: 'X', price: 100, chg24: 0, fr: 0, turnover: 50e6, lowLiq: false, dir: 1,
+    score: 40, confidence: 6, plan: { ...plan, rejected: false, rejectedCost: false, rejectedRR: false, stopPct: 2 } };
+  const k = simKnobs(cfg);
+  const cases: Candidate[] = [ok, { ...ok, score: 10 }, { ...ok, confidence: 2 }, { ...ok, lowLiq: true },
+    { ...ok, plan: { ...ok.plan!, stopPct: 5 } }, { ...ok, dir: 0, plan: null },
+    { ...ok, plan: { ...ok.plan!, rejected: true, rejectedCost: true } },
+    { ...ok, score: cfg.scoreThreshold - 0.001 }, { ...ok, confidence: cfg.minConfidence - 0.001 },
+    { ...ok, plan: { ...ok.plan!, stopPct: cfg.maxStopPct + 0.001 } }];
+  for (const c of cases) assertEquals(simPass(encodePair(c, true), k), c.dir !== 0 && isSuggestion(c, cfg), JSON.stringify([c.score, c.confidence, c.plan?.stopPct, c.lowLiq]));
+  assert(simPass(encodePair({ ...ok, score: 18 }, true), { ...k, score: 16 }));
+  assert(!simPass(encodePair({ ...ok, lowLiq: true }, false), k));
+  assert(simPass(encodePair({ ...ok, lowLiq: true }, false), { ...k, liq: false }));
 });

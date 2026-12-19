@@ -553,3 +553,26 @@ export function isCryptoInstrument(symbolType: string | null | undefined, baseCo
   if (t !== '' && t !== 'innovation') return false;
   return !NON_CRYPTO_BASES.has(baseCoin.toUpperCase());
 }
+
+// ── Simulador "e se…" (só diagnóstico) ──────────────────────────────────────
+// Linha compacta por par e por corrida: [símbolo, core 0|1, dir, score, confiança, stop %, flags].
+// flags: 1 = tem plano, 2 = chumba custos, 4 = chumba R:R, 8 = liquidez baixa.
+// Arredondamentos conservadores (score/confiança para baixo, stop para cima): a simulação nunca
+// dá um par como aprovado quando o valor real ficava do lado errado de um limite com 2 casas decimais.
+export type SimPair = [string, 0 | 1, number, number, number, number | null, number];
+export interface SimKnobs { score: number; conf: number; stop: number; liq: boolean }
+const fl2 = (x: number) => Math.floor(x * 100) / 100, ce2 = (x: number) => Math.ceil(x * 100) / 100;
+export function encodePair(c: Candidate, isCore: boolean): SimPair {
+  const p = c.plan;
+  const f = (p ? 1 : 0) | (p?.rejectedCost ? 2 : 0) | (p?.rejectedRR ? 4 : 0) | (c.lowLiq ? 8 : 0);
+  return [c.symbol, isCore ? 1 : 0, c.dir ?? 0, fl2(c.score ?? 0), fl2(c.confidence ?? 0), p ? ce2(p.stopPct) : null, f];
+}
+export function simKnobs(cfg: CsConfig): SimKnobs {
+  return { score: cfg.scoreThreshold, conf: cfg.minConfidence, stop: cfg.maxStopPct, liq: cfg.requireHealthyLiq };
+}
+// Mesma regra que o filtro de sinais do cs-bot (dir ≠ 0 && isSuggestion). lib/bot.js tem uma cópia: manter iguais.
+export function simPass(r: SimPair, k: SimKnobs): boolean {
+  const [, , dir, score, conf, stop, f] = r;
+  return dir !== 0 && score >= k.score && (f & 1) === 1 && (f & 6) === 0 && conf >= k.conf
+    && stop != null && stop > 0 && stop <= k.stop && !(k.liq && (f & 8));
+}

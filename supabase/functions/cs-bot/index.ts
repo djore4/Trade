@@ -16,7 +16,7 @@
 // enabled=false desliga tudo (nem regista).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
-  ENGINE_VERSION, buildConfig, isCryptoInstrument, isScannableCoin, evaluateCandidate, isSuggestion, rejectReasons, sigKey, coinOf, csSetupType,
+  ENGINE_VERSION, buildConfig, isCryptoInstrument, isScannableCoin, evaluateCandidate, isSuggestion, rejectReasons, encodePair, simKnobs, sigKey, coinOf, csSetupType,
   type Candidate, type Kline, type LSR,
 } from '../_shared/cs-engine.ts';
 import { bybitKeysFromEnv } from '../_shared/bybit.ts';
@@ -206,6 +206,8 @@ Deno.serve(async (req) => {
       if (core.has(c.symbol)) inc(rejects.core_first, rs[0]);
     }
     const near = nearAll.sort((a, b) => a.why.length - b.why.length || b.score - a.score).slice(0, 6);
+    // Valores por par para o simulador "e se…" do tab Análise (cs-dash ?sim=1). Só leitura, não muda decisões.
+    const pairs = { k: simKnobs(cfg), p: enrich.filter(c => !c.err).map(c => encodePair(c, core.has(c.symbol))) };
 
     const sug = enrich
       .filter(c => !c.err && c.dir !== 0 && isSuggestion(c, cfg))
@@ -286,7 +288,7 @@ Deno.serve(async (req) => {
       engine_version: ENGINE_VERSION, scanned: enrich.length, core_scanned: enrich.filter(c => core.has(c.symbol)).length,
       fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
       candidates: sug.length, core_candidates: coreCandidates, logged, enqueued, slot_note: slotNote,
-      duration_ms: Date.now() - t0, retries: net.retries, recovered, rejects, near,
+      duration_ms: Date.now() - t0, retries: net.retries, recovered, rejects, near, pairs,
     });
 
     return json({
