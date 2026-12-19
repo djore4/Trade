@@ -21,7 +21,7 @@ test('nextRun: minutos 5/20/35/50 UTC', () => {
 });
 test('headline: observação, falhas e amostra vazia', () => {
   const t = B.headline(base(), NOW).map(x => x.t).join(' | ');
-  assert.match(t, /Modo observação/); assert.match(t, /27% dos pedidos/); assert.match(t, /sem sinais/);
+  assert.match(t, /Modo observação/); assert.match(t, /27% dos pares/); assert.match(t, /sem sinais/);
 });
 test('headline: cron parado e leitura com ≥30 fechados', () => {
   const d = base(); d.runs[0].ran_at = '2026-12-19T15:00:00Z';
