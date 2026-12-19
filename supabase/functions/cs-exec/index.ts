@@ -11,7 +11,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { bybitKeysFromEnv, bybitPost, fetchFilters, roundStep, roundTick } from '../_shared/bybit.ts';
 import { guard } from '../_shared/auth.ts';
-import { GuardError, hasKeys, openPositionCount, placedToday, validRisk } from '../_shared/cs-guards.ts';
+import { GuardError, claimOrder, hasKeys, openPositionCount, validRisk } from '../_shared/cs-guards.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -53,21 +53,6 @@ Deno.serve(async (req) => {
     if (!hasKeys(keys)) return json({ error: 'Credenciais Bybit não configuradas.' }, 500);
     if (!validRisk(p.risk_usd)) return json({ blocked: 'risk_usd inválido' });
 
-    // Fail-closed: erro a ler posições/ordens bloqueia. O caminho manual respeita
-    // o mesmo teto de posições que o loop (antes não era verificado aqui).
-    let openPos: number, today: { count: number; risk: number };
-    try {
-      openPos = await openPositionCount(keys);
-      today = await placedToday(supa);
-    } catch (e) {
-      if (e instanceof GuardError) return json({ blocked: 'guard_unavailable', detail: e.message });
-      throw e;
-    }
-    if (openPos >= st.max_open_positions) return json({ blocked: `max_open_positions (${openPos}/${st.max_open_positions})` });
-    if (today.count >= st.max_daily_orders) return json({ blocked: `max_daily_orders (${today.count}/${st.max_daily_orders})` });
-    if (today.risk + +p.risk_usd > st.max_daily_risk_usd) return json({ blocked: `max_daily_risk_usd (${(today.risk + +p.risk_usd).toFixed(2)}/${st.max_daily_risk_usd})` });
-    if ((+p.notional || 0) > st.max_notional_usd) return json({ blocked: `max_notional_usd (${(+p.notional || 0).toFixed(0)}/${st.max_notional_usd})` });
-
     // Registo base da ordem (snapshot do cartão).
     const orderRow = {
       sig_key: sigKey, entry_ts: new Date().toISOString(), symbol: p.symbol, coin: p.coin || p.symbol.replace(/USDT$/, ''),
@@ -78,23 +63,42 @@ Deno.serve(async (req) => {
       signals: p.signals ?? null, turnover: p.turnover ?? null, low_liq: !!p.low_liq, recalibrated: !!st.recalibrate, order_link_id: sigKey, decided_by: 'human',
     };
 
+    // Regista a linha como 'confirmed' (decisão humana) e passa pela MESMA reserva
+    // atómica do cs-order: limites validados e 'placing' marcado numa transação.
+    const { data: ins, error: insErr } = await supa.from('cs_bot_orders')
+      .upsert([{ ...orderRow, status: 'confirmed', error: null, confirmed_at: new Date().toISOString() }], { onConflict: 'sig_key', ignoreDuplicates: false })
+      .select('id').single();
+    if (insErr || !ins?.id) return json({ blocked: 'guard_unavailable', detail: `registo da ordem: ${insErr?.message ?? 'sem id'}` });
+    let claim: { ok: boolean; reason?: string };
+    try {
+      claim = await claimOrder(supa, ins.id, await openPositionCount(keys));
+    } catch (e) {
+      await supa.from('cs_bot_orders').update({ status: 'cancelled', error: 'guard_unavailable' }).eq('id', ins.id);
+      if (e instanceof GuardError) return json({ blocked: 'guard_unavailable', detail: e.message });
+      throw e;
+    }
+    if (!claim.ok) {
+      await supa.from('cs_bot_orders').update({ status: 'cancelled', error: claim.reason ?? 'recusada' }).eq('id', ins.id);
+      return json({ blocked: claim.reason });
+    }
+
     // ── DRY-RUN: regista como cancelada (simulação), não coloca ──
     if (st.dry_run) {
-      await supa.from('cs_bot_orders').upsert([{ ...orderRow, status: 'cancelled', error: 'dry_run' }], { onConflict: 'sig_key', ignoreDuplicates: false });
+      await supa.from('cs_bot_orders').update({ status: 'cancelled', error: 'dry_run' }).eq('id', ins.id);
       return json({ dry_run: true, would_place: { symbol: p.symbol, side: p.side, qty: +p.qty, entry: +p.entry, stop: +p.stop, tp1: +p.tp1 } });
     }
 
     // ── Arredondar ao passo do instrumento ──
     const filt = await fetchFilters(p.symbol, keys.base);
-    if (!filt) return json({ error: 'sem filtros do instrumento' }, 400);
+    if (!filt) { await supa.from('cs_bot_orders').update({ status: 'failed', error: 'sem filtros do instrumento' }).eq('id', ins.id); return json({ error: 'sem filtros do instrumento' }, 400); }
     const qty = roundStep(+p.qty, filt.qtyStep);
-    if (qty < filt.minQty || qty <= 0) return json({ blocked: 'qty_below_min', qty, min: filt.minQty });
+    if (qty < filt.minQty || qty <= 0) { await supa.from('cs_bot_orders').update({ status: 'failed', error: `qty ${qty} < min ${filt.minQty}` }).eq('id', ins.id); return json({ blocked: 'qty_below_min', qty, min: filt.minQty }); }
     const sl = roundTick(+p.stop, filt.tickSize);
     const tp = roundTick(+p.tp1, filt.tickSize);
     const bybitSide = p.side === 'long' ? 'Buy' : 'Sell';
     const lev = String(Math.max(1, Math.min(filt.maxLev, Math.round(+p.leverage || 5))));
 
-    await supa.from('cs_bot_orders').upsert([{ ...orderRow, status: 'placing', qty }], { onConflict: 'sig_key', ignoreDuplicates: false });
+    await supa.from('cs_bot_orders').update({ qty }).eq('id', ins.id);
 
     const levRes = await bybitPost('/v5/position/set-leverage', { category: 'linear', symbol: p.symbol, buyLeverage: lev, sellLeverage: lev }, keys);
     if (levRes?.retCode && levRes.retCode !== 0 && levRes.retCode !== 110043) {

@@ -8,7 +8,7 @@
 // se cs_bot_state.auto_confirm=true). Usa a service role.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { bybitKeysFromEnv, bybitPost, fetchFilters, roundStep, roundTick } from '../_shared/bybit.ts';
-import { GuardError, hasKeys, openPositionCount, placedToday, validRisk } from '../_shared/cs-guards.ts';
+import { GuardError, claimOrder, hasKeys, openPositionCount, validRisk } from '../_shared/cs-guards.ts';
 import { guard } from '../_shared/auth.ts';
 
 const cors = {
@@ -53,26 +53,19 @@ Deno.serve(async (req) => {
     if (!hasKeys(keys))
       return json({ error: 'Credenciais Bybit da subconta não configuradas (falta API key + secret HMAC ou chave privada RSA).' }, 500);
 
-    // Fail-closed: erro a ler posições/ordens bloqueia (a linha fica 'confirmed' e expira pelo TTL).
+    // Fail-closed: erro a ler posições ou a reservar bloqueia (a linha fica 'confirmed' e expira pelo TTL).
+    // A reserva valida todos os limites e marca 'placing' de forma atómica (cs_claim_order).
     if (!validRisk(row.risk_usd)) return json({ blocked: 'risk_usd inválido' }, 200);
-    let openPos: number, today: { count: number; risk: number };
+    let claim: { ok: boolean; reason?: string };
     try {
-      openPos = await openPositionCount(keys);
-      today = await placedToday(supa);
+      claim = await claimOrder(supa, +orderId, await openPositionCount(keys));
     } catch (e) {
       if (e instanceof GuardError) return json({ blocked: 'guard_unavailable', detail: e.message }, 200);
       throw e;
     }
-    if (openPos >= st.max_open_positions)
-      return json({ blocked: `max_open_positions (${openPos}/${st.max_open_positions})` }, 200);
-    if (today.count >= st.max_daily_orders)
-      return json({ blocked: `max_daily_orders (${today.count}/${st.max_daily_orders})` }, 200);
-    if (today.risk + +row.risk_usd > st.max_daily_risk_usd)
-      return json({ blocked: `max_daily_risk_usd (${(today.risk + +row.risk_usd).toFixed(2)}/${st.max_daily_risk_usd})` }, 200);
-    if ((+row.notional || 0) > st.max_notional_usd)
-      return json({ blocked: `max_notional_usd (${row.notional}/${st.max_notional_usd})` }, 200);
+    if (!claim.ok) return json({ blocked: claim.reason }, 200);
 
-    // ── DRY-RUN: nunca coloca ordem real ──
+    // ── DRY-RUN: nunca coloca ordem real (liberta a reserva) ──
     if (st.dry_run) {
       await supa.from('cs_bot_orders').update({ status: 'cancelled', error: 'dry_run', decided_by: row.decided_by || 'auto' }).eq('id', orderId);
       return json({ dry_run: true, would_place: { symbol: row.symbol, side: row.side, qty: row.qty, entry: row.entry } }, 200);
@@ -90,9 +83,6 @@ Deno.serve(async (req) => {
     const tp = roundTick(+row.tp1, filt.tickSize);
     const bybitSide = row.side === 'long' ? 'Buy' : 'Sell';
     const lev = String(Math.max(1, Math.min(filt.maxLev, Math.round(+row.leverage || 5))));
-
-    // Marca 'placing' cedo (evita corrida se chamado 2x).
-    await supa.from('cs_bot_orders').update({ status: 'placing' }).eq('id', orderId);
 
     // ── Definir leverage (tolera "não modificado") ──
     const levRes = await bybitPost('/v5/position/set-leverage',

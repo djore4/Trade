@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
 
     const cfg = buildConfig({
       sensitivity: st.sensitivity, recalibrate: st.recalibrate,
-      capital: +st.capital, leverage: +st.leverage,
+      capital: +st.capital, leverage: +st.leverage, riskPct: st.risk_pct != null ? +st.risk_pct : undefined,
     });
     if (st.min_confidence != null) cfg.minConfidence = +st.min_confidence;
 

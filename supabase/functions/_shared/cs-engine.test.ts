@@ -1,0 +1,51 @@
+// Testes do sizing por risco do motor CryptoScan.  Correr: deno test supabase/functions/_shared/
+import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
+import { buildConfig, csTradePlan } from './cs-engine.ts';
+
+// Velas de 15m sintéticas à volta de 100, com range suficiente para TPs não serem cortados.
+const k15 = (() => {
+  const closes: number[] = [], highs: number[] = [], lows: number[] = [];
+  for (let i = 0; i < 120; i++) { const c = 100 + 6 * Math.sin(i / 8); closes.push(c); highs.push(c + 0.5); lows.push(c - 0.5); }
+  closes[closes.length - 1] = 100; highs[highs.length - 1] = 100.5; lows[lows.length - 1] = 99.5;
+  return { closes, highs, lows };
+})();
+
+Deno.test('risco por trade = capital × riskPct quando o teto de alavancagem não corta', () => {
+  const cfg = buildConfig({ capital: 100, leverage: 12, riskPct: 0.75 });
+  const p = csTradePlan(100, 1, 1, 100, k15, 12, 'ranging', cfg)!;
+  assert(!p.sizeCapped);
+  assertAlmostEquals(p.riskUsd, 0.75, 1e-9);
+  assertAlmostEquals(p.riskPct, 0.75, 1e-9);
+  assertAlmostEquals(p.qty * p.stopDist, p.riskUsd, 1e-9);
+  assert(p.notional <= 12 * 100);
+});
+
+Deno.test('o teto de alavancagem corta o tamanho e o risco fica abaixo do orçamento', () => {
+  // stop muito curto → o risco pedia notional enorme; teto 2x = 200 de notional.
+  const cfg = buildConfig({ capital: 100, leverage: 2, riskPct: 2 });
+  const p = csTradePlan(100, 0.05, 1, 100, k15, 2, 'ranging', cfg)!;
+  assert(p.sizeCapped);
+  assertAlmostEquals(p.notional, 200, 1e-9);
+  assert(p.riskUsd < 2);
+  assertEquals(p.lev, 2);
+});
+
+Deno.test('alavancagem enviada = mínima que cobre o notional, nunca acima do teto', () => {
+  const cfg = buildConfig({ capital: 100, leverage: 12, riskPct: 1 });
+  const p = csTradePlan(100, 1, -1, 100, k15, 12, 'ranging', cfg)!;
+  assertEquals(p.lev, Math.max(1, Math.ceil(p.notional / 100)));
+  assert(p.lev <= 12);
+});
+
+Deno.test('riskPct fora do intervalo é limitado a [0,1; 2]', () => {
+  assertEquals(buildConfig({ riskPct: 9 }).riskPct, 2);
+  assertEquals(buildConfig({ riskPct: 0.01 }).riskPct, 0.1);
+  assertEquals(buildConfig({}).riskPct, 0.75);
+});
+
+Deno.test('antes: 12x × 100 de capital arriscava ~9; agora arrisca o orçamento', () => {
+  const cfg = buildConfig({ capital: 100, leverage: 12, riskPct: 0.75 });
+  const p = csTradePlan(100, 0.6, 1, 100, k15, 12, 'ranging', cfg)!;
+  const antigo = 12 * 100 / 100 * p.stopDist;   // notional antigo = alavancagem × capital
+  assert(antigo > 5 * p.riskUsd, `antigo ${antigo} vs novo ${p.riskUsd}`);
+});

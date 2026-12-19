@@ -78,7 +78,7 @@ export const CS_CFG_BASE: CsConfig = {
   levMin: 1, levMax: 25,
   maxLev: 25,
   riskPct: 0.75,
-  riskMin: 0.5, riskMax: 1.0,
+  riskMin: 0.1, riskMax: 2.0,
   stopAtr: 1.2,
   stopAtrMax: 2.5,
   capital: 100,
@@ -107,7 +107,7 @@ export const CS_RECAL = {
   regimeFitMult: { trend_up: 0.7, trend_down: 1.15, ranging: 1.1, squeeze: 1.0 },
 };
 
-export function buildConfig(opts: { sensitivity?: string; recalibrate?: boolean; capital?: number; leverage?: number } = {}): CsConfig {
+export function buildConfig(opts: { sensitivity?: string; recalibrate?: boolean; capital?: number; leverage?: number; riskPct?: number } = {}): CsConfig {
   const cfg: CsConfig = JSON.parse(JSON.stringify(CS_CFG_BASE));
   if (opts.recalibrate) {
     cfg.weights = { ...cfg.weights, ...CS_RECAL.weights };
@@ -119,6 +119,7 @@ export function buildConfig(opts: { sensitivity?: string; recalibrate?: boolean;
   cfg.minConfidence = CS_SENS[sk].minConfidence;
   if (opts.capital && opts.capital > 0) cfg.capital = opts.capital;
   if (opts.leverage && opts.leverage >= cfg.levMin && opts.leverage <= cfg.levMax) cfg.leverage = opts.leverage;
+  if (opts.riskPct != null && Number.isFinite(+opts.riskPct)) cfg.riskPct = Math.min(cfg.riskMax, Math.max(cfg.riskMin, +opts.riskPct));
   cfg.costRT = 2 * cfg.costPerSide;
   return cfg;
 }
@@ -345,7 +346,7 @@ export interface TradePlan {
   stopDist: number; stopPct: number;
   tps: { price: number; rTarget: number; r: number; close: number; pct: number; clamped: boolean }[];
   blendedRR: number; rejected: boolean; rejectedCost: boolean; rejectedRR: boolean;
-  riskUsd: number; qty: number; notional: number; lev: number; capped: boolean;
+  riskUsd: number; qty: number; notional: number; lev: number; capped: boolean; sizeCapped: boolean;
   pWinBE: number; riskPct: number; levTarget: number;
 }
 
@@ -386,17 +387,25 @@ export function csTradePlan(
   const rejectedCost = tps[0].pct <= 2 * costRT;
   const rejectedRR = blendedRR < cfg.minRR;
   const rejected = rejectedCost || rejectedRR;
-  const lev = Math.max(1, Math.min(cfg.maxLev, levTarget || 1));
+  // Sizing por RISCO: o tamanho sai de capital × riskPct ÷ distância ao stop.
+  // A alavancagem configurada é só o TETO de exposição (notional ≤ teto × capital);
+  // se o teto cortar o tamanho, o risco fica abaixo do orçamento (sizeCapped).
+  const levCap = Math.max(1, Math.min(cfg.maxLev, levTarget || 1));
   const capped = (levTarget || 0) > cfg.maxLev;
-  const notional = lev * capital;
+  const riskBudget = capital * cfg.riskPct / 100;
+  const notionalByRisk = stopDist > 0 ? riskBudget / stopDist * entry : 0;
+  const notionalMax = levCap * capital;
+  const sizeCapped = notionalByRisk > notionalMax;
+  const notional = Math.min(notionalByRisk, notionalMax);
   const qty = notional / entry;
   const riskUsd = qty * stopDist;
+  const lev = Math.max(1, Math.min(levCap, Math.ceil(capital > 0 ? notional / capital : 1)));
   const riskPct = capital > 0 ? riskUsd / capital * 100 : 0;
   const costsInR = costRT / stopPct;
   const pWinBE = (1 + costsInR) / (1 + blendedRR);
   return {
     entry, zLo: entry - buf, zHi: entry + buf, stop, riskStop, techStop, stopDist, stopPct,
-    tps, blendedRR, rejected, rejectedCost, rejectedRR, riskUsd, qty, notional, lev, capped, pWinBE, riskPct, levTarget,
+    tps, blendedRR, rejected, rejectedCost, rejectedRR, riskUsd, qty, notional, lev, capped, sizeCapped, pWinBE, riskPct, levTarget,
   };
 }
 

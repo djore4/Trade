@@ -6,8 +6,6 @@ import { bybitGet, type BybitKeys } from './bybit.ts';
 
 export class GuardError extends Error {}
 
-export const utcDayStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
-
 export const hasKeys = (k: BybitKeys) => !!(k.apiKey && (k.apiSecret || k.privateKeyPem));
 
 // Nº de posições lineares USDT abertas na subconta. Lança se a resposta não for válida.
@@ -21,19 +19,14 @@ export async function openPositionCount(keys: BybitKeys): Promise<number> {
   return pos.result.list.filter((p: any) => Math.abs(+p.size) > 0).length;
 }
 
-// Ordens colocadas hoje (UTC) e risco somado. Lança em erro de leitura ou se
-// alguma ordem colocada não tiver risk_usd finito (não se assume 0).
-export async function placedToday(supa: any): Promise<{ count: number; risk: number }> {
-  const { data, error } = await supa.from('cs_bot_orders')
-    .select('id,risk_usd').eq('status', 'placed').gte('placed_at', utcDayStart());
-  if (error || !Array.isArray(data)) throw new GuardError(`cs_bot_orders: ${error?.message ?? 'resposta inválida'}`);
-  let risk = 0;
-  for (const r of data) {
-    const v = r.risk_usd == null ? NaN : +r.risk_usd;
-    if (!Number.isFinite(v) || v < 0) throw new GuardError(`ordem ${r.id} colocada hoje sem risk_usd válido`);
-    risk += v;
-  }
-  return { count: data.length, risk };
+// Reserva atómica (RPC cs_claim_order): valida killswitch, status, risk_usd,
+// posições (reais + em colocação), ordens e risco do dia UTC e notional, e marca
+// a ordem 'placing' — tudo numa transação serializada no Postgres. Devolve
+// { ok:true } ou { ok:false, reason }. Lança GuardError se a RPC falhar.
+export async function claimOrder(supa: any, orderId: number, openPositions: number): Promise<{ ok: boolean; reason?: string }> {
+  const { data, error } = await supa.rpc('cs_claim_order', { p_order_id: orderId, p_open_positions: openPositions });
+  if (error || !data || typeof data.ok !== 'boolean') throw new GuardError(`cs_claim_order: ${error?.message ?? 'resposta inválida'}`);
+  return data;
 }
 
 // Nº de ordens na fila (ainda não colocadas nem terminadas). Lança em erro.
