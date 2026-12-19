@@ -78,6 +78,7 @@ button:active{transform:scale(.96)}
 .nitem.red .ic{color:var(--red)} .nitem.amber .ic{color:var(--amber)} .nitem.info .ic{color:var(--blue)}
 .status{display:flex;gap:10px;color:var(--mut);font-size:11.5px;margin:-6px 0 14px;flex-wrap:wrap;align-items:center}
 .status>*{flex:none;white-space:nowrap}
+.status .dyx{margin-left:.3em}
 @media (max-width:699px){.status .dyx{display:none}}
 /* telemóvel: chips mais justos e sem a % do câmbio (a cor já diz o impacto; o detalhe abre ao tocar) para caberem sem cortar */
 @media (max-width:420px){.status .fxlink{padding:3px 7px 3px 6px}.status .fxlink::after{margin-left:5px}.status .fxlink small{display:none}}
@@ -1206,7 +1207,7 @@ function renderStatus() {
       const ds = M.fut.map(f => f.liqDist).filter(v => v != null), d = ds.length ? Math.min(...ds) : null;
       const lc = d == null ? 'var(--mut)' : d < 15 ? 'var(--red)' : d < 25 ? 'var(--amber)' : 'var(--green)';
       const coins = [...new Set(M.fut.map(f => dyCoinOf(f.symbol)))].join(' · ');
-      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário<span class="dyx"> Crypto</span></span>`; })()
+      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário<span class="dyx">Crypto</span></span>`; })()
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
@@ -2890,7 +2891,7 @@ function paintPf() {
   pf.series.setData(pf.data);
   if (pf.line) { try { pf.series.removePriceLine(pf.line); } catch (e) {} pf.line = null; }
   const cost = sel ? sel.hs.reduce((a, h) => a + h.cost, 0) : M ? M.cost : 0;
-  if (cost > 0) pf.line = pf.series.createPriceLine({ price: cost, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: 'Investido' });
+  if (cost > 0) pf.line = pf.series.createPriceLine({ price: cost, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: '' });   // sem texto: a linha tracejada já diz que é o investido
   pf.chart.timeScale().fitContent();
   const d = last - first;
   $('pfDelta').innerHTML = `<span class="${cls(d)}">${smoney(d, base, base === 'BTC' ? 6 : 2)} · ${pct(first ? d / first * 100 : 0, 2)}</span> <span class="mut" style="font-weight:400">${sel ? esc(sel.label) + ' · ' : ''}${PFR[pf.range].txt}</span>`;
