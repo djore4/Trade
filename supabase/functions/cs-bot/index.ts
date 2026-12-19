@@ -37,12 +37,23 @@ const BYBIT = Deno.env.get('BYBIT_BASE') ?? 'https://api.bybit.com';
 // Uma resposta da Bybit com retCode ≠ 0 (ex.: 10006, limite de pedidos) lança
 // BybitFetchError em vez de devolver lista vazia: o par conta como falha da
 // corrida (cs_bot_runs) e não como "sem sinal".
+// Limite de pedidos (10006 / HTTP 429) ou falha de rede: tenta de novo até 3 vezes com espera crescente
+// (≈0,5 s, 1,2 s, 2,5 s, com jitter). O IP de saída das edge functions é partilhado, por isso o limite
+// pode ser atingido mesmo com pouco tráfego nosso. Outros erros (ex.: símbolo inválido) falham logo.
 class BybitFetchError extends Error {}
+const RETRY_MS = [500, 1200, 2500];
+const net = { retries: 0 };   // contador por corrida (reposto no início de cada pedido)
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function bybitPublic(url: string): Promise<any> {
-  const r = await fetch(url);
-  const d = await r.json();
-  if (d?.retCode !== 0) throw new BybitFetchError(`${d?.retCode ?? r.status} ${d?.retMsg ?? ''}`.trim());
-  return d;
+  for (let a = 0; ; a++) {
+    let d: any = null, status = 0;
+    try { const r = await fetch(url); status = r.status; d = await r.json().catch(() => null); } catch (_e) { d = null; }
+    if (d?.retCode === 0) return d;
+    const limited = d?.retCode === 10006 || status === 429 || d == null;
+    if (!limited || a >= RETRY_MS.length) throw new BybitFetchError(`${d?.retCode ?? status} ${d?.retMsg ?? ''}`.trim());
+    net.retries++;
+    await sleep(RETRY_MS[a] * (0.75 + Math.random() * 0.5));
+  }
 }
 async function fetchKline(sym: string, interval: string, limit: number): Promise<Kline> {
   const d = await bybitPublic(`${BYBIT}/v5/market/kline?category=linear&symbol=${sym}&interval=${interval}&limit=${limit}`);
@@ -83,6 +94,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   { const denied = await guard(req, cors); if (denied) return denied; }
   try {
+    net.retries = 0;
     const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data: st } = await supa.from('cs_bot_state').select('*').eq('id', 1).single();
     if (!st) return json({ error: 'cs_bot_state ausente — aplicar a migração.' }, 400);
@@ -146,11 +158,14 @@ Deno.serve(async (req) => {
     uni.sort((a, b) => b.turnover - a.turnover);
     const enrich = uni.slice(0, cfg.universeTop);
     for (const c of uni.slice(cfg.universeTop)) if (core.has(c.symbol)) enrich.push(c);
+    // A lista core vai primeiro: se o limite apertar, são os outros pares que ficam para trás.
+    enrich.sort((a, b) => Number(core.has(b.symbol)) - Number(core.has(a.symbol)) || b.turnover - a.turnover);
 
     const t0 = Date.now();
     let lsrErrors = 0; const errSamples: string[] = [];
     const noteErr = (sym: string, msg: string) => { if (errSamples.length < 5) errSamples.push(`${sym}: ${msg}`); };
-    await pool(enrich, async (c) => {
+    const scan = async (c: Candidate) => {
+      c.err = false;
       try {
         const [k15, k60, fund, oi, lsr] = await Promise.all([
           fetchKline(c.symbol, '15', 200), fetchKline(c.symbol, '60', 120),
@@ -159,7 +174,18 @@ Deno.serve(async (req) => {
         ]);
         evaluateCandidate(c, { k15, k60, fund, oi, lsr }, cfg);
       } catch (e) { c.err = true; noteErr(c.symbol, String((e as Error)?.message || e)); }
-    }, cfg.concurrency);
+    };
+    // 1.ª passagem com concorrência baixa (5 pedidos por par em paralelo → ≤ 20 em voo).
+    await pool(enrich, scan, Math.min(cfg.concurrency, 4));
+    // 2.ª passagem só para os pares que falharam, depois de uma pausa, se houver tempo.
+    const failed1 = enrich.filter(c => c.err);
+    let recovered = 0;
+    if (failed1.length && Date.now() - t0 < 60_000) {
+      await sleep(2000);
+      errSamples.length = 0;
+      await pool(failed1, scan, 2);
+      recovered = failed1.filter(c => !c.err).length;
+    }
     const fetchErrors = enrich.filter(c => c.err).length;
     const coreErrors = enrich.filter(c => c.err && core.has(c.symbol)).length;
 
@@ -242,12 +268,12 @@ Deno.serve(async (req) => {
       engine_version: ENGINE_VERSION, scanned: enrich.length, core_scanned: enrich.filter(c => core.has(c.symbol)).length,
       fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
       candidates: sug.length, core_candidates: coreCandidates, logged, enqueued, slot_note: slotNote,
-      duration_ms: Date.now() - t0,
+      duration_ms: Date.now() - t0, retries: net.retries, recovered,
     });
 
     return json({
       fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
-      run_log_error: runErr?.message ?? null,
+      retries: net.retries, recovered, run_log_error: runErr?.message ?? null,
       scanned: enrich.length, candidates: sug.length, core_candidates: coreCandidates, logged, log_error: logError,
       freeSlots, slot_note: slotNote, enqueued, queued,
       engine_version: ENGINE_VERSION, mode: st.auto_confirm ? 'auto' : 'semi', dry_run: st.dry_run,
