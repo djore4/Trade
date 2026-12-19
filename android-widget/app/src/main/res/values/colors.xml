@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tema escuro da app (index.html :root) -->
+<resources>
+    <color name="bg">#0b0b0e</color>
+    <color name="card">#15151a</color>
+    <color name="line">#25252d</color>
+    <color name="text">#ededf2</color>
+    <color name="mut">#8a8a97</color>
+    <color name="green">#2ecc8f</color>
+    <color name="red">#ff5d6c</color>
+    <color name="amber">#f5b83d</color>
+    <color name="accent">#f7931a</color>
+</resources>
