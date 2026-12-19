@@ -18,7 +18,7 @@
 // Versão do motor gravada em cada sinal (cs_suggestions.engine_version).
 // MUDAR sempre que pesos, limiares, sinais ou o plano de trade mudarem:
 // amostras de versões diferentes não se misturam na validação do edge.
-export const ENGINE_VERSION = '2026.12.19-f2b';
+export const ENGINE_VERSION = '2026.12.19-f2c';
 
 // ─────────────────────────────────────────────────────────────────────────
 //  Tipos
@@ -59,7 +59,7 @@ export interface CsConfig {
 // ─────────────────────────────────────────────────────────────────────────
 export const CS_CFG_BASE: CsConfig = {
   minTurnover: 300e3,
-  healthyTurnover: 20e6,
+  healthyTurnover: 15e6,
   universeTop: 70,
   weights: { funding: 22, oi: 18, cascade: 14, thrust: 14, breakout: 12, regime: 15, structure: 5 },
   scoreThreshold: 30,
@@ -89,7 +89,7 @@ export const CS_CFG_BASE: CsConfig = {
   stopAtr: 1.2,
   stopAtrMax: 2.5,
   maxStopPct: 4,            // stop > 4% da entrada → não é sinal
-  requireHealthyLiq: true,  // turnover 24h < healthyTurnover (20 M$) → não é sinal
+  requireHealthyLiq: true,  // turnover 24h < healthyTurnover (15 M$) → não é sinal (exceto lista fixa)
   capital: 100,
   concurrency: 8,
 };
@@ -517,6 +517,10 @@ export function sigKey(symbol: string, dir: number, d = new Date()): string {
 }
 
 export const coinOf = (symbol: string) => symbol.replace(/USDT$/, '').replace(/USDC$/, '');
+
+// Nome de moeda analisável: só letras, com prefixo multiplicador opcional da
+// Bybit (1000PEPE, 10000SATS…). Fica de fora o resto com algarismos (SKYAI1…).
+export const isScannableCoin = (coin: string) => /^(1000|10000|100000|1000000)?[A-Z]+$/.test(coin);
 
 // Universo só cripto. A Bybit lista também perps de ações, ETFs, commodities e
 // forex (instruments-info.symbolType = stock | ETF | commodity | forex). Os

@@ -8,10 +8,15 @@
 //     killswitch estiver desligado e houver slots livres. Não coloca ordens —
 //     isso é a cs-order (após confirmação humana, ou auto se auto_confirm=true).
 //
+// Lista fixa (cs_universe, valid_to nula): hipótese principal da F2. Os seus
+// ativos são sempre analisados, não passam pelo filtro diário de liquidez (já
+// foram escolhidos por volume a 30 dias), os sinais levam universe=<lista> e só
+// eles podem ser enfileirados para ordens. O resto do universo é só registo.
+//
 // enabled=false desliga tudo (nem regista).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
-  ENGINE_VERSION, buildConfig, isCryptoInstrument, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
+  ENGINE_VERSION, buildConfig, isCryptoInstrument, isScannableCoin, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
   type Candidate, type Kline, type LSR,
 } from '../_shared/cs-engine.ts';
 import { bybitKeysFromEnv } from '../_shared/bybit.ts';
@@ -113,19 +118,26 @@ Deno.serve(async (req) => {
     }
     if (crypto.size === 0) throw new Error('instruments-info: nenhum instrumento cripto');
 
+    // Lista fixa ativa. Fail-closed: sem ela os sinais ficariam mal marcados.
+    const { data: coreRows, error: coreErr } = await supa.from('cs_universe')
+      .select('symbol, list_name').is('valid_to', null).lte('valid_from', new Date().toISOString());
+    if (coreErr || !Array.isArray(coreRows)) throw new Error(`cs_universe: ${coreErr?.message ?? 'resposta inválida'}`);
+    const core = new Map<string, string>(coreRows.map((r: any) => [r.symbol, r.list_name]));
+
     const tr = await fetch(`${BYBIT}/v5/market/tickers?category=linear`);
     const td = await tr.json();
     let uni: Candidate[] = (td?.result?.list || [])
-      .filter((t: any) => /USDT$/.test(t.symbol) && !/[0-9]/.test(coinOf(t.symbol)) && crypto.has(t.symbol))
+      .filter((t: any) => /USDT$/.test(t.symbol) && isScannableCoin(coinOf(t.symbol)) && crypto.has(t.symbol))
       .map((t: any) => ({
         symbol: t.symbol, coin: coinOf(t.symbol), price: parseFloat(t.lastPrice),
         chg24: parseFloat(t.price24hPcnt) * 100, fr: parseFloat(t.fundingRate) * 100,
         turnover: parseFloat(t.turnover24h) || 0, lowLiq: false,
       }))
       .filter((c: Candidate) => c.turnover >= cfg.minTurnover && isFinite(c.price) && c.price > 0);
-    uni.forEach(c => { c.lowLiq = c.turnover < cfg.healthyTurnover; });
+    uni.forEach(c => { c.lowLiq = !core.has(c.symbol) && c.turnover < cfg.healthyTurnover; });
     uni.sort((a, b) => b.turnover - a.turnover);
     const enrich = uni.slice(0, cfg.universeTop);
+    for (const c of uni.slice(cfg.universeTop)) if (core.has(c.symbol)) enrich.push(c);
 
     await pool(enrich, async (c) => {
       try {
@@ -158,6 +170,7 @@ Deno.serve(async (req) => {
         },
         turnover: c.turnover, low_liq: !!c.lowLiq, leverage: p.lev,
         source: 'bot', engine_version: ENGINE_VERSION, recalibrated: !!st.recalibrate,
+        universe: core.get(c.symbol) ?? null,
       };
     });
     let logged = 0, logError: string | null = null;
@@ -171,6 +184,7 @@ Deno.serve(async (req) => {
     let enqueued = 0; const queued: string[] = [];
     for (const c of sug) {
       if (enqueued >= freeSlots) break;
+      if (!core.has(c.symbol)) continue; // só a lista fixa vai a ordens
       const p = c.plan; if (!p) continue;
       const key = sigKey(c.symbol, c.dir!);
       const { data: exists } = await supa.from('cs_bot_orders').select('id').eq('sig_key', key).maybeSingle();
@@ -209,7 +223,7 @@ Deno.serve(async (req) => {
     }
 
     return json({
-      scanned: enrich.length, candidates: sug.length, logged, log_error: logError,
+      scanned: enrich.length, candidates: sug.length, core_candidates: sug.filter(c => core.has(c.symbol)).length, logged, log_error: logError,
       freeSlots, slot_note: slotNote, enqueued, queued,
       engine_version: ENGINE_VERSION, mode: st.auto_confirm ? 'auto' : 'semi', dry_run: st.dry_run,
     });
