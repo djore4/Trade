@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
       side: row.side, entry: +row.entry, stop: +row.stop, tp1: +row.tp1, tp1_r: +row.tp1_r || 1,
       stop_pct: row.stop_pct, blended_rr: row.blended_rr, score: row.score, confidence: row.confidence,
       sensitivity: row.sensitivity, regime: row.regime, setup: row.setup, signals: row.signals,
-      turnover: row.turnover, low_liq: !!row.low_liq, leverage: row.leverage, status: 'open',
+      turnover: row.turnover, low_liq: !!row.low_liq, leverage: row.leverage, status: 'open', source: 'order',
     }], { onConflict: 'sig_key', ignoreDuplicates: true });
 
     return json({ placed: true, order_id: orderId, bybit_order_id: bybitOrderId, qty, sl, tp });

@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
       sig_key: sigKey, entry_ts: new Date().toISOString(), symbol: p.symbol, coin: orderRow.coin, side: p.side,
       entry: +p.entry, stop: +p.stop, tp1: +p.tp1, tp1_r: orderRow.tp1_r, stop_pct: orderRow.stop_pct, blended_rr: orderRow.blended_rr,
       score: p.score ?? null, confidence: p.confidence ?? null, sensitivity: p.sensitivity ?? null, regime: p.regime ?? null, setup: p.setup ?? null,
-      signals: p.signals ?? null, turnover: p.turnover ?? null, low_liq: !!p.low_liq, leverage: orderRow.leverage, status: 'open',
+      signals: p.signals ?? null, turnover: p.turnover ?? null, low_liq: !!p.low_liq, leverage: orderRow.leverage, status: 'open', source: 'order',
     }], { onConflict: 'sig_key', ignoreDuplicates: true });
 
     return json({ placed: true, symbol: p.symbol, side: p.side, qty, sl, tp, bybit_order_id: bybitOrderId });

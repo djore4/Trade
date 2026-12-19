@@ -6,14 +6,19 @@
  * edge function (cs-bot, etc.). Manter este ficheiro 1:1 com a lógica do
  * browser garante que o bot decide EXATAMENTE como a app mostra.
  *
- * Paridade: as funções csH1/H2/H3, csStructure, csThrust, csBreakout,
- * csRegime, csComposite, csRegimeFit, csTradePlan, csSentiment, csConfidence
- * e csSetupType são cópias diretas de index.html (linhas ~3362–3790).
+ * Origem: portado de index.html (linhas ~3362–3790), que já não contém o
+ * motor. Este ficheiro é agora a ÚNICA fonte: o sizing passou a ser por risco
+ * (F0, dez 2026) e diverge do original.
  *
  * Recalibração (guiada pelos dados de cs_suggestions): NÃO está embutida —
  * vive em CS_RECAL e é aplicada por buildConfig({recalibrate:true}). Assim é
  * reversível e comparável (A/B) com o baseline original.
  */
+
+// Versão do motor gravada em cada sinal (cs_suggestions.engine_version).
+// MUDAR sempre que pesos, limiares, sinais ou o plano de trade mudarem:
+// amostras de versões diferentes não se misturam na validação do edge.
+export const ENGINE_VERSION = '2026.12.19-f0';
 
 // ─────────────────────────────────────────────────────────────────────────
 //  Tipos

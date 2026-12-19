@@ -1,14 +1,17 @@
-// cs-bot — loop semi-automático do CryptoScan (disparado por pg_cron).
-// Corre o MESMO motor da app (server-side, _shared/cs-engine.ts) sobre os
-// perps da Bybit, filtra por convicção, e ENFILEIRA os melhores candidatos em
-// cs_bot_orders (status 'pending_confirm'). Não coloca ordens — isso é a
-// cs-order, chamada após confirmação humana (ou auto, se auto_confirm=true).
+// cs-bot — loop do CryptoScan (disparado por pg_cron).
+// Corre o motor server-side (_shared/cs-engine.ts) sobre os perps da Bybit e:
+//  1. REGISTA em cs_suggestions todos os sinais que passam a fasquia (paper),
+//     com source='bot', engine_version e recalibrated — é a amostra que o
+//     cs-settle pontua e que decide se há edge. Corre mesmo com killswitch
+//     ligado ou sem slots: medir não arrisca dinheiro.
+//  2. ENFILEIRA os melhores em cs_bot_orders ('pending_confirm') só se o
+//     killswitch estiver desligado e houver slots livres. Não coloca ordens —
+//     isso é a cs-order (após confirmação humana, ou auto se auto_confirm=true).
 //
-// Guarda-costas ao nível do loop: killswitch, enabled, nº de slots livres
-// (max_open_positions menos posições reais abertas), dedup por sig_key.
+// enabled=false desliga tudo (nem regista).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
-  buildConfig, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
+  ENGINE_VERSION, buildConfig, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
   type Candidate, type Kline, type LSR,
 } from '../_shared/cs-engine.ts';
 import { bybitKeysFromEnv } from '../_shared/bybit.ts';
@@ -70,7 +73,6 @@ Deno.serve(async (req) => {
     const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data: st } = await supa.from('cs_bot_state').select('*').eq('id', 1).single();
     if (!st) return json({ error: 'cs_bot_state ausente — aplicar a migração.' }, 400);
-    if (st.killswitch) return json({ skipped: 'killswitch' });
     if (!st.enabled) return json({ skipped: 'disabled' });
 
     const cfg = buildConfig({
@@ -80,17 +82,21 @@ Deno.serve(async (req) => {
     if (st.min_confidence != null) cfg.minConfidence = +st.min_confidence;
 
     // Slots livres = teto − posições reais abertas na subconta − fila.
-    // Fail-closed: sem credenciais ou sem resposta válida, não enfileira nada.
-    let freeSlots: number;
-    try {
-      const openPos = await openPositionCount(bybitKeysFromEnv());
-      const queued = await pendingCount(supa);
-      freeSlots = Math.max(0, st.max_open_positions - openPos - queued);
-    } catch (e) {
-      if (e instanceof GuardError) return json({ skipped: 'guard_unavailable', detail: e.message });
-      throw e;
+    // Fail-closed para ordens: killswitch, sem credenciais ou sem resposta válida
+    // → 0 slots (não enfileira). O registo de sinais corre na mesma.
+    let freeSlots = 0, slotNote: string | null = null;
+    if (st.killswitch) slotNote = 'killswitch';
+    else {
+      try {
+        const openPos = await openPositionCount(bybitKeysFromEnv());
+        const queued = await pendingCount(supa);
+        freeSlots = Math.max(0, st.max_open_positions - openPos - queued);
+        if (freeSlots <= 0) slotNote = 'sem slots livres';
+      } catch (e) {
+        if (!(e instanceof GuardError)) throw e;
+        slotNote = `guard_unavailable: ${e.message}`;
+      }
     }
-    if (freeSlots <= 0) return json({ scanned: 0, enqueued: 0, note: 'sem slots livres' });
 
     // ── Universo ──
     const tr = await fetch(`${BYBIT}/v5/market/tickers?category=linear`);
@@ -120,6 +126,32 @@ Deno.serve(async (req) => {
     const sug = enrich
       .filter(c => !c.err && c.dir !== 0 && isSuggestion(c, cfg))
       .sort((a, b) => (b.confidence ?? 0) - (a.confidence ?? 0));
+
+    // ── Registar todos os sinais (paper) para o cs-settle pontuar ──
+    // Dedup por sig_key (1 por moeda/lado/hora): passagens repetidas na mesma
+    // hora não duplicam. entry = último preço do ticker no momento do scan.
+    const now = new Date();
+    const sigRows = sug.filter(c => c.plan).map(c => {
+      const p = c.plan!;
+      return {
+        sig_key: sigKey(c.symbol, c.dir!, now), entry_ts: now.toISOString(), symbol: c.symbol, coin: c.coin,
+        side: c.dir! > 0 ? 'long' : 'short', entry: p.entry, stop: p.stop, tp1: p.tps[0].price, tp1_r: p.tps[0].r,
+        stop_pct: p.stopPct, blended_rr: p.blendedRR, score: c.score, confidence: c.confidence,
+        sensitivity: cfg.sensitivity, regime: c.sigs!.regime.type, setup: csSetupType(c.sigs!, c.dir!),
+        signals: {
+          funding: c.sigs!.h1.on, oi: c.sigs!.h2.on, cascade: c.sigs!.h3.on,
+          thrust: c.sigs!.thrust.on, breakout: c.sigs!.brk.on, structure: c.sigs!.st.on,
+        },
+        turnover: c.turnover, low_liq: !!c.lowLiq, leverage: p.lev,
+        source: 'bot', engine_version: ENGINE_VERSION, recalibrated: !!st.recalibrate,
+      };
+    });
+    let logged = 0, logError: string | null = null;
+    if (sigRows.length) {
+      const { error: lerr, count } = await supa.from('cs_suggestions')
+        .upsert(sigRows, { onConflict: 'sig_key', ignoreDuplicates: true, count: 'exact' });
+      if (lerr) logError = lerr.message; else logged = count ?? 0;
+    }
 
     // ── Enfileirar até freeSlots, com dedup por sig_key ──
     let enqueued = 0; const queued: string[] = [];
@@ -162,7 +194,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ scanned: enrich.length, candidates: sug.length, freeSlots, enqueued, queued, mode: st.auto_confirm ? 'auto' : 'semi', dry_run: st.dry_run });
+    return json({
+      scanned: enrich.length, candidates: sug.length, logged, log_error: logError,
+      freeSlots, slot_note: slotNote, enqueued, queued,
+      engine_version: ENGINE_VERSION, mode: st.auto_confirm ? 'auto' : 'semi', dry_run: st.dry_run,
+    });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 400);
   }
