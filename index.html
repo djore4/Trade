@@ -1228,17 +1228,13 @@ async function loadT212Cap() {
   catch (e) {} finally { flw.tBusy = false; flw.tAt = Date.now(); renderHero(); }
 }
 // Movimentos T212 a ignorar no capital (líquido e resultado), por referência; escolha guardada neste dispositivo.
-// Por omissão ignora o levantamento do produto da venda da MSTR (vendida com perda depois da última compra, 15 dez 2026):
-// qualquer levantamento entre essa compra e 19 dez 2026, salvo se o utilizador o voltar a contar.
-const T212X_WIN = [Date.parse('2026-12-15T13:58:35Z'), Date.parse('2026-12-19T00:00:00Z')];
-const t212x = store.get('t212-excl', { skip: [], keep: [] });
-const t212Skip = x => t212x.skip.includes(x.ref) || (x.eur < 0 && x.ts >= T212X_WIN[0] && x.ts < T212X_WIN[1] && !t212x.keep.includes(x.ref));
+// Sem regra por omissão: um levantamento conta sempre, a não ser que o utilizador o desligue à mão. Ignorar o levantamento
+// do produto de uma venda com perda (ex.: MSTR, dez 2026) contava o dinheiro levantado como perda: o líquido já apanha a perda.
+const t212x = store.get('t212-excl', { skip: [] });
+t212x.skip = t212x.skip || []; delete t212x.keep;
+const t212Skip = x => t212x.skip.includes(x.ref);
 function t212Toggle(ref) {
-  const x = ((flw.t && flw.t.items) || []).map(i => ({ ref: String(i.ref), ts: Date.parse(i.ts), eur: +i.eur })).find(i => i.ref === ref);
-  if (!x) return;
-  const was = t212Skip(x);
-  t212x.skip = t212x.skip.filter(r => r !== ref); t212x.keep = t212x.keep.filter(r => r !== ref);
-  if (t212Skip(x) === was) (was ? t212x.keep : t212x.skip).push(ref);   // a regra por omissão não mudou o estado: regista a exceção
+  t212x.skip = t212x.skip.includes(ref) ? t212x.skip.filter(r => r !== ref) : [...t212x.skip, ref];
   store.set('t212-excl', t212x); renderHero();
 }
 const toBase = (eur, usd) => base === 'EUR' ? eur : base === 'USD' ? usd : conv(usd, 'USD', base);
