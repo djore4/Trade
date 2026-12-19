@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-trading-skills": {
+      "source": {
+        "source": "github",
+        "repo": "tradermonty/claude-trading-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "trading-skills-analysis@claude-trading-skills": true,
+    "trading-skills-portfolio@claude-trading-skills": true
+  }
+}
