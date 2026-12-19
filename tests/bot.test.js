@@ -1,0 +1,42 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const B = require('../lib/bot.js');
+const NOW = Date.parse('2026-12-19T16:12:00Z');
+const base = () => ({
+  now: '2026-12-19T16:10:00Z', engine_version: 'v', sample_start: '2026-12-19T14:00:00Z',
+  state: { enabled: true, killswitch: true, dry_run: true, sensitivity: 'balanced' },
+  runs: [{ ran_at: '2026-12-19T16:05:00Z', scanned: 71, core_scanned: 20, fetch_errors: 19, core_fetch_errors: 2, candidates: 0 }],
+  last24: { runs: 1, scanned: 71, fetch_errors: 19, core_fetch_errors: 2, candidates: 0, core_candidates: 0, logged: 0, error_rate: 19 / 71 },
+  universe: [{ list_name: 'core', coin: 'BTC', origin: 'rule', med_turnover_30d: 2e9 }, { list_name: 'core', coin: 'TRX', origin: 'manual', med_turnover_30d: 7e6 }],
+  sample: { all: { n: 0, hours: 0, settled: 0, open: 0, avg_r: null, win: null } },
+  signals: [], history: [{ version: 'pré-versão', source: 'browser', n: 90, settled: 90, avg_r: -0.056, first: '2026-08-17T21:00:00Z', last: '2026-08-29T07:00:00Z' }],
+  analyses: [
+    { at: '2026-12-21T13:40Z', due_at: '2026-12-21T13:40Z', kind: 'checkpoint', title: 'Revisão 48h', status: 'agendada', decision: '0 sinais → stop 5%' },
+    { at: '2026-12-19T10:00Z', kind: 'analise', title: 'Agosto <x>', status: 'feita', result: '−0,056 R' },
+  ],
+});
+
+test('nextRun: minutos 5/20/35/50 UTC', () => {
+  assert.equal(new Date(B.nextRun(NOW)).toISOString(), '2026-12-19T16:20:00.000Z');
+  assert.equal(new Date(B.nextRun(Date.parse('2026-12-19T16:50:30Z'))).toISOString(), '2026-12-19T17:05:00.000Z');
+});
+test('headline: observação, falhas e amostra vazia', () => {
+  const t = B.headline(base(), NOW).map(x => x.t).join(' | ');
+  assert.match(t, /Modo observação/); assert.match(t, /27% dos pedidos/); assert.match(t, /sem sinais/);
+});
+test('headline: cron parado e leitura com ≥30 fechados', () => {
+  const d = base(); d.runs[0].ran_at = '2026-12-19T15:00:00Z';
+  d.sample.all = { n: 120, settled: 100, avg_r: -0.3 };
+  const h = B.headline(d, NOW);
+  assert.ok(h.some(x => /cron pode estar parado/.test(x.t)));
+  assert.ok(h.some(x => x.c === 'neg' && /perde/.test(x.t)));   // −0,3 ± 0,2 → abaixo de zero
+  d.sample.all = { n: 40, settled: 36, avg_r: 0.1 };
+  assert.ok(B.headline(d, NOW).some(x => /não se distingue de zero/.test(x.t)));
+});
+test('render: escapa texto, mostra revisão agendada e lista', () => {
+  const h = B.render(base(), NOW);
+  assert.ok(h.includes('Agosto &lt;x&gt;') && !h.includes('<x>'));
+  assert.match(h, /Revisão 48h/); assert.match(h, /daqui a 45 h/);
+  assert.match(h, /bchip man/); assert.match(h, /−0,06 R/);
+  assert.equal(B.render(null), '<div class="card"><div class="empty">Sem dados.</div></div>');
+});
+test('se: 1/√n', () => { assert.equal(B.se(100), 0.1); assert.equal(B.se(0), null); });
