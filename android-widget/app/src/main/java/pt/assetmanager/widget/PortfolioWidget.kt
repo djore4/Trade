@@ -81,17 +81,18 @@ class PortfolioWidget : AppWidgetProvider() {
         private val PAL = listOf("#5b8cff", "#f7931a", "#2ecc8f", "#b08cff", "#ff6b8a", "#39c5d4", "#e8c547", "#8a8a97").map { Color.parseColor(it) }
         // até 10 linhas por ativo; só se agrupa em "Outros" o que não couber
         private val ROWS = listOf(
-            intArrayOf(R.id.row0, R.id.r0dot, R.id.r0lab, R.id.r0w, R.id.r0a, R.id.r0d),
-            intArrayOf(R.id.row1, R.id.r1dot, R.id.r1lab, R.id.r1w, R.id.r1a, R.id.r1d),
-            intArrayOf(R.id.row2, R.id.r2dot, R.id.r2lab, R.id.r2w, R.id.r2a, R.id.r2d),
-            intArrayOf(R.id.row3, R.id.r3dot, R.id.r3lab, R.id.r3w, R.id.r3a, R.id.r3d),
-            intArrayOf(R.id.row4, R.id.r4dot, R.id.r4lab, R.id.r4w, R.id.r4a, R.id.r4d),
-            intArrayOf(R.id.row5, R.id.r5dot, R.id.r5lab, R.id.r5w, R.id.r5a, R.id.r5d),
-            intArrayOf(R.id.row6, R.id.r6dot, R.id.r6lab, R.id.r6w, R.id.r6a, R.id.r6d),
-            intArrayOf(R.id.row7, R.id.r7dot, R.id.r7lab, R.id.r7w, R.id.r7a, R.id.r7d),
-            intArrayOf(R.id.row8, R.id.r8dot, R.id.r8lab, R.id.r8w, R.id.r8a, R.id.r8d),
-            intArrayOf(R.id.row9, R.id.r9dot, R.id.r9lab, R.id.r9w, R.id.r9a, R.id.r9d),
+            intArrayOf(R.id.row0, R.id.r0dot, R.id.r0lab, R.id.r0w, R.id.r0v, R.id.r0a, R.id.r0d),
+            intArrayOf(R.id.row1, R.id.r1dot, R.id.r1lab, R.id.r1w, R.id.r1v, R.id.r1a, R.id.r1d),
+            intArrayOf(R.id.row2, R.id.r2dot, R.id.r2lab, R.id.r2w, R.id.r2v, R.id.r2a, R.id.r2d),
+            intArrayOf(R.id.row3, R.id.r3dot, R.id.r3lab, R.id.r3w, R.id.r3v, R.id.r3a, R.id.r3d),
+            intArrayOf(R.id.row4, R.id.r4dot, R.id.r4lab, R.id.r4w, R.id.r4v, R.id.r4a, R.id.r4d),
+            intArrayOf(R.id.row5, R.id.r5dot, R.id.r5lab, R.id.r5w, R.id.r5v, R.id.r5a, R.id.r5d),
+            intArrayOf(R.id.row6, R.id.r6dot, R.id.r6lab, R.id.r6w, R.id.r6v, R.id.r6a, R.id.r6d),
+            intArrayOf(R.id.row7, R.id.r7dot, R.id.r7lab, R.id.r7w, R.id.r7v, R.id.r7a, R.id.r7d),
+            intArrayOf(R.id.row8, R.id.r8dot, R.id.r8lab, R.id.r8w, R.id.r8v, R.id.r8a, R.id.r8d),
+            intArrayOf(R.id.row9, R.id.r9dot, R.id.r9lab, R.id.r9w, R.id.r9v, R.id.r9a, R.id.r9d),
         )
+        private val HDR = intArrayOf(R.id.hdr, R.id.hDot, R.id.hLab, R.id.hW, R.id.hV, R.id.hA, R.id.hD)
         private const val MAX_ROWS = 10
         private val CHIPS = intArrayOf(R.id.c0, R.id.c1, R.id.c2, R.id.c3)
 
@@ -146,7 +147,7 @@ class PortfolioWidget : AppWidgetProvider() {
             val s = min(cw / 300f, hDp / 260f).coerceIn(0.9f, 1.3f)
             fun lh(size: Float) = size * s * 1.42f   // inclui a fonte de recurso do ₿, mais alta
             var a = hDp - 24f - 28f - (2f + 30f * s * 1.42f) - 2 * lh(14f)     // padding, cabeçalho, valor, 2 linhas
-            val barB = 8f + 8f * s; val rowH = lh(14f) + 3f; val legH = lh(12f)
+            val barB = 8f + 8f * s; val rowH = lh(13f) + 3f; val legH = lh(12f); val hdrH = lh(10.5f) + 4f   // cabeçalho das linhas
             val chipRow = lh(12.5f) + 6f + 4f; val chartMin = 8f + chipRow + 46f
             val bar = slices > 0 && a >= barB
             if (bar) a -= barB
@@ -155,7 +156,7 @@ class PortfolioWidget : AppWidgetProvider() {
             // compacta se couber inteira; só em último caso linhas com "Outros" (ou a legenda encurtada).
             val maxRows = min(slices, MAX_ROWS); val need = legendNeed.coerceAtLeast(1)
             fun choose(space: Float, floorSpace: Float, minRowsForOutros: Int) {
-                val n = floor(space / rowH).toInt(); val nF = floor(floorSpace / rowH).toInt()
+                val n = floor((space - hdrH) / rowH).toInt(); val nF = floor((floorSpace - hdrH) / rowH).toInt()
                 val l = floor((space - 3f) / legH).toInt(); val lF = floor((floorSpace - 3f) / legH).toInt()
                 when {
                     slices <= MAX_ROWS && n >= slices -> rows = slices
@@ -167,11 +168,11 @@ class PortfolioWidget : AppWidgetProvider() {
                 }
             }
             // o gráfico pode baixar até chartFloor se isso mostrar todos os ativos (sem "Outros") ou a legenda inteira
-            val chartFloor = 8f + chipRow + 38f
+            val chartFloor = 8f + chipRow + 32f
             if (hasChart && a >= chartFloor + (if (bar) min(need, 2) * legH + 3f else 0f)) {
                 chart = true
                 if (bar) { choose(a - chartMin, a - chartFloor, 3); if (rows == 0 && leg == 0) leg = 1 }
-                ch = a - 8f - chipRow - rows * rowH - leg * legH - (if (leg > 0) 3f else 0f)
+                ch = a - 8f - chipRow - rows * rowH - (if (rows > 0) hdrH else 0f) - leg * legH - (if (leg > 0) 3f else 0f)
             } else if (bar) choose(a, a, 2)
             return Plan(s, cw, bar, chart, ch, rows, leg, cw >= 280f)
         }
@@ -210,11 +211,9 @@ class PortfolioWidget : AppWidgetProvider() {
             v.size(R.id.value, 30f * p.s); v.size(R.id.pnl, 14f * p.s); v.size(R.id.d24, 14f * p.s)
             v.size(R.id.cur, 17f * p.s); v.size(R.id.chDelta, 12.5f * p.s); CHIPS.forEach { v.size(it, 12.5f * p.s) }
             v.size(R.id.legend, 12f * p.s)
-            ROWS.forEach { r ->
-                v.size(r[1], 10f * p.s); (2..5).forEach { v.size(r[it], 14f * p.s) }
-                v.width(r[3], 52f * p.s); v.width(r[4], 80f * p.s); v.width(r[5], 60f * p.s)
-            }
-            val sections = listOf(R.id.chartBox, R.id.bar, R.id.legend)
+            ROWS.forEach { r -> v.size(r[1], 10f * p.s); (2..6).forEach { v.size(r[it], 13f * p.s) } }
+            (2..6).forEach { v.size(HDR[it], 10.5f * p.s) }
+            val sections = listOf(R.id.chartBox, R.id.bar, R.id.legend, R.id.hdr)
 
             if (s.secret.isBlank() && d == null) {
                 v.setTextViewText(R.id.value, "Configurar")
@@ -302,15 +301,15 @@ class PortfolioWidget : AppWidgetProvider() {
 
             // ── alocação: barra + linhas por ativo (ou legenda compacta quando não há espaço para as linhas) ──
             // prior = valor há 24 h das posições com dados (base da %); d24 null = sem histórico
-            data class Sl(val label: String, val w: Double, val d24: Double?, val prior: Double, val color: Int)
+            data class Sl(val label: String, val w: Double, val value: Double, val d24: Double?, val prior: Double, val color: Int)
             val all = (0 until alloc.length()).map { i ->
                 val o = alloc.getJSONObject(i); val x = if (o.isNull("d24")) null else o.optDouble("d24")
-                Sl(o.optString("label"), o.optDouble("w"), x, o.optDouble("value") - (x ?: 0.0), PAL[i % PAL.size])
+                Sl(o.optString("label"), o.optDouble("w"), o.optDouble("value"), x, o.optDouble("value") - (x ?: 0.0), PAL[i % PAL.size])
             }
             val slots = if (p.rows > 0) p.rows else all.size   // legenda: todos (o texto quebra/encurta sozinho)
             val shown = if (all.size <= slots) all else all.take(slots - 1) + all.drop(slots - 1).let { rest ->
                 val known = rest.filter { it.d24 != null }
-                Sl("Outros", rest.sumOf { it.w }, if (known.isEmpty()) null else known.sumOf { it.d24!! }, known.sumOf { it.prior }, MUT)
+                Sl("Outros", rest.sumOf { it.w }, rest.sumOf { it.value }, if (known.isEmpty()) null else known.sumOf { it.d24!! }, known.sumOf { it.prior }, MUT)
             }
             v.setViewVisibility(R.id.bar, if (p.bar) View.VISIBLE else View.GONE)
             if (p.bar) v.setImageViewBitmap(R.id.bar, bar(all.map { it.w to it.color }, (p.cw * dens).toInt(), (8f * p.s * dens).toInt()))
@@ -321,22 +320,47 @@ class PortfolioWidget : AppWidgetProvider() {
                 shown.forEachIndexed { i, sl -> if (i > 0) lg.append("  "); lg.add("● ", sl.color).add(sl.label + " ", TEXT).add(num(sl.w, 0) + "%", MUT) }
                 v.setTextViewText(R.id.legend, lg)
             }
-            val showAmt = p.amt && !hide
+            // ── linhas por ativo: Ativo · Peso · Valor · 24h (moeda) · 24h % ──
+            val rs = if (p.rows > 0) shown.take(p.rows) else emptyList()
+            val wT = rs.map { num(it.w, 1) + "%" }
+            val vT = rs.map { money(it.value * k, cur) }
+            val known = { sl: Sl -> sl.d24 != null && sl.prior > 0 }
+            val aT = rs.map { if (known(it)) smoney(it.d24!! * k, cur) else "—" }
+            val dT = rs.map { if (known(it)) pct(it.d24!! / it.prior * 100) else "—" }
+            // larguras das colunas medidas pelo texto real (Android 12+); o nome do ativo fica com o resto.
+            // Se o nome ficar apertado (< 72 dp), sai primeiro a variação em moeda (a % fica sempre).
+            var showVal = !hide; var showAmt = !hide
+            var cW = floatArrayOf(52f, 72f, 72f, 56f)   // larguras do layout (Android ≤ 11)
+            if (Build.VERSION.SDK_INT >= 31 && rs.isNotEmpty()) {
+                val tp = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 13f * p.s * dens }
+                val tb = android.text.TextPaint(tp).apply { isFakeBoldText = true }
+                val hp = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 10.5f * p.s * dens; letterSpacing = 0.06f }
+                fun w(t: List<String>, h: String, paint: Paint) = maxOf(t.maxOf { paint.measureText(it) }, hp.measureText(h)) / dens + 8f * p.s
+                cW = floatArrayOf(w(wT, "PESO", tb), w(vT, "VALOR", tp), w(aT, "24H", tp), w(dT, "24H %", tp))
+            } else if (p.cw < 300f) showAmt = false
+            fun labelSpace() = p.cw - 16f * p.s - cW[0] - (if (showVal) cW[1] else 0f) - (if (showAmt) cW[2] else 0f) - cW[3]
+            if (labelSpace() < 72f) showAmt = false
+            if (labelSpace() < 60f) showVal = false
+            val vis = { b: Boolean -> if (b) View.VISIBLE else View.GONE }
+            v.setViewVisibility(R.id.hdr, vis(rs.isNotEmpty()))
+            val colIdx = intArrayOf(3, 4, 5, 6)
+            (ROWS + listOf(HDR)).forEach { r ->
+                colIdx.forEachIndexed { j, c -> v.width(r[c], cW[j]) }
+                v.width(r[1], 16f * p.s)
+                v.setViewVisibility(r[4], vis(showVal)); v.setViewVisibility(r[5], vis(showAmt))
+            }
+            v.setTextViewText(R.id.hD, if (showAmt) "%" else "24H %")
             ROWS.forEachIndexed { i, r ->
-                val sl = if (i < p.rows) shown.getOrNull(i) else null
+                val sl = rs.getOrNull(i)
                 if (sl == null) { v.setViewVisibility(r[0], View.GONE); return@forEachIndexed }
                 v.setViewVisibility(r[0], View.VISIBLE)
                 v.setTextColor(r[1], sl.color)
                 v.setTextViewText(r[2], sl.label)
-                v.setTextViewText(r[3], num(sl.w, 1) + "%")
-                v.setViewVisibility(r[4], if (showAmt) View.VISIBLE else View.GONE)
-                if (sl.d24 == null || sl.prior <= 0) {
-                    v.setTextViewText(r[4], "—"); v.setTextColor(r[4], MUT); v.setTextViewText(r[5], "—"); v.setTextColor(r[5], MUT)
-                } else {
-                    val c = if (abs(sl.d24) < 0.005) MUT else col(sl.d24)
-                    v.setTextViewText(r[4], smoney(sl.d24 * k, cur)); v.setTextColor(r[4], c)
-                    v.setTextViewText(r[5], pct(sl.d24 / sl.prior * 100)); v.setTextColor(r[5], c)
-                }
+                v.setTextViewText(r[3], wT[i])
+                v.setTextViewText(r[4], vT[i])
+                val c = if (!known(sl) || abs(sl.d24!!) < 0.005) MUT else col(sl.d24)
+                v.setTextViewText(r[5], aT[i]); v.setTextColor(r[5], c)
+                v.setTextViewText(r[6], dT[i]); v.setTextColor(r[6], c)
             }
             return v
         }
@@ -381,7 +405,7 @@ class PortfolioWidget : AppWidgetProvider() {
             }
             if (label != null) {
                 c.drawText(label(hi), pw + 6f * dens, y(hi) + txt.textSize * 0.35f, txt)
-                c.drawText(label(lo), pw + 6f * dens, y(lo) + txt.textSize * 0.35f, txt)
+                if (y(lo) - y(hi) >= txt.textSize * 1.3f) c.drawText(label(lo), pw + 6f * dens, y(lo) + txt.textSize * 0.35f, txt)   // gráfico baixo: só o máximo
             }
             return bmp
         }

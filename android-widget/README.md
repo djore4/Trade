@@ -1,6 +1,6 @@
 # Widget Android do Asset Manager
 
-App mínima que só tem um widget para o ecrã inicial com o resumo do separador **Portefólio**: valor total, resultado vs investido (e subida para breakeven), variação 24h, gráfico de evolução (24H/1W/1M/6M) e alocação por ativo (futuros por cripto + USDT livre) com a variação 24h de cada um em moeda e %.
+App mínima que só tem um widget para o ecrã inicial com o resumo do separador **Portefólio**: valor total, resultado vs investido (e subida para breakeven), variação 24h, gráfico de evolução (24H/1W/1M/6M) e alocação por ativo (futuros por cripto + USDT livre) com cabeçalho e, por ativo, peso, valor da posição e variação 24h em moeda e %.
 
 - **Dados:** função `am-widget` do Supabase (`supabase/functions/am-widget`), que usa o mesmo cálculo da app (`lib/summary.js`).
 - **Atualização:** só ao tocar em ↻ (sem atualizações automáticas).

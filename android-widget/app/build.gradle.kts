@@ -10,8 +10,8 @@ android {
         applicationId = "pt.assetmanager.widget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     // Assinatura fixa, para cada APK novo instalar por cima do anterior sem perder a configuração.
     // A chave NÃO está no repositório (é público): vem de WIDGET_KEYSTORE (caminho; por omissão app/widget.keystore,

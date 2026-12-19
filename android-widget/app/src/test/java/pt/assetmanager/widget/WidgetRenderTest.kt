@@ -96,6 +96,9 @@ class WidgetRenderTest {
         assertEquals("AAPL", v.text(R.id.r0lab))
         assertEquals(6, v.rows()); assertEquals("APT (fut.)", v.text(R.id.r4lab))   // cabem todos: nada em "Outros"
         assertEquals("28,3%", v.text(R.id.r0w))
+        assertEquals("2 300 €", v.text(R.id.r0v))                                  // tamanho da posição
+        assertTrue(v.shown(R.id.hdr)); assertEquals("ATIVO", v.text(R.id.hLab)); assertEquals("VALOR", v.text(R.id.hV))
+        assertTrue(v.shown(R.id.r0a) && v.shown(R.id.r0v))
         assertTrue(v.text(R.id.r0a), v.text(R.id.r0a).endsWith(" €") && v.text(R.id.r0a).matches(Regex("[+−].*")))   // variação 24h em €
         assertTrue(v.text(R.id.r0d), v.text(R.id.r0d).endsWith("%"))
         assertEquals("€", v.text(R.id.cur))
@@ -123,6 +126,7 @@ class WidgetRenderTest {
         assertEquals("8 780,00 US$", u.text(R.id.value))                 // 8129,63 € × 1,08
         assertEquals("$", u.text(R.id.cur))
         assertTrue(u.text(R.id.r0a), u.text(R.id.r0a).endsWith("US$"))
+        assertEquals("2 484 US$", u.text(R.id.r0v))
         state(cur = "BTC", range = "6m")
         val b = draw("btc", 395, 420)
         assertEquals("₿0,092421", b.text(R.id.value))                    // 8780 / 95000
@@ -137,7 +141,8 @@ class WidgetRenderTest {
         assertTrue(v.text(R.id.pnl), !v.text(R.id.pnl).contains("€") && v.text(R.id.pnl).contains("%"))
         assertTrue(v.text(R.id.d24), !v.text(R.id.d24).contains("€"))
         assertTrue(v.text(R.id.chDelta), !v.text(R.id.chDelta).contains("€"))
-        assertTrue(!v.shown(R.id.r0a) && v.shown(R.id.r0d))
+        assertTrue(!v.shown(R.id.r0a) && !v.shown(R.id.r0v) && v.shown(R.id.r0d))
+        assertTrue(!v.shown(R.id.hV) && !v.shown(R.id.hA))
     }
 
     @Test fun erroMantemUltimosDados() {
