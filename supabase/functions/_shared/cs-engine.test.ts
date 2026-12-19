@@ -1,6 +1,6 @@
 // Testes do sizing por risco do motor CryptoScan.  Correr: deno test supabase/functions/_shared/
 import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
-import { buildConfig, csTradePlan, isSuggestion, type Candidate } from './cs-engine.ts';
+import { buildConfig, csTradePlan, isCryptoInstrument, isSuggestion, type Candidate } from './cs-engine.ts';
 
 // Velas de 15m sintéticas à volta de 100, com range suficiente para TPs não serem cortados.
 const k15 = (() => {
@@ -59,4 +59,12 @@ Deno.test('isSuggestion: corta stop > 4% e liquidez < 20 M$', () => {
   assert(!isSuggestion({ ...base, plan: { ...base.plan!, stopPct: 4.01 } }, cfg));
   assert(isSuggestion({ ...base, plan: { ...base.plan!, stopPct: 4 } }, cfg));
   assert(!isSuggestion({ ...base, lowLiq: true, turnover: 5e6 }, cfg));
+});
+
+Deno.test('universo só cripto: ações, ETFs, commodities, forex e tokens lastreados ficam de fora', () => {
+  assert(isCryptoInstrument('', 'BTC'));
+  assert(isCryptoInstrument('innovation', 'FIGHT'));
+  for (const t of ['stock', 'ETF', 'commodity', 'forex']) assert(!isCryptoInstrument(t, 'NVDA'));
+  assert(!isCryptoInstrument('', 'XAUT'));
+  assert(!isCryptoInstrument(undefined, 'paxg'));
 });

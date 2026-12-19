@@ -18,7 +18,7 @@
 // Versão do motor gravada em cada sinal (cs_suggestions.engine_version).
 // MUDAR sempre que pesos, limiares, sinais ou o plano de trade mudarem:
 // amostras de versões diferentes não se misturam na validação do edge.
-export const ENGINE_VERSION = '2026.12.19-f2';
+export const ENGINE_VERSION = '2026.12.19-f2b';
 
 // ─────────────────────────────────────────────────────────────────────────
 //  Tipos
@@ -517,3 +517,15 @@ export function sigKey(symbol: string, dir: number, d = new Date()): string {
 }
 
 export const coinOf = (symbol: string) => symbol.replace(/USDT$/, '').replace(/USDC$/, '');
+
+// Universo só cripto. A Bybit lista também perps de ações, ETFs, commodities e
+// forex (instruments-info.symbolType = stock | ETF | commodity | forex). Os
+// sinais do motor (funding, OI, cascatas) foram pensados para cripto, por isso
+// só passam symbolType '' (cripto) e 'innovation' (cripto da zona de inovação),
+// menos tokens lastreados em ativos reais ou estáveis, que vêm com tipo vazio.
+export const NON_CRYPTO_BASES = new Set(['XAUT', 'PAXG', 'USDC', 'USDE', 'FDUSD', 'DAI', 'TUSD', 'USD1', 'PYUSD']);
+export function isCryptoInstrument(symbolType: string | null | undefined, baseCoin: string): boolean {
+  const t = (symbolType ?? '').trim();
+  if (t !== '' && t !== 'innovation') return false;
+  return !NON_CRYPTO_BASES.has(baseCoin.toUpperCase());
+}

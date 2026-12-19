@@ -11,7 +11,7 @@
 // enabled=false desliga tudo (nem regista).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import {
-  ENGINE_VERSION, buildConfig, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
+  ENGINE_VERSION, buildConfig, isCryptoInstrument, evaluateCandidate, isSuggestion, sigKey, coinOf, csSetupType,
   type Candidate, type Kline, type LSR,
 } from '../_shared/cs-engine.ts';
 import { bybitKeysFromEnv } from '../_shared/bybit.ts';
@@ -98,11 +98,25 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── Universo ──
+    // ── Universo (só cripto) ──
+    // Fail-closed: sem a lista de instrumentos não se sabe o que é cripto → não analisa.
+    const crypto = new Set<string>();
+    let cursor = '';
+    for (let page = 0; page < 5; page++) {
+      const ir = await fetch(`${BYBIT}/v5/market/instruments-info?category=linear&limit=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+      const id = await ir.json();
+      const list = id?.result?.list;
+      if (id?.retCode !== 0 || !Array.isArray(list)) throw new Error(`instruments-info: ${id?.retCode ?? '?'} ${id?.retMsg ?? 'resposta inválida'}`);
+      for (const it of list) if (isCryptoInstrument(it.symbolType, it.baseCoin ?? coinOf(it.symbol))) crypto.add(it.symbol);
+      cursor = id?.result?.nextPageCursor ?? '';
+      if (!cursor) break;
+    }
+    if (crypto.size === 0) throw new Error('instruments-info: nenhum instrumento cripto');
+
     const tr = await fetch(`${BYBIT}/v5/market/tickers?category=linear`);
     const td = await tr.json();
     let uni: Candidate[] = (td?.result?.list || [])
-      .filter((t: any) => /USDT$/.test(t.symbol) && !/[0-9]/.test(coinOf(t.symbol)))
+      .filter((t: any) => /USDT$/.test(t.symbol) && !/[0-9]/.test(coinOf(t.symbol)) && crypto.has(t.symbol))
       .map((t: any) => ({
         symbol: t.symbol, coin: coinOf(t.symbol), price: parseFloat(t.lastPrice),
         chg24: parseFloat(t.price24hPcnt) * 100, fr: parseFloat(t.fundingRate) * 100,
