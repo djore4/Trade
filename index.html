@@ -78,6 +78,9 @@ button:active{transform:scale(.96)}
 .nitem.red .ic{color:var(--red)} .nitem.amber .ic{color:var(--amber)} .nitem.info .ic{color:var(--blue)}
 .status{display:flex;gap:10px;color:var(--mut);font-size:11.5px;margin:-6px 0 14px;flex-wrap:wrap;align-items:center}
 .status>*{flex:none;white-space:nowrap}
+@media (max-width:699px){.status .dyx{display:none}}
+/* telemóvel: chips mais justos e sem a % do câmbio (a cor já diz o impacto; o detalhe abre ao tocar) para caberem sem cortar */
+@media (max-width:420px){.status .fxlink{padding:3px 7px 3px 6px}.status .fxlink::after{margin-left:5px}.status .fxlink small{display:none}}
 @media (max-width:560px){.status{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px;gap:8px}.status::-webkit-scrollbar{display:none}}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--mut)}
 .dot.ok{background:var(--green)} .dot.bad{background:var(--red)}
@@ -1105,6 +1108,7 @@ async function loadDayDelta() {
         if (arr.some(x => x == null)) dd.miss = true;
         const ok = arr.filter(x => x != null); if (!ok.length) return;     // soma as posições com dados (melhor que nada)
         const u = conv(ok.reduce((a, x) => a + x, 0), 'USD', base); if (u != null) out.set('b:eq', u); else dd.miss = true;
+        out.set('bf:free', 0);
       }));
     else if (M.holdings.some(h => h.kind === 'bybit')) dd.miss = true;     // equity Bybit sem posições carregadas ainda
     await Promise.all(jobs);
@@ -1133,20 +1137,26 @@ function groupChg(hs, mode) {
 }
 // Modo Ativo: a equity Bybit é repartida pelas posições de futuros (margem + PnL de cada uma), para cada cripto aparecer
 // em separado. Ids 'bf:<símbolo>' (variação 24h em dd.map e série em pf.comp); a soma das partes é a equity da conta.
+// Cada posição vale a sua margem + PnL; o que sobra da equity (colateral não usado como margem) é o 'USDT livre', numa linha à parte.
 function futParts(M, h) {
-  if (!h || h.kind !== 'bybit' || M.fut.length < 2) return [h];
-  const w = M.fut.map(f => Math.max(0, f.im + f.upl)), W = w.reduce((a, x) => a + x, 0), N = M.fut.reduce((a, f) => a + f.notional, 0);
-  return M.fut.map((f, i) => {
-    const k = W > 0 ? w[i] / W : N > 0 ? f.notional / N : 1 / M.fut.length, value = h.value * k, up = conv(f.upl, 'USD', base);
-    const pnl = up != null ? up : h.pnl * k, cost = value - pnl;
+  if (!h || h.kind !== 'bybit' || !M.fut.length || !M.b) return [h];
+  const r = M.b.equityUsd > 0 ? h.value / M.b.equityUsd : 0;                       // USD → moeda base, à taxa da equity
+  const w = M.fut.map(f => Math.max(0, f.im + f.upl)), W = w.reduce((a, x) => a + x, 0);
+  const k = W > M.b.equityUsd && W > 0 ? M.b.equityUsd / W : 1;                       // margem + PnL acima da equity (raro): encolhe
+  const freeUsd = Math.max(0, M.b.equityUsd - W * k), free = freeUsd * r;
+  if (M.fut.length < 2 && free < Math.max(1, h.value * 0.005)) return [h];          // 1 posição sem colateral livre relevante
+  const parts = M.fut.map((f, i) => {
+    const value = w[i] * k * r, pnl = f.upl * r, cost = value - pnl;
     return { ...h, id: 'bf:' + f.symbol, label: f.coin, name: `${f.symbol} · futuros Bybit`, qty: f.size, value, cost, pnl, pnlPct: cost > 0 ? pnl / cost * 100 : 0 };
   });
+  if (free >= 0.5) parts.push({ ...h, id: 'bf:free', label: 'USDT livre', free: true, name: 'Colateral Bybit não usado como margem', qty: freeUsd, value: free, cost: free, pnl: 0, pnlPct: 0 });
+  return parts;
 }
 function allocSlices(M) {
   const map = new Map();
   (allocBy === 'asset' ? M.holdings.flatMap(h => futParts(M, h)) : M.holdings).forEach(h => {
     if (h.value <= 0) return;
-    const key = allocBy === 'cat' ? h.cat : allocBy === 'ccy' ? h.ccy : (h.kind === 'bybit' ? h.label + ' (fut.)' : h.label);
+    const key = allocBy === 'cat' ? h.cat : allocBy === 'ccy' ? h.ccy : (h.kind === 'bybit' && !h.free ? h.label + ' (fut.)' : h.label);
     const g = map.get(key) || { value: 0, hs: [] }; g.value += h.value; g.hs.push(h); map.set(key, g);
   });
   let arr = [...map].map(([label, g]) => ({ label, value: g.value, hs: g.hs })).sort((a, b) => b.value - a.value);
@@ -1196,7 +1206,7 @@ function renderStatus() {
       const ds = M.fut.map(f => f.liqDist).filter(v => v != null), d = ds.length ? Math.min(...ds) : null;
       const lc = d == null ? 'var(--mut)' : d < 15 ? 'var(--red)' : d < 25 ? 'var(--amber)' : 'var(--green)';
       const coins = [...new Set(M.fut.map(f => dyCoinOf(f.symbol)))].join(' · ');
-      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário Crypto</span>`; })()
+      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" style="margin-left:auto"><i class="dot" style="background:${lc}"></i>Diário<span class="dyx"> Crypto</span></span>`; })()
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
@@ -2943,6 +2953,7 @@ async function loadPfHistory() {
       }));
       // partes por cripto (modo Ativo): quota da equity de agora + PnL da própria posição ao longo do período
       futParts(M, hb).forEach((p, i) => { if (p === hb) return; const x = fut[i];
+        if (p.free) { comp.set(p.id, times.map(t => p.value * (rate('USD', t) / u0))); return; }
         comp.set(p.id, times.map(t => eq0 > 0 ? Math.max(0, p.value / M.b.value * eq0 + (x.P ? AMP.futPnlUsd(x.f, x.p0, x.P(t)) || 0 : 0)) * (M.b.value / eq0) * (rate('USD', t) / u0) : 0)); });
     }
     pf.times = times; pf.comp = comp;
