@@ -108,3 +108,21 @@ test('simulador: passes() replica a regra do bot e simulate() deduplica por moed
   assert.ok(B.simResult({ runs: [] }, k, 'core').includes('Ainda não há'));
   assert.ok(!B.render({ state: {}, runs: [], last24: {}, sample: {} }, Date.now(), { foot: false }).includes('informação preliminar'));
 });
+
+test('simulador: funil por etapa diz onde trava (confiança ≈ score/10)', () => {
+  const k = { score: 22, conf: 3.5, stop: 4, liq: true };
+  const sim = { runs: [{ t: '2026-12-19T18:20:00Z', k, p: [
+    ['AUSDT', 1, 1, 15, 1.5, 1, 1], ['BUSDT', 1, -1, 14, 1.4, 1, 1], ['CUSDT', 1, 0, 4, 1, null, 0]] }] };
+  let r = B.simulate(sim, k, 'core');
+  assert.equal(r.readings, 3);
+  assert.deepEqual(r.stages.map(x => x.n), [2, 0, 0, 0, 0, 0]);
+  assert.equal(r.block, 'score');
+  r = B.simulate(sim, { ...k, score: 10 }, 'core');
+  assert.deepEqual(r.stages.map(x => x.n), [2, 2, 2, 0, 0, 0]);
+  assert.equal(r.block, 'conf');
+  assert.ok(B.simResult(sim, { ...k, score: 10 }, 'core').includes('trava aqui'));
+  assert.ok(B.simResult(sim, { ...k, score: 10 }, 'core').includes('score ÷ 10'));
+  r = B.simulate(sim, { ...k, score: 10, conf: 1 }, 'core');
+  assert.equal(r.stages[5].n, r.signals);
+  assert.equal(r.signals, 2);
+});
