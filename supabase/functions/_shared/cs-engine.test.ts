@@ -1,6 +1,6 @@
 // Testes do sizing por risco do motor CryptoScan.  Correr: deno test supabase/functions/_shared/
 import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
-import { buildConfig, csTradePlan, isCryptoInstrument, isScannableCoin, isSuggestion, type Candidate } from './cs-engine.ts';
+import { buildConfig, csTradePlan, isCryptoInstrument, isScannableCoin, isSuggestion, rejectReasons, type Candidate } from './cs-engine.ts';
 
 // Velas de 15m sintéticas à volta de 100, com range suficiente para TPs não serem cortados.
 const k15 = (() => {
@@ -72,4 +72,19 @@ Deno.test('universo só cripto: ações, ETFs, commodities, forex e tokens lastr
 Deno.test('nomes analisáveis: letras ou prefixo multiplicador da Bybit', () => {
   for (const c of ['BTC', '1000PEPE', '10000SATS', '1000000MOG']) assert(isScannableCoin(c));
   for (const c of ['SKYAI1', '1INCH', '2000X', 'btc']) assert(!isScannableCoin(c));
+});
+
+Deno.test('rejectReasons: lista todos os filtros chumbados e é coerente com isSuggestion', () => {
+  const cfg = buildConfig({ sensitivity: 'balanced' });
+  const plan = csTradePlan(100, 1, 1, 100, null, 12, 'ranging', cfg)!;
+  const ok: Candidate = { symbol: 'XUSDT', coin: 'X', price: 100, chg24: 0, fr: 0, turnover: 50e6, lowLiq: false, dir: 1,
+    score: 40, confidence: 6, plan: { ...plan, rejected: false, rejectedCost: false, rejectedRR: false, stopPct: 2 } };
+  assertEquals(rejectReasons(ok, cfg), []);
+  assert(isSuggestion(ok, cfg));
+  assertEquals(rejectReasons({ ...ok, score: 10, confidence: 2 }, cfg), ['score', 'confianca']);
+  assertEquals(rejectReasons({ ...ok, plan: { ...ok.plan!, stopPct: 5 }, lowLiq: true }, cfg), ['stop', 'liquidez']);
+  assertEquals(rejectReasons({ ...ok, dir: 0, plan: null }, cfg), ['direcao', 'plano']);
+  const bad = { ...ok, plan: { ...ok.plan!, rejected: true, rejectedRR: true } };
+  assertEquals(rejectReasons(bad, cfg), ['rr']);
+  assert(!isSuggestion(bad, cfg));
 });

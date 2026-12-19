@@ -48,8 +48,8 @@ Deno.serve(async (req) => {
     const ENGINE_VERSION = lr.data?.engine_version ?? '';
     const [st, runs, runs24, uni, sig, hist, an] = await Promise.all([
       supa.from('cs_bot_state').select('enabled,killswitch,dry_run,auto_confirm,capital,leverage,sensitivity,recalibrate,risk_pct,max_open_positions,max_daily_orders,max_daily_risk_usd,max_notional_usd').eq('id', 1).maybeSingle(),
-      supa.from('cs_bot_runs').select('ran_at,engine_version,scanned,core_scanned,fetch_errors,core_fetch_errors,lsr_errors,error_samples,candidates,core_candidates,logged,enqueued,slot_note,duration_ms,retries,recovered').order('ran_at', { ascending: false }).limit(12),
-      supa.from('cs_bot_runs').select('scanned,fetch_errors,core_fetch_errors,candidates,core_candidates,logged,retries,recovered').gte('ran_at', since24).limit(500),
+      supa.from('cs_bot_runs').select('ran_at,engine_version,scanned,core_scanned,fetch_errors,core_fetch_errors,lsr_errors,error_samples,candidates,core_candidates,logged,enqueued,slot_note,duration_ms,retries,recovered,rejects,near').order('ran_at', { ascending: false }).limit(12),
+      supa.from('cs_bot_runs').select('scanned,fetch_errors,core_fetch_errors,candidates,core_candidates,logged,retries,recovered,rejects').gte('ran_at', since24).limit(500),
       supa.from('cs_universe').select('list_name,symbol,coin,origin,med_turnover_30d,valid_from,review_at').is('valid_to', null).order('med_turnover_30d', { ascending: false }),
       supa.from('cs_suggestions').select('created_at,symbol,side,status,outcome_r,universe,score,stop_pct,setup').eq('engine_version', ENGINE_VERSION).gte('created_at', SAMPLE_START).order('created_at', { ascending: false }).limit(2000),
       supa.from('cs_suggestions').select('engine_version,source,outcome_r,created_at').limit(5000),
@@ -65,7 +65,14 @@ Deno.serve(async (req) => {
       candidates: sum('candidates'), core_candidates: sum('core_candidates'), logged: sum('logged'),
       retries: sum('retries'), recovered: sum('recovered'),
       error_rate: sum('scanned') ? sum('fetch_errors') / sum('scanned') : null,
+      rejects: { first: {}, any: {}, only: {}, core_first: {} } as Record<string, Record<string, number>>, rejects_runs: 0,
     };
+    // Motivos de rejeição somados nas corridas das últimas 24 h que já os registam.
+    for (const r of r24 as any[]) {
+      if (!r.rejects) continue;
+      last24.rejects_runs++;
+      for (const k of Object.keys(last24.rejects)) for (const [g, n] of Object.entries(r.rejects[k] || {})) last24.rejects[k][g] = (last24.rejects[k][g] || 0) + (n as number);
+    }
 
     const origin = new Map((uni.data || []).map((u: any) => [u.symbol, u.origin]));
     const rows = (sig.data || []) as Sig[];

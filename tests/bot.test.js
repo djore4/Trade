@@ -40,3 +40,15 @@ test('render: escapa texto, mostra revisão agendada e lista', () => {
   assert.equal(B.render(null), '<div class="card"><div class="empty">Sem dados.</div></div>');
 });
 test('se: 1/√n', () => { assert.equal(B.se(100), 0.1); assert.equal(B.se(0), null); });
+
+test('render: motivos de rejeição ordenados por único motivo e pares perto de passar', () => {
+  const d = base();
+  d.last24.rejects_runs = 2;
+  d.last24.rejects = { first: { score: 100, stop: 4 }, any: { score: 120, confianca: 90, stop: 30 }, only: { stop: 6, score: 2 }, core_first: { score: 30 } };
+  d.runs[0].near = [{ s: 'SOLUSDT', core: true, score: 24.1, conf: 3.6, stop: 4.6, rr: 2.1, why: ['stop'] }];
+  const h = B.render(d, NOW);
+  assert.match(h, /Porque não há sinais · 2 corridas/);
+  assert.ok(h.indexOf('Stop &gt; máximo') < h.indexOf('Score baixo'));   // stop tem mais "único motivo"
+  assert.match(h, /SOLUSDT/); assert.match(h, /4,6%/);
+  delete d.last24.rejects; assert.doesNotMatch(B.render(d, NOW), /Porque não há sinais/);
+});
