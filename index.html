@@ -78,11 +78,11 @@ button:active{transform:scale(.96)}
 .nitem.red .ic{color:var(--red)} .nitem.amber .ic{color:var(--amber)} .nitem.info .ic{color:var(--blue)}
 .status{display:flex;gap:10px;color:var(--mut);font-size:11.5px;margin:-6px 0 14px;flex-wrap:wrap;align-items:center}
 .status>*{flex:none;white-space:nowrap}
-.status .dyi{display:none;font-size:13px;line-height:1}
-/* telemóvel: o Diário fica só com o ícone (a luz mantém-se) e os chips mais justos, para tudo caber sem cortar */
+.status .dyi{display:none}
+/* telemóvel: o Diário fica "Diário ₿" (a luz mantém-se) e os chips mais justos, para tudo caber sem cortar */
 @media (max-width:699px){.status .dyt{display:none}.status .dyi{display:inline}}
-@media (max-width:420px){.status .fxlink{padding:3px 7px 3px 6px}.status .fxlink::after{margin-left:5px}.status .fxlink small{margin-left:3px}}
-@media (max-width:380px){.status{gap:5px}.status .fxlink{padding:3px 6px 3px 5px}.status .fxlink::after{margin-left:3px}.status .fxlink small{font-size:10px}.status .dot{margin-right:4px}.status [data-dy]::after{display:none}}
+@media (max-width:420px){#status{gap:6px}.status .fxlink{padding:3px 7px 3px 6px}.status .fxlink::after{margin-left:5px}.status .fxlink small{margin-left:3px}}
+@media (max-width:380px){#status{gap:5px;font-size:11px}.status .fxlink{padding:3px 5px 3px 4px}.status .fxlink::after{margin-left:3px}.status .fxlink small{font-size:10px}.status .dot{margin-right:4px}}
 @media (max-width:560px){.status{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px;gap:8px}.status::-webkit-scrollbar{display:none}}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--mut)}
 .dot.ok{background:var(--green)} .dot.bad{background:var(--red)}
@@ -1202,13 +1202,13 @@ function renderStatus() {
   const lastAt = Math.max(st.at.bb || 0, st.at.t || 0), ageS = lastAt ? (Date.now() - lastAt) / 1000 : 0;
   const stale = ageS > 120 ? `<span class="amber" title="Última atualização com sucesso">⚠ dados de há ${ageS < 3600 ? Math.round(ageS / 60) + ' min' : Math.round(ageS / 3600) + ' h'}</span>` : '';
   $('status').innerHTML = chip(fx.eurusd ? `EUR/USD <b class="num">${fmt(fx.eurusd, 4)}</b>${fxCh != null ? `<small class="num">${pct(fxCh, 2)}</small>` : ''}` : 'EUR/USD', !!fx.eurusd, st.err.fx || fxTip, 0, fxCol).replace('<span ', '<span class="fxlink" data-fx="1" role="button" tabindex="0" ')
-    + chip('F&G BTC' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
+    + chip('F&G <span class="dyt">BTC</span><span class="dyi">₿</span>' + (fng.v != null ? ` <b class="num">${fng.v}</b>` : ''), fng.v != null, fng.err, 0, fng.v != null ? fgCol(fng.v) : null).replace('<span title="', `<span class="fxlink" data-fng="1" role="button" tabindex="0" title="${fng.v != null ? fgLbl(fng.v) + ' · ' : ''}`)
     + (() => { if (!dyPick()) return '';
       // luz: cor = distância à liquidação da posição mais exposta (vermelho < 15%, laranja < 25%, verde acima)
       const ds = M.fut.map(f => f.liqDist).filter(v => v != null), d = ds.length ? Math.min(...ds) : null;
       const lc = d == null ? 'var(--mut)' : d < 15 ? 'var(--red)' : d < 25 ? 'var(--amber)' : 'var(--green)';
       const coins = [...new Set(M.fut.map(f => dyCoinOf(f.symbol)))].join(' · ');
-      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" aria-label="Diário Crypto" style="margin-left:auto"><i class="dot" style="background:${lc}"></i><span class="dyi" aria-hidden="true">📓</span><span class="dyt">Diário Crypto</span></span>`; })()
+      return `<span class="fxlink" data-dy="1" role="button" tabindex="0" title="Diário de bordo dos trades de futuros: ${esc(coins)}" aria-label="Diário Crypto"><i class="dot" style="background:${lc}"></i><span class="dyi">Diário ₿</span><span class="dyt">Diário Crypto</span></span>`; })()
     + (base === 'BTC' && fx.btcusd ? `<span>BTC ${money(fx.btcusd, 'USD', 0)}</span>` : '') + stale;
 }
 const SKEL = `<div class="sk" style="height:12px;width:40%"></div><div class="sk" style="height:40px;width:70%;margin:12px 0"></div><div class="sk" style="height:12px;width:55%"></div><div class="sk" style="height:10px;margin-top:20px"></div><div class="sk" style="height:10px;margin-top:10px;width:80%"></div>`;
