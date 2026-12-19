@@ -27,8 +27,10 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   { const denied = await guard(req, cors); if (denied) return denied; }
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  // Ver cs-order: uma exceção depois da reserva não pode deixar a linha 'placing'.
+  let supa: any = null, claimedId: number | null = null;
   try {
-    const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const body = await req.json().catch(() => ({}));
     const p = body?.plan;
     if (!p || !p.symbol || !p.side || !isFinite(+p.entry) || !isFinite(+p.stop) || !isFinite(+p.tp1) || !(+p.qty > 0))
@@ -81,6 +83,7 @@ Deno.serve(async (req) => {
       await supa.from('cs_bot_orders').update({ status: 'cancelled', error: claim.reason ?? 'recusada' }).eq('id', ins.id);
       return json({ blocked: claim.reason });
     }
+    claimedId = ins.id;
 
     // ── DRY-RUN: regista como cancelada (simulação), não coloca ──
     if (st.dry_run) {
@@ -128,6 +131,10 @@ Deno.serve(async (req) => {
 
     return json({ placed: true, symbol: p.symbol, side: p.side, qty, sl, tp, bybit_order_id: bybitOrderId });
   } catch (e) {
-    return json({ error: String((e as Error)?.message || e) }, 400);
+    const msg = String((e as Error)?.message || e);
+    if (supa && claimedId != null)
+      await supa.from('cs_bot_orders').update({ status: 'failed', error: `exceção após reserva: ${msg}`.slice(0, 500) })
+        .eq('id', claimedId).eq('status', 'placing').then(() => {}, () => {});
+    return json({ error: msg }, 400);
   }
 });

@@ -23,8 +23,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   { const denied = await guard(req, cors); if (denied) return denied; }
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  // Se algo rebentar depois da reserva, a linha não pode ficar 'placing' para sempre
+  // (bloquearia max_open_positions). As posições reais continuam a contar via Bybit.
+  let supa: any = null, claimedId: number | null = null;
   try {
-    const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const body = await req.json().catch(() => ({}));
     const orderId = body?.order_id;
     if (!orderId) return json({ error: 'order_id em falta' }, 400);
@@ -64,6 +67,7 @@ Deno.serve(async (req) => {
       throw e;
     }
     if (!claim.ok) return json({ blocked: claim.reason }, 200);
+    claimedId = +orderId;
 
     // ── DRY-RUN: nunca coloca ordem real (liberta a reserva) ──
     if (st.dry_run) {
@@ -124,6 +128,10 @@ Deno.serve(async (req) => {
 
     return json({ placed: true, order_id: orderId, bybit_order_id: bybitOrderId, qty, sl, tp });
   } catch (e) {
-    return json({ error: String((e as Error)?.message || e) }, 400);
+    const msg = String((e as Error)?.message || e);
+    if (supa && claimedId != null)
+      await supa.from('cs_bot_orders').update({ status: 'failed', error: `exceção após reserva: ${msg}`.slice(0, 500) })
+        .eq('id', claimedId).eq('status', 'placing').then(() => {}, () => {});
+    return json({ error: msg }, 400);
   }
 });
