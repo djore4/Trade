@@ -531,6 +531,12 @@ body.ai-open{overflow:hidden}
 .bdet>summary::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--mut);transition:transform .2s}
 .bdet[open]>summary{margin-bottom:12px}.bdet[open]>summary::after{transform:translateY(-50%) rotate(90deg)}
 .bdet>summary span{font-size:12px}
+.bsimc{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.bsl{display:flex;flex-direction:column;gap:4px;font-size:13px}.bsl>span{display:flex;justify-content:space-between}.bsl input{width:100%;accent-color:var(--accent)}
+.bchk{display:flex;gap:8px;align-items:center;font-size:13px}.bchk input{accent-color:var(--accent);width:18px;height:18px}
+.bseg{display:flex;gap:6px}.bseg button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}.bseg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.bsimreset{align-self:flex-start;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.bsimr{padding:12px 0;border-top:1px solid var(--line);margin-bottom:8px}.bsimn{display:flex;align-items:baseline;gap:8px}.bsimn b{font-size:30px}.bsimn span{font-size:13px;color:var(--mut)}
 .view{animation:viewin .28s ease-out}
 @keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .prform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0 4px}
@@ -759,6 +765,9 @@ body.ai-open{overflow:hidden}
   <main class="view" id="v-bot" hidden>
     <div class="bbar"><span class="mut" id="botAt"></span><button class="pill" id="botRef">Atualizar</button></div>
     <div id="botBody"><div class="card"><div class="empty">A carregar…</div></div></div>
+    <details class="bdet" id="botSim" hidden><summary><b>Simulador “e se…”</b><span class="mut">quantos sinais haveria com outros limites · só leitura</span></summary>
+      <section class="card" id="botSimBody"><div class="empty">A carregar…</div></section></details>
+    <div id="botFoot"></div>
   </main>
 </div>
 
@@ -798,7 +807,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/markets.js?v=2026-12-09"></script>
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
-<script src="lib/bot.js?v=2026-12-19e"></script>
+<script src="lib/bot.js?v=2026-12-19f"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -3520,11 +3529,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 /* ── Análise (CryptoScan) ────────────────────────────────────────────────── */
 const bot = { d: null, at: 0, busy: false };
 async function loadBot(force = false) {
-  if (bot.busy || (!force && bot.d && Date.now() - bot.at < 60000)) { if (bot.d) $('botBody').innerHTML = AMB.render(bot.d); return; }
+  if (bot.busy || (!force && bot.d && Date.now() - bot.at < 60000)) { if (bot.d) botPaint(); return; }
   bot.busy = true; $('botRef').disabled = true; $('botAt').textContent = 'A atualizar…';
   try {
     bot.d = await call('cs-dash', { timeout: 20000 }); bot.at = Date.now();
-    $('botBody').innerHTML = AMB.render(bot.d);
+    botPaint();
     $('botAt').textContent = 'Atualizado ' + ago(bot.at);
   } catch (e) {
     $('botAt').textContent = '';
@@ -3532,6 +3541,44 @@ async function loadBot(force = false) {
     else $('botAt').textContent = 'Falhou a atualização: ' + e.message;
   } finally { bot.busy = false; $('botRef').disabled = false; }
 }
+// Repinta sem fechar as secções que o utilizador abriu (o refresh automático corre a cada 2 min).
+function botPaint() {
+  const open = [...$('botBody').querySelectorAll('details.bdet')].map(x => x.open);
+  $('botBody').innerHTML = AMB.render(bot.d, Date.now(), { foot: false });
+  $('botBody').querySelectorAll('details.bdet').forEach((x, i) => { if (open[i]) x.open = true; });
+  $('botFoot').innerHTML = AMB.foot(bot.d);
+  $('botSim').hidden = false;
+}
+/* Simulador "e se…": pedido à parte (cs-dash?sim=1) só quando se abre; os controlos não mexem no bot. */
+const bsim = { d: null, h: 24, scope: 'core', k: null, busy: false };
+async function simLoad() {
+  if (bsim.busy) return; bsim.busy = true;
+  try {
+    bsim.d = await call(`cs-dash?sim=1&h=${bsim.h}`, { timeout: 25000 });
+    if (!bsim.k) bsim.k = { ...AMB.simDefaults(bsim.d) };
+    simPaint(true);
+  } catch (e) { $('botSimBody').innerHTML = `<div class="empty">Não foi possível carregar: ${esc(e.message)}</div>`; }
+  finally { bsim.busy = false; }
+}
+function simPaint(full) {
+  const b = $('botSimBody');
+  if (full || !b.querySelector('.bsimc')) b.innerHTML = AMB.simControls(bsim.k, bsim.scope, bsim.h) + '<div id="simOut"></div>';
+  $('simOut').innerHTML = AMB.simResult(bsim.d, bsim.k, bsim.scope);
+}
+$('botSim').addEventListener('toggle', () => { if ($('botSim').open && !bsim.d) simLoad(); });
+$('botSimBody').addEventListener('input', e => {
+  const t = e.target, k = bsim.k; if (!k) return;
+  if (t.id === 'simScore') k.score = +t.value; else if (t.id === 'simConf') k.conf = +t.value;
+  else if (t.id === 'simStop') k.stop = +t.value; else if (t.id === 'simLiq') k.liq = t.checked; else return;
+  const v = $(t.id + 'V'); if (v) v.textContent = t.id === 'simStop' ? (+t.value).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + '%' : t.id === 'simConf' ? (+t.value).toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t.value;
+  simPaint(false);
+});
+$('botSimBody').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'simReset') { bsim.k = { ...AMB.simDefaults(bsim.d) }; simPaint(true); }
+  else if (t.dataset.scope) { bsim.scope = t.dataset.scope; simPaint(true); }
+  else if (t.dataset.h) { bsim.h = +t.dataset.h; bsim.d = null; $('botSimBody').querySelectorAll('[data-h]').forEach(x => x.classList.toggle('on', x === t)); simLoad(); }
+});
 $('botRef').onclick = () => loadBot(true);
 setInterval(() => { if (!document.hidden && !$('v-bot').hidden) loadBot(true); }, 120000);
 

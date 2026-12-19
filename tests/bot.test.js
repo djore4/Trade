@@ -77,3 +77,34 @@ test('render: resumo e funil no topo, detalhe recolhido', () => {
   assert.match(h, /12 param aqui/);
   assert.equal((h.match(/<details class="bdet">/g) || []).length, 4);
 });
+
+test('simulador: passes() replica a regra do bot e simulate() deduplica por moeda/lado/hora', () => {
+  const k = { score: 22, conf: 3.5, stop: 4, liq: true };
+  const ok = ['AUSDT', 1, 1, 25, 4, 2, 1];
+  assert.ok(B.passes(ok, k));
+  assert.ok(!B.passes(['AUSDT', 1, 0, 25, 4, 2, 1], k));        // sem direção
+  assert.ok(!B.passes(['AUSDT', 1, 1, 21.99, 4, 2, 1], k));     // score
+  assert.ok(!B.passes(['AUSDT', 1, 1, 25, 3.4, 2, 1], k));      // confiança
+  assert.ok(!B.passes(['AUSDT', 1, 1, 25, 4, 4.01, 1], k));     // stop
+  assert.ok(!B.passes(['AUSDT', 1, 1, 25, 4, 2, 0], k));        // sem plano
+  assert.ok(!B.passes(['AUSDT', 1, 1, 25, 4, 2, 1 | 4], k));    // R:R
+  assert.ok(!B.passes(['BUSDT', 0, 1, 25, 4, 2, 1 | 8], k));    // liquidez
+  assert.ok(B.passes(['BUSDT', 0, 1, 25, 4, 2, 1 | 8], { ...k, liq: false }));
+  const sim = { runs: [
+    { t: '2026-12-19T18:20:00Z', k, p: [ok, ['CUSDT', 1, -1, 18, 4, 2, 1], ['DUSDT', 0, 0, 5, 1, null, 0]] },
+    { t: '2026-12-19T18:05:00Z', k, p: [ok, ['CUSDT', 1, -1, 18, 4, 2, 1]] },
+    { t: '2026-12-19T17:50:00Z', k, p: [ok] },
+  ] };
+  const cur = B.simulate(sim, k, 'core');
+  assert.equal(cur.signals, 2);           // A às 18h (2 corridas → 1) + A às 17h
+  assert.equal(cur.current, 2);
+  assert.equal(cur.coins, 1);
+  const loose = B.simulate(sim, { ...k, score: 16 }, 'core');
+  assert.equal(loose.signals, 3);         // + C às 18h
+  assert.equal(loose.list[0].s, 'AUSDT');
+  assert.equal(B.simulate(sim, k, 'all').noDir, 1);
+  assert.deepEqual(B.simDefaults(sim), k);
+  assert.ok(B.simResult(sim, { ...k, score: 16 }, 'core').includes('Com os limites atuais'));
+  assert.ok(B.simResult({ runs: [] }, k, 'core').includes('Ainda não há'));
+  assert.ok(!B.render({ state: {}, runs: [], last24: {}, sample: {} }, Date.now(), { foot: false }).includes('informação preliminar'));
+});

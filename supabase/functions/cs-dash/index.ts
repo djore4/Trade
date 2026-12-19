@@ -42,6 +42,15 @@ Deno.serve(async (req) => {
   { const denied = await guard(req, cors); if (denied) return denied; }
   try {
     const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    // ?sim=1&h=24 → só os valores por par das corridas recentes, para o simulador "e se…" (pedido à parte: ~3 KB por corrida).
+    const q = new URL(req.url).searchParams;
+    if (q.get('sim')) {
+      const h = Math.min(72, Math.max(1, Number(q.get('h')) || 24));
+      const { data, error } = await supa.from('cs_bot_runs').select('ran_at,pairs').not('pairs', 'is', null)
+        .gte('ran_at', new Date(Date.now() - h * 3600_000).toISOString()).order('ran_at', { ascending: false }).limit(400);
+      if (error) return json({ error: error.message }, 400);
+      return json({ now: new Date().toISOString(), hours: h, runs: (data || []).map((r: any) => ({ t: r.ran_at, k: r.pairs.k, p: r.pairs.p })) });
+    }
     const since24 = new Date(Date.now() - 86400_000).toISOString();
     // versão do motor em vigor = a da última corrida registada (o que está de facto a correr)
     const lr = await supa.from('cs_bot_runs').select('engine_version').order('ran_at', { ascending: false }).limit(1).maybeSingle();
