@@ -34,9 +34,18 @@ const json = (b: unknown, s = 200) =>
 const BYBIT = Deno.env.get('BYBIT_BASE') ?? 'https://api.bybit.com';
 
 // ── Fetchers públicos (cronológico: antigo → recente), iguais aos do browser ──
-async function fetchKline(sym: string, interval: string, limit: number): Promise<Kline> {
-  const r = await fetch(`${BYBIT}/v5/market/kline?category=linear&symbol=${sym}&interval=${interval}&limit=${limit}`);
+// Uma resposta da Bybit com retCode ≠ 0 (ex.: 10006, limite de pedidos) lança
+// BybitFetchError em vez de devolver lista vazia: o par conta como falha da
+// corrida (cs_bot_runs) e não como "sem sinal".
+class BybitFetchError extends Error {}
+async function bybitPublic(url: string): Promise<any> {
+  const r = await fetch(url);
   const d = await r.json();
+  if (d?.retCode !== 0) throw new BybitFetchError(`${d?.retCode ?? r.status} ${d?.retMsg ?? ''}`.trim());
+  return d;
+}
+async function fetchKline(sym: string, interval: string, limit: number): Promise<Kline> {
+  const d = await bybitPublic(`${BYBIT}/v5/market/kline?category=linear&symbol=${sym}&interval=${interval}&limit=${limit}`);
   const list = (d?.result?.list || []).slice().reverse();
   return {
     closes: list.map((k: string[]) => +k[4]), highs: list.map((k: string[]) => +k[2]),
@@ -45,21 +54,20 @@ async function fetchKline(sym: string, interval: string, limit: number): Promise
   };
 }
 async function fetchFunding(sym: string): Promise<number[]> {
-  const r = await fetch(`${BYBIT}/v5/market/funding/history?category=linear&symbol=${sym}&limit=100`);
-  const d = await r.json();
+  const d = await bybitPublic(`${BYBIT}/v5/market/funding/history?category=linear&symbol=${sym}&limit=100`);
   return (d?.result?.list || []).map((x: any) => parseFloat(x.fundingRate) * 100).reverse();
 }
 async function fetchOI(sym: string): Promise<number[]> {
-  const r = await fetch(`${BYBIT}/v5/market/open-interest?category=linear&symbol=${sym}&intervalTime=15min&limit=96`);
-  const d = await r.json();
+  const d = await bybitPublic(`${BYBIT}/v5/market/open-interest?category=linear&symbol=${sym}&intervalTime=15min&limit=96`);
   return (d?.result?.list || []).map((x: any) => +x.openInterest).filter((v: number) => v > 0).reverse();
 }
-async function fetchLSR(sym: string): Promise<LSR[]> {
+// L/S ratio é opcional (sem ele o sentimento fica 'na'), mas a falha é contada:
+// muda a confiança do sinal e portanto o que passa a fasquia.
+async function fetchLSR(sym: string, onFail: (msg: string) => void): Promise<LSR[]> {
   try {
-    const r = await fetch(`${BYBIT}/v5/market/account-ratio?category=linear&symbol=${sym}&period=1h&limit=24`);
-    const d = await r.json();
+    const d = await bybitPublic(`${BYBIT}/v5/market/account-ratio?category=linear&symbol=${sym}&period=1h&limit=24`);
     return (d?.result?.list || []).map((x: any) => ({ buy: parseFloat(x.buyRatio), sell: parseFloat(x.sellRatio) })).reverse();
-  } catch { return []; }
+  } catch (e) { onFail(String((e as Error)?.message || e)); return []; }
 }
 
 // Pool de concorrência simples.
@@ -139,15 +147,21 @@ Deno.serve(async (req) => {
     const enrich = uni.slice(0, cfg.universeTop);
     for (const c of uni.slice(cfg.universeTop)) if (core.has(c.symbol)) enrich.push(c);
 
+    const t0 = Date.now();
+    let lsrErrors = 0; const errSamples: string[] = [];
+    const noteErr = (sym: string, msg: string) => { if (errSamples.length < 5) errSamples.push(`${sym}: ${msg}`); };
     await pool(enrich, async (c) => {
       try {
         const [k15, k60, fund, oi, lsr] = await Promise.all([
           fetchKline(c.symbol, '15', 200), fetchKline(c.symbol, '60', 120),
-          fetchFunding(c.symbol), fetchOI(c.symbol), fetchLSR(c.symbol),
+          fetchFunding(c.symbol), fetchOI(c.symbol),
+          fetchLSR(c.symbol, (m) => { lsrErrors++; noteErr(c.symbol, `lsr ${m}`); }),
         ]);
         evaluateCandidate(c, { k15, k60, fund, oi, lsr }, cfg);
-      } catch { c.err = true; }
+      } catch (e) { c.err = true; noteErr(c.symbol, String((e as Error)?.message || e)); }
     }, cfg.concurrency);
+    const fetchErrors = enrich.filter(c => c.err).length;
+    const coreErrors = enrich.filter(c => c.err && core.has(c.symbol)).length;
 
     const sug = enrich
       .filter(c => !c.err && c.dir !== 0 && isSuggestion(c, cfg))
@@ -222,8 +236,19 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Registo da corrida (falhas incluídas). Se falhar, não aborta: vai na resposta.
+    const coreCandidates = sug.filter(c => core.has(c.symbol)).length;
+    const { error: runErr } = await supa.from('cs_bot_runs').insert({
+      engine_version: ENGINE_VERSION, scanned: enrich.length, core_scanned: enrich.filter(c => core.has(c.symbol)).length,
+      fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
+      candidates: sug.length, core_candidates: coreCandidates, logged, enqueued, slot_note: slotNote,
+      duration_ms: Date.now() - t0,
+    });
+
     return json({
-      scanned: enrich.length, candidates: sug.length, core_candidates: sug.filter(c => core.has(c.symbol)).length, logged, log_error: logError,
+      fetch_errors: fetchErrors, core_fetch_errors: coreErrors, lsr_errors: lsrErrors, error_samples: errSamples,
+      run_log_error: runErr?.message ?? null,
+      scanned: enrich.length, candidates: sug.length, core_candidates: coreCandidates, logged, log_error: logError,
       freeSlots, slot_note: slotNote, enqueued, queued,
       engine_version: ENGINE_VERSION, mode: st.auto_confirm ? 'auto' : 'semi', dry_run: st.dry_run,
     });
