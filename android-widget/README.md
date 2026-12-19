@@ -8,7 +8,7 @@ App mínima que só tem um widget para o ecrã inicial com o resumo do separador
 - **Moeda:** o botão €/$/₿ alterna entre euro, dólar e bitcoin (o gráfico usa o câmbio de cada ponto).
 - **Gráfico:** 24H/1W/1M/6M muda o período sem ir à rede (o resumo traz as quatro séries).
 - **Abrir a app:** tocar em PORTEFÓLIO abre o endereço configurado (a PWA).
-- **Tamanhos:** o conteúdo e a letra ajustam-se ao tamanho real do widget. Por ordem, à medida que cresce: resumo → barra de alocação com legenda → gráfico → linhas por ativo (até 5). A barra e o gráfico são desenhados ao tamanho exato.
+- **Tamanhos:** o conteúdo e a letra ajustam-se ao tamanho real do widget. Por ordem, à medida que cresce: resumo → barra de alocação com legenda → gráfico → linhas por ativo (até 10). Os ativos só se agrupam em "Outros" quando não cabem nem em linhas nem na legenda. A barra e o gráfico são desenhados ao tamanho exato.
 
 ## Instalar
 1. Descarregar `AssetsWidget.apk` da release **widget-latest** do repositório (gerada pelo workflow *Android widget*).
