@@ -60,6 +60,31 @@ test('sem preço de há 24 h numa posição: total parcial, sem inventar', () =>
   assert.equal(s.d24.partial, true);
 });
 
+test('PPR entra na base da % das 24h do total (variação 0), mas o grupo PPR fica sem variação', () => {
+  const i = input(); i.ppr = [{ id: 'x', name: 'Save & Grow', buys: [{ units: 100, amt: 5000 }], price: { v: 50 } }];
+  const a = S.build(input()), b = S.build(i);
+  near(b.d24.amt, a.d24.amt);
+  near(b.d24.pct, a.d24.amt / (a.value + 5000 - a.d24.amt) * 100);
+  assert.equal(b.d24.partial, false);
+  assert.equal(b.alloc.find(x => x.label === 'Save & Grow').d24, null);
+});
+
+test('evolução: série por período igual à reconstrução da app', () => {
+  const now = 1_800_000_000, R = S.RANGES['24h'], t0 = Math.floor((now - R.win) / R.step) * R.step;
+  const flat = p => [{ t: t0 - 900, o: p, c: p }];
+  const cands = {
+    's:AAPL_US_EQ': [{ t: t0 - 900, o: 200, c: 200 }, { t: now - 600, o: 230, c: 230 }],
+    'f:APTUSDT': [{ t: t0 - 900, o: 6.5, c: 6.5 }, { t: now - 600, o: 6, c: 6 }], 'f:BTCUSDT': flat(95000), 'fx:usd': flat(1.08),
+  };
+  const h = S.history(input(), cands, '24h', now), s = S.build(input());
+  assert.equal(h.v.length, Math.ceil((now - t0) / R.step) + 1);
+  near(h.v[h.v.length - 1], s.value);                       // último ponto = valor atual
+  // início: AAPL a 200 em vez de 230; APT a 6,5 (PnL +1000 USD face a agora); BTC igual
+  near(h.v[0], s.value - 2300 * (1 - 200 / 230) + 2000 * 0.5 / 1.08);
+  assert.equal(h.missing, 0);
+  assert.equal(S.history(input(), {}, '24h', now), null);   // sem velas nenhumas: sem gráfico
+});
+
 test('perda realizada soma ao investido', () => {
   const i = input(); i.realized = [{ pnl: -300, ccy: 'EUR' }];
   near(S.build(i).cost, 8500);

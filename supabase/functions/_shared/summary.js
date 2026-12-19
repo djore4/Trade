@@ -56,8 +56,9 @@
    *       ppr: [fundos], realized: [{pnl, ccy}], p24: { 't:<ticker>' | 'f:<símbolo>': preço há 24 h } }
    * Devolve tudo em EUR: { value, cost, pnl, pct, breakeven, d24: {amt, pct, partial} | null, alloc: [...], fxMissing }
    */
-  function build(input) {
-    const fx = input.fx || {}, p24 = input.p24 || {};
+  // posições normalizadas em EUR (T212, Bybit, PPR) + ajustes do investido — base de build() e de history()
+  function model(input) {
+    const fx = input.fx || {};
     const toEur = c => {
       c = String(c || '').toUpperCase();
       if (c === 'EUR') return 1;
@@ -122,6 +123,12 @@
       H.push({ id: 'p:' + f.id, kind: 'ppr', label: String(f.name || 'PPR'), cat: 'PPR', qty: units, value, cost: inv });
     });
 
+    return { H, fut, bybit, adj, fxMissing, conv };
+  }
+
+  function build(input) {
+    const p24 = input.p24 || {}, m = model(input), H = m.H, fut = m.fut, bybit = m.bybit, adj = m.adj, fxMissing = m.fxMissing, conv = m.conv;
+
     // 24h por posição (moeda EUR): ações = variação do valor da posição; futuros = PnL do dia
     const d24 = new Map(), now = Date.now();
     H.forEach(h => {
@@ -150,10 +157,13 @@
       const key = h.kind === 'bybit' && !h.free ? h.label + ' (fut.)' : h.label;
       const g = groups.get(key) || { label: key, cat: h.cat, value: 0, hs: [] }; g.value += h.value; g.hs.push(h); groups.set(key, g);
     });
-    const chg = hs => {
-      const known = hs.filter(h => d24.has(h.id)); if (!known.length) return null;
-      const val = known.reduce((a, h) => a + h.value, 0), d = known.reduce((a, h) => a + d24.get(h.id), 0), prior = val - d;
-      return prior > 0 ? { amt: d, pct: d / prior * 100, partial: known.length < hs.filter(h => h.kind !== 'ppr').length } : null;   // PPR: valor manual, sem 24h (não conta como falta)
+    // pprZero (total do portefólio): o PPR entra na base com variação 0, senão a % do total fica inflacionada.
+    // Num grupo só de PPR não há variação a mostrar (null). PPR nunca conta como dado em falta.
+    const chg = (hs, pprZero) => {
+      const has = h => d24.has(h.id) || (pprZero && h.kind === 'ppr');
+      const known = hs.filter(has); if (!known.length || !known.some(h => d24.has(h.id))) return null;
+      const val = known.reduce((a, h) => a + h.value, 0), d = known.reduce((a, h) => a + (d24.get(h.id) || 0), 0), prior = val - d;
+      return prior > 0 ? { amt: d, pct: d / prior * 100, partial: known.length < hs.filter(h => pprZero || h.kind !== 'ppr').length } : null;
     };
     const value = H.reduce((a, h) => a + h.value, 0), cost = H.reduce((a, h) => a + h.cost, 0) + adj, pnl = value - cost;
     const alloc = [...groups.values()].sort((a, b) => b.value - a.value).map(g => {
@@ -162,10 +172,59 @@
     });
     return {
       value, cost, pnl, pct: cost > 0 ? pnl / cost * 100 : 0, breakeven: pnl < 0 && value > 0 ? (cost / value - 1) * 100 : null,
-      d24: chg(H), alloc, fxMissing, at: now,
+      d24: chg(H, true), alloc, fxMissing, at: now,
       futures: fut.map(f => ({ symbol: f.symbol, long: f.long, liqDist: f.liq > 0 && f.mark > 0 ? Math.abs(f.mark - f.liq) / f.mark * 100 : null })),
     };
   }
 
-  return { build, REALIZED, yahooSym, cleanTicker, priceAt, futPnlUsd, isInverse };
+  // Evolução do portefólio por período, como o gráfico "Evolução" da app (loadPfHistory no index.html): reconstruída
+  // a partir das velas de mercado das posições atuais; assume que as posições de hoje já existiam em todo o período.
+  // yi/yr = velas Yahoo (ações, câmbio); by/lim = velas Bybit (futuros).
+  const RANGES = {
+    '24h': { step: 900, win: 86400, yi: '15m', yr: '5d', by: '15', lim: 110 },
+    '1w': { step: 3600, win: 604800, yi: '60m', yr: '3mo', by: '60', lim: 180 },
+    '1m': { step: 14400, win: 2592000, yi: '60m', yr: '3mo', by: '240', lim: 200 },
+    '6m': { step: 86400, win: 15552000, yi: '1d', yr: '1y', by: 'D', lim: 200 },
+  };
+  /**
+   * cands: { 's:<ticker T212>': velas, 'f:<símbolo>': velas, 'fx:usd': EURUSD, 'fx:gbp': EURGBP } desse período ([{t,o,c}], t em s)
+   * Devolve { t0, step, now, v: [valores em EUR, um por passo + agora], missing } ou null se não houver nenhum histórico.
+   */
+  function history(input, cands, range, now) {
+    const R = RANGES[range]; if (!R) return null;
+    const m = model(input), fx = input.fx || {};
+    now = now || Math.floor(Date.now() / 1000);
+    const t0 = Math.floor((now - R.win) / R.step) * R.step, times = [];
+    for (let t = t0; t < now; t += R.step) times.push(t);
+    times.push(now);
+    const fn = c => c && c.length ? (t => priceAt(c, t)) : null;
+    const fU = fn(cands['fx:usd']), fG = fn(cands['fx:gbp']);
+    const toEurT = (c, t) => {
+      c = String(c || '').toUpperCase();
+      if (c === 'EUR') return 1;
+      if (c === 'USD' || c === 'USDT' || c === 'USDC') { const v = fU ? fU(t) : fx.eurusd; return v ? 1 / v : null; }
+      if (c === 'GBP' || c === 'GBX') { const v = fG ? fG(t) : fx.eurgbp; return v ? (c === 'GBX' ? 0.01 : 1) / v : null; }
+      return null;
+    };
+    const rate = (c, t) => toEurT(c, t) || 1;
+    const v = times.map(() => 0); let missing = 0, series = 0;
+    m.H.forEach(h => {
+      if (h.kind === 't212') {
+        const P = fn(cands['s:' + h.id.slice(2)]); if (P) series++; else missing++;
+        const r0 = rate(h.pxCcy, now), p0 = P ? P(now) : 1;
+        times.forEach((t, i) => { v[i] += h.value * (P && p0 ? P(t) / p0 : 1) * (rate(h.pxCcy, t) / r0); });
+      } else if (h.kind === 'bybit') {
+        const eq0 = m.bybit.equityUsd, u0 = rate('USD', now);
+        const fs = m.fut.map(f => { const P = fn(cands['f:' + f.symbol]); if (P) series++; else missing++; return { f, P, p0: P ? P(now) : 0 }; });
+        times.forEach((t, i) => {
+          const eq = Math.max(0, eq0 + fs.reduce((a, x) => a + (x.P ? futPnlUsd(x.f, x.p0, x.P(t)) || 0 : 0), 0));
+          v[i] += h.value * (eq0 > 0 ? eq / eq0 : 0) * (rate('USD', t) / u0);
+        });
+      } else times.forEach((t, i) => { v[i] += h.value; });
+    });
+    if (!series && missing) return null;   // nenhuma série de preços: não desenhar uma linha plana a fingir
+    return { t0, step: R.step, now, v: v.map(x => Math.round(x * 100) / 100), missing };
+  }
+
+  return { build, history, RANGES, REALIZED, yahooSym, cleanTicker, priceAt, futPnlUsd, isInverse };
 });

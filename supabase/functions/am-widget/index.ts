@@ -1,8 +1,8 @@
 // am-widget — resumo do portefólio para o widget Android (valor, vs investido, variação 24h, alocação por ativo).
-// GET (ou POST) com o código de acesso (x-am-secret).  ->  { value, cost, pnl, pct, breakeven, d24, alloc[], futures[], at, warnings[] }
+// GET (ou POST) com o código de acesso (x-am-secret).  ->  { value, cost, pnl, pct, breakeven, d24, alloc[], futures[], hist{24h,1w,1m,6m}, at, warnings[] }
 // Valores em EUR. O cálculo é o de lib/summary.js (cópia em _shared/summary.js), o mesmo do separador Portefólio.
 // Lê as mesmas fontes que a app (get-t212-portfolio, get-bybit-positions/-wallet, am_ppr) e o histórico de preços
-// de há 24 h (Yahoo 15m para ações, Bybit 15m para futuros). Só leitura.
+// por período (Yahoo para ações e câmbio, Bybit para futuros) para a variação 24h e o gráfico de evolução. Só leitura.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { guard } from '../_shared/auth.ts';
@@ -33,12 +33,21 @@ async function yahoo(sym: string, interval: string, range: string): Promise<C[]>
   ts.forEach((t, i) => { if (q.open?.[i] != null && q.close?.[i] != null) out.push({ t, o: q.open[i], c: q.close[i] }); });
   return out;
 }
-async function bybitKline(symbol: string): Promise<C[]> {
+async function bybitKline(symbol: string, interval: string, limit: number): Promise<C[]> {
   const cat = /(USDT|USDC|PERP)$/.test(symbol) || symbol.includes('-') ? 'linear' : 'inverse';
-  const r = await fetch(`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${encodeURIComponent(symbol)}&interval=15&limit=110`, { signal: AbortSignal.timeout(8000) });
+  const r = await fetch(`https://api.bybit.com/v5/market/kline?category=${cat}&symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`, { signal: AbortSignal.timeout(8000) });
   const d = await r.json();
   if (d?.retCode !== 0) throw new Error(`Bybit ${d?.retCode}`);
   return (d.result?.list ?? []).map((k: string[]) => ({ t: Math.floor(Number(k[0]) / 1000), o: Number(k[1]), c: Number(k[4]) })).reverse();
+}
+// no máximo n pedidos em simultâneo (evita o limite de pedidos do Yahoo com muitas posições × períodos)
+function pool(n: number) {
+  let active = 0; const q: (() => void)[] = [];
+  return async <T>(job: () => Promise<T>): Promise<T> => {
+    if (active >= n) await new Promise<void>((r) => q.push(r));
+    active++;
+    try { return await job(); } finally { active--; q.shift()?.(); }
+  };
 }
 // câmbio como a app: último fecho diário do Yahoo; sem ele, BCE (frankfurter)
 async function fxRates(): Promise<{ eurusd: number | null; eurgbp: number | null }> {
@@ -74,26 +83,56 @@ Deno.serve(async (req: Request) => {
     const bpos = ((pos?.result?.list ?? []) as any[]).filter((p) => Number(p.size) > 0);
     const tpos = Array.isArray(t212?.positions) ? t212.positions : null, instr = t212?.instruments ?? {};
 
-    // preços de há 24 h (falhas individuais só deixam essa posição sem variação)
+    // velas por período (evolução) — as de 24h também dão o preço de há 24 h de cada posição.
+    // Ações e câmbio: Yahoo, um pedido por intervalo distinto (1W e 1M partilham as velas de 60m); futuros: Bybit, um por período.
+    const RANGES = AMS.RANGES as Record<string, { yi: string; yr: string; by: string; lim: number }>;
+    const lim = pool(8), yC = new Map<string, Promise<C[] | null>>();
+    const ySeries = (sym: string, yi: string, yr: string) => {
+      const k = `${sym}|${yi}|${yr}`;
+      if (!yC.has(k)) yC.set(k, lim(() => yahoo(sym, yi, yr)).then((c) => c.length ? c : null).catch(() => null));
+      return yC.get(k)!;
+    };
+    const needGbp = (tpos ?? []).some((p: any) => /l_EQ$/.test(p.ticker) || /^GB[PX]$/i.test((instr[p.ticker] || {}).currencyCode || ''));
+    const cands: Record<string, Record<string, C[] | null>> = {};
+    await Promise.all(Object.entries(RANGES).map(async ([rk, R]) => {
+      const c: Record<string, C[] | null> = {}, jobs: Promise<void>[] = [];
+      (tpos ?? []).forEach((p: any) => jobs.push(ySeries(AMS.yahooSym(p.ticker, (instr[p.ticker] || {}).shortName), R.yi, R.yr).then((x) => { c['s:' + p.ticker] = x; })));
+      bpos.forEach((p: any) => jobs.push(lim(() => bybitKline(String(p.symbol), R.by, R.lim)).then((x) => x.length ? x : null).catch(() => null).then((x) => { c['f:' + p.symbol] = x; })));
+      jobs.push(ySeries('EURUSD=X', R.yi, R.yr).then((x) => { c['fx:usd'] = x; }));
+      jobs.push(ySeries('BTC-USD', R.yi, R.yr).then((x) => { c['fx:btc'] = x; }));   // para o widget mostrar em ₿
+      if (needGbp) jobs.push(ySeries('EURGBP=X', R.yi, R.yr).then((x) => { c['fx:gbp'] = x; }));
+      await Promise.all(jobs);
+      cands[rk] = c;
+    }));
     const ago = Math.floor(Date.now() / 1000) - 86400, p24: Record<string, number> = {};
-    await Promise.all([
-      ...(tpos ?? []).map((p: any) => yahoo(AMS.yahooSym(p.ticker, (instr[p.ticker] || {}).shortName), '15m', '5d')
-        .then((c) => { const v = AMS.priceAt(c, ago); if (v > 0) p24['t:' + p.ticker] = v; }).catch(() => {})),
-      ...bpos.map((p: any) => bybitKline(String(p.symbol))
-        .then((c) => { const v = AMS.priceAt(c, ago); if (v > 0) p24['f:' + p.symbol] = v; }).catch(() => {})),
-    ]);
+    Object.entries(cands['24h'] ?? {}).forEach(([k, c]) => {
+      if (!c || k.startsWith('fx:')) return;
+      const v = AMS.priceAt(c, ago); if (v > 0) p24[(k.startsWith('s:') ? 't:' : 'f:') + k.slice(2)] = v;
+    });
 
-    const s = AMS.build({
+    const input = {
       fx,
       t212: tpos ? { positions: tpos, account: t212.account || null, instruments: instr } : null,
       bybit: wallet ? { wallet, positions: bpos } : null,
       ppr: ppr ?? [],
       realized: (rlz ?? []).map((r: any) => r.v).filter((v: any) => v && v.complete),
       p24,
+    };
+    const s = AMS.build(input), now = Math.floor(Date.now() / 1000), hist: Record<string, unknown> = {};
+    // câmbio ponto a ponto (EUR/USD e BTC/USD) para o widget converter a série para US$ ou ₿ sem deformar o gráfico
+    const last = (c: C[] | null | undefined) => c && c.length ? c[c.length - 1].c : null;
+    const btcusd = last(cands['24h']?.['fx:btc']) ?? last(cands['6m']?.['fx:btc']);
+    const at = (c: C[] | null | undefined, t: number) => c && c.length ? AMS.priceAt(c, t) as number : null;
+    Object.keys(RANGES).forEach((rk) => {
+      const h = AMS.history(input, cands[rk] ?? {}, rk, now); if (!h) return;
+      const c = cands[rk] ?? {}, ts = h.v.map((_: number, i: number) => i === h.v.length - 1 ? h.now : h.t0 + i * h.step);
+      h.usd = ts.map((t: number) => { const v = at(c['fx:usd'], t) ?? fx.eurusd; return v ? Math.round(v * 1e5) / 1e5 : null; });
+      h.btc = ts.map((t: number) => { const v = at(c['fx:btc'], t) ?? btcusd; return v ? Math.round(v) : null; });
+      hist[rk] = h;
     });
     if (s.fxMissing) warnings.push('alguns valores fora do total por falta de câmbio');
     if (!tpos && !wallet) return json({ error: 'sem dados das corretoras', warnings }, 502);
-    return json({ ...s, ccy: 'EUR', warnings });
+    return json({ ...s, hist, fx: { eurusd: fx.eurusd, btcusd }, ccy: 'EUR', warnings });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }
