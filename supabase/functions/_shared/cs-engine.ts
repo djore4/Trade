@@ -18,7 +18,7 @@
 // Versão do motor gravada em cada sinal (cs_suggestions.engine_version).
 // MUDAR sempre que pesos, limiares, sinais ou o plano de trade mudarem:
 // amostras de versões diferentes não se misturam na validação do edge.
-export const ENGINE_VERSION = '2026.12.19-f0';
+export const ENGINE_VERSION = '2026.12.19-f2';
 
 // ─────────────────────────────────────────────────────────────────────────
 //  Tipos
@@ -47,6 +47,8 @@ export interface CsConfig {
   leverage: number; levMin: number; levMax: number; maxLev: number;
   riskPct: number; riskMin: number; riskMax: number;
   stopAtr: number; stopAtrMax: number; capital: number; concurrency: number;
+  // filtros de qualidade (F2): stop máximo em % da entrada e liquidez mínima
+  maxStopPct: number; requireHealthyLiq: boolean;
   // camada de recalibração (multiplicadores de fit de regime por tipo)
   regimeFitMult?: Record<string, number>;
   costRT?: number;
@@ -86,6 +88,8 @@ export const CS_CFG_BASE: CsConfig = {
   riskMin: 0.1, riskMax: 2.0,
   stopAtr: 1.2,
   stopAtrMax: 2.5,
+  maxStopPct: 4,            // stop > 4% da entrada → não é sinal
+  requireHealthyLiq: true,  // turnover 24h < healthyTurnover (20 M$) → não é sinal
   capital: 100,
   concurrency: 8,
 };
@@ -495,9 +499,13 @@ export function evaluateCandidate(
   return c;
 }
 
-// Passa a fasquia de Sugestão? (mesma regra do browser: isSug)
+// Passa a fasquia de Sugestão? Regra do browser (isSug) + filtros de qualidade
+// da F2: stop até cfg.maxStopPct da entrada e liquidez saudável (≥ healthyTurnover).
 export function isSuggestion(c: Candidate, cfg: CsConfig): boolean {
-  return (c.score ?? 0) >= cfg.scoreThreshold && !!c.plan && !c.plan.rejected && (c.confidence ?? 0) >= cfg.minConfidence;
+  if ((c.score ?? 0) < cfg.scoreThreshold || !c.plan || c.plan.rejected || (c.confidence ?? 0) < cfg.minConfidence) return false;
+  if (!(c.plan.stopPct > 0) || c.plan.stopPct > cfg.maxStopPct) return false;
+  if (cfg.requireHealthyLiq && c.lowLiq) return false;
+  return true;
 }
 
 // Chave de dedup — 1 por moeda/lado/hora (espelho de csLogSuggestions).

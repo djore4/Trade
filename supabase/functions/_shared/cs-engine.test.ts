@@ -1,6 +1,6 @@
 // Testes do sizing por risco do motor CryptoScan.  Correr: deno test supabase/functions/_shared/
 import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
-import { buildConfig, csTradePlan } from './cs-engine.ts';
+import { buildConfig, csTradePlan, isSuggestion, type Candidate } from './cs-engine.ts';
 
 // Velas de 15m sintéticas à volta de 100, com range suficiente para TPs não serem cortados.
 const k15 = (() => {
@@ -48,4 +48,15 @@ Deno.test('antes: 12x × 100 de capital arriscava ~9; agora arrisca o orçamento
   const p = csTradePlan(100, 0.6, 1, 100, k15, 12, 'ranging', cfg)!;
   const antigo = 12 * 100 / 100 * p.stopDist;   // notional antigo = alavancagem × capital
   assert(antigo > 5 * p.riskUsd, `antigo ${antigo} vs novo ${p.riskUsd}`);
+});
+
+Deno.test('isSuggestion: corta stop > 4% e liquidez < 20 M$', () => {
+  const cfg = buildConfig({ sensitivity: 'balanced' });
+  const plan = csTradePlan(100, 1, 1, 100, null, 12, 'ranging', cfg)!;
+  const base: Candidate = { symbol: 'XUSDT', coin: 'X', price: 100, chg24: 0, fr: 0, turnover: 50e6, lowLiq: false,
+    score: 40, confidence: 6, plan: { ...plan, rejected: false, stopPct: 2 } };
+  assert(isSuggestion(base, cfg));
+  assert(!isSuggestion({ ...base, plan: { ...base.plan!, stopPct: 4.01 } }, cfg));
+  assert(isSuggestion({ ...base, plan: { ...base.plan!, stopPct: 4 } }, cfg));
+  assert(!isSuggestion({ ...base, lowLiq: true, turnover: 5e6 }, cfg));
 });
