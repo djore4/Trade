@@ -516,6 +516,21 @@ body.ai-open{overflow:hidden}
 .bchip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:650;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .bchip.man{background:transparent;border:1px solid var(--line);color:var(--text)}
 .bchip i{font-style:normal;font-weight:500;font-size:10.5px;color:var(--mut)}
+.bq{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.bq:last-child{border-bottom:0;padding-bottom:0}
+.bdot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;background:var(--mut)}
+.bdot.pos{background:var(--green)}.bdot.amber{background:var(--amber)}.bdot.neg{background:var(--red)}
+.bqq{font-weight:650;font-size:14px}.bqa{font-size:14px;line-height:1.5;margin-top:2px}
+.bfun{display:flex;flex-direction:column}
+.bfr{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:8px}.bfr b{font-size:14px}
+.bfb{height:8px;border-radius:5px;background:var(--card2);margin-top:4px;overflow:hidden}.bfb i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .4s}
+.bfo{font-size:11px;margin-top:2px;text-align:right}
+.bfend{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-weight:650}
+.bdet{margin-bottom:12px}
+.bdet>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
+.bdet>summary::-webkit-details-marker{display:none}
+.bdet>summary::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--mut);transition:transform .2s}
+.bdet[open]>summary{margin-bottom:12px}.bdet[open]>summary::after{transform:translateY(-50%) rotate(90deg)}
+.bdet>summary span{font-size:12px}
 .view{animation:viewin .28s ease-out}
 @keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .prform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0 4px}
@@ -783,7 +798,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/markets.js?v=2026-12-09"></script>
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
-<script src="lib/bot.js?v=2026-12-19c"></script>
+<script src="lib/bot.js?v=2026-12-19e"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
