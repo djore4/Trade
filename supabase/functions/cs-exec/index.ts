@@ -11,6 +11,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { bybitKeysFromEnv, bybitPost, fetchFilters, roundStep, roundTick } from '../_shared/bybit.ts';
 import { guard } from '../_shared/auth.ts';
+import { GuardError, claimOrder, hasKeys, openPositionCount, validRisk } from '../_shared/cs-guards.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -20,15 +21,16 @@ const cors = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const utcDayStart = () => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); };
 const hourBucket = (d = new Date()) => '' + d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0') + String(d.getUTCHours()).padStart(2, '0');
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   { const denied = await guard(req, cors); if (denied) return denied; }
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  // Ver cs-order: uma exceção depois da reserva não pode deixar a linha 'placing'.
+  let supa: any = null, claimedId: number | null = null;
   try {
-    const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const body = await req.json().catch(() => ({}));
     const p = body?.plan;
     if (!p || !p.symbol || !p.side || !isFinite(+p.entry) || !isFinite(+p.stop) || !isFinite(+p.tp1) || !(+p.qty > 0))
@@ -50,13 +52,8 @@ Deno.serve(async (req) => {
 
     // ── Guarda-costas (dinheiro real) ──
     const keys = bybitKeysFromEnv();
-    if (!keys.apiKey || (!keys.apiSecret && !keys.privateKeyPem)) return json({ error: 'Credenciais Bybit não configuradas.' }, 500);
-
-    const { data: today } = await supa.from('cs_bot_orders').select('risk_usd').eq('status', 'placed').gte('placed_at', utcDayStart());
-    if ((today || []).length >= st.max_daily_orders) return json({ blocked: `max_daily_orders (${(today || []).length}/${st.max_daily_orders})` });
-    const riskToday = (today || []).reduce((s: number, r: any) => s + (+r.risk_usd || 0), 0);
-    if (riskToday + (+p.risk_usd || 0) > st.max_daily_risk_usd) return json({ blocked: `max_daily_risk_usd (${(riskToday + (+p.risk_usd || 0)).toFixed(2)}/${st.max_daily_risk_usd})` });
-    if ((+p.notional || 0) > st.max_notional_usd) return json({ blocked: `max_notional_usd (${(+p.notional || 0).toFixed(0)}/${st.max_notional_usd})` });
+    if (!hasKeys(keys)) return json({ error: 'Credenciais Bybit não configuradas.' }, 500);
+    if (!validRisk(p.risk_usd)) return json({ blocked: 'risk_usd inválido' });
 
     // Registo base da ordem (snapshot do cartão).
     const orderRow = {
@@ -68,23 +65,43 @@ Deno.serve(async (req) => {
       signals: p.signals ?? null, turnover: p.turnover ?? null, low_liq: !!p.low_liq, recalibrated: !!st.recalibrate, order_link_id: sigKey, decided_by: 'human',
     };
 
+    // Regista a linha como 'confirmed' (decisão humana) e passa pela MESMA reserva
+    // atómica do cs-order: limites validados e 'placing' marcado numa transação.
+    const { data: ins, error: insErr } = await supa.from('cs_bot_orders')
+      .upsert([{ ...orderRow, status: 'confirmed', error: null, confirmed_at: new Date().toISOString() }], { onConflict: 'sig_key', ignoreDuplicates: false })
+      .select('id').single();
+    if (insErr || !ins?.id) return json({ blocked: 'guard_unavailable', detail: `registo da ordem: ${insErr?.message ?? 'sem id'}` });
+    let claim: { ok: boolean; reason?: string };
+    try {
+      claim = await claimOrder(supa, ins.id, await openPositionCount(keys));
+    } catch (e) {
+      await supa.from('cs_bot_orders').update({ status: 'cancelled', error: 'guard_unavailable' }).eq('id', ins.id);
+      if (e instanceof GuardError) return json({ blocked: 'guard_unavailable', detail: e.message });
+      throw e;
+    }
+    if (!claim.ok) {
+      await supa.from('cs_bot_orders').update({ status: 'cancelled', error: claim.reason ?? 'recusada' }).eq('id', ins.id);
+      return json({ blocked: claim.reason });
+    }
+    claimedId = ins.id;
+
     // ── DRY-RUN: regista como cancelada (simulação), não coloca ──
     if (st.dry_run) {
-      await supa.from('cs_bot_orders').upsert([{ ...orderRow, status: 'cancelled', error: 'dry_run' }], { onConflict: 'sig_key', ignoreDuplicates: false });
+      await supa.from('cs_bot_orders').update({ status: 'cancelled', error: 'dry_run' }).eq('id', ins.id);
       return json({ dry_run: true, would_place: { symbol: p.symbol, side: p.side, qty: +p.qty, entry: +p.entry, stop: +p.stop, tp1: +p.tp1 } });
     }
 
     // ── Arredondar ao passo do instrumento ──
     const filt = await fetchFilters(p.symbol, keys.base);
-    if (!filt) return json({ error: 'sem filtros do instrumento' }, 400);
+    if (!filt) { await supa.from('cs_bot_orders').update({ status: 'failed', error: 'sem filtros do instrumento' }).eq('id', ins.id); return json({ error: 'sem filtros do instrumento' }, 400); }
     const qty = roundStep(+p.qty, filt.qtyStep);
-    if (qty < filt.minQty || qty <= 0) return json({ blocked: 'qty_below_min', qty, min: filt.minQty });
+    if (qty < filt.minQty || qty <= 0) { await supa.from('cs_bot_orders').update({ status: 'failed', error: `qty ${qty} < min ${filt.minQty}` }).eq('id', ins.id); return json({ blocked: 'qty_below_min', qty, min: filt.minQty }); }
     const sl = roundTick(+p.stop, filt.tickSize);
     const tp = roundTick(+p.tp1, filt.tickSize);
     const bybitSide = p.side === 'long' ? 'Buy' : 'Sell';
     const lev = String(Math.max(1, Math.min(filt.maxLev, Math.round(+p.leverage || 5))));
 
-    await supa.from('cs_bot_orders').upsert([{ ...orderRow, status: 'placing', qty }], { onConflict: 'sig_key', ignoreDuplicates: false });
+    await supa.from('cs_bot_orders').update({ qty }).eq('id', ins.id);
 
     const levRes = await bybitPost('/v5/position/set-leverage', { category: 'linear', symbol: p.symbol, buyLeverage: lev, sellLeverage: lev }, keys);
     if (levRes?.retCode && levRes.retCode !== 0 && levRes.retCode !== 110043) {
@@ -109,11 +126,15 @@ Deno.serve(async (req) => {
       sig_key: sigKey, entry_ts: new Date().toISOString(), symbol: p.symbol, coin: orderRow.coin, side: p.side,
       entry: +p.entry, stop: +p.stop, tp1: +p.tp1, tp1_r: orderRow.tp1_r, stop_pct: orderRow.stop_pct, blended_rr: orderRow.blended_rr,
       score: p.score ?? null, confidence: p.confidence ?? null, sensitivity: p.sensitivity ?? null, regime: p.regime ?? null, setup: p.setup ?? null,
-      signals: p.signals ?? null, turnover: p.turnover ?? null, low_liq: !!p.low_liq, leverage: orderRow.leverage, status: 'open',
+      signals: p.signals ?? null, turnover: p.turnover ?? null, low_liq: !!p.low_liq, leverage: orderRow.leverage, status: 'open', source: 'order',
     }], { onConflict: 'sig_key', ignoreDuplicates: true });
 
     return json({ placed: true, symbol: p.symbol, side: p.side, qty, sl, tp, bybit_order_id: bybitOrderId });
   } catch (e) {
-    return json({ error: String((e as Error)?.message || e) }, 400);
+    const msg = String((e as Error)?.message || e);
+    if (supa && claimedId != null)
+      await supa.from('cs_bot_orders').update({ status: 'failed', error: `exceção após reserva: ${msg}`.slice(0, 500) })
+        .eq('id', claimedId).eq('status', 'placing').then(() => {}, () => {});
+    return json({ error: msg }, 400);
   }
 });

@@ -14,7 +14,7 @@ const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 // Campos que o painel pode alterar (nunca id).
-const NUM = new Set(['capital', 'leverage', 'min_confidence', 'max_open_positions', 'max_daily_orders', 'max_daily_risk_usd', 'max_notional_usd', 'confirm_ttl_min']);
+const NUM = new Set(['capital', 'leverage', 'risk_pct', 'min_confidence', 'max_open_positions', 'max_daily_orders', 'max_daily_risk_usd', 'max_notional_usd', 'confirm_ttl_min']);
 const BOOL = new Set(['enabled', 'killswitch', 'dry_run', 'auto_confirm', 'recalibrate']);
 const TXT = new Set(['sensitivity']);
 

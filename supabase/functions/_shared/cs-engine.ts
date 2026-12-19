@@ -6,14 +6,19 @@
  * edge function (cs-bot, etc.). Manter este ficheiro 1:1 com a lógica do
  * browser garante que o bot decide EXATAMENTE como a app mostra.
  *
- * Paridade: as funções csH1/H2/H3, csStructure, csThrust, csBreakout,
- * csRegime, csComposite, csRegimeFit, csTradePlan, csSentiment, csConfidence
- * e csSetupType são cópias diretas de index.html (linhas ~3362–3790).
+ * Origem: portado de index.html (linhas ~3362–3790), que já não contém o
+ * motor. Este ficheiro é agora a ÚNICA fonte: o sizing passou a ser por risco
+ * (F0, dez 2026) e diverge do original.
  *
  * Recalibração (guiada pelos dados de cs_suggestions): NÃO está embutida —
  * vive em CS_RECAL e é aplicada por buildConfig({recalibrate:true}). Assim é
  * reversível e comparável (A/B) com o baseline original.
  */
+
+// Versão do motor gravada em cada sinal (cs_suggestions.engine_version).
+// MUDAR sempre que pesos, limiares, sinais ou o plano de trade mudarem:
+// amostras de versões diferentes não se misturam na validação do edge.
+export const ENGINE_VERSION = '2026.12.19-f2c';
 
 // ─────────────────────────────────────────────────────────────────────────
 //  Tipos
@@ -42,6 +47,8 @@ export interface CsConfig {
   leverage: number; levMin: number; levMax: number; maxLev: number;
   riskPct: number; riskMin: number; riskMax: number;
   stopAtr: number; stopAtrMax: number; capital: number; concurrency: number;
+  // filtros de qualidade (F2): stop máximo em % da entrada e liquidez mínima
+  maxStopPct: number; requireHealthyLiq: boolean;
   // camada de recalibração (multiplicadores de fit de regime por tipo)
   regimeFitMult?: Record<string, number>;
   costRT?: number;
@@ -52,7 +59,7 @@ export interface CsConfig {
 // ─────────────────────────────────────────────────────────────────────────
 export const CS_CFG_BASE: CsConfig = {
   minTurnover: 300e3,
-  healthyTurnover: 20e6,
+  healthyTurnover: 15e6,
   universeTop: 70,
   weights: { funding: 22, oi: 18, cascade: 14, thrust: 14, breakout: 12, regime: 15, structure: 5 },
   scoreThreshold: 30,
@@ -78,9 +85,11 @@ export const CS_CFG_BASE: CsConfig = {
   levMin: 1, levMax: 25,
   maxLev: 25,
   riskPct: 0.75,
-  riskMin: 0.5, riskMax: 1.0,
+  riskMin: 0.1, riskMax: 2.0,
   stopAtr: 1.2,
   stopAtrMax: 2.5,
+  maxStopPct: 4,            // stop > 4% da entrada → não é sinal
+  requireHealthyLiq: true,  // turnover 24h < healthyTurnover (15 M$) → não é sinal (exceto lista fixa)
   capital: 100,
   concurrency: 8,
 };
@@ -107,7 +116,7 @@ export const CS_RECAL = {
   regimeFitMult: { trend_up: 0.7, trend_down: 1.15, ranging: 1.1, squeeze: 1.0 },
 };
 
-export function buildConfig(opts: { sensitivity?: string; recalibrate?: boolean; capital?: number; leverage?: number } = {}): CsConfig {
+export function buildConfig(opts: { sensitivity?: string; recalibrate?: boolean; capital?: number; leverage?: number; riskPct?: number } = {}): CsConfig {
   const cfg: CsConfig = JSON.parse(JSON.stringify(CS_CFG_BASE));
   if (opts.recalibrate) {
     cfg.weights = { ...cfg.weights, ...CS_RECAL.weights };
@@ -119,6 +128,7 @@ export function buildConfig(opts: { sensitivity?: string; recalibrate?: boolean;
   cfg.minConfidence = CS_SENS[sk].minConfidence;
   if (opts.capital && opts.capital > 0) cfg.capital = opts.capital;
   if (opts.leverage && opts.leverage >= cfg.levMin && opts.leverage <= cfg.levMax) cfg.leverage = opts.leverage;
+  if (opts.riskPct != null && Number.isFinite(+opts.riskPct)) cfg.riskPct = Math.min(cfg.riskMax, Math.max(cfg.riskMin, +opts.riskPct));
   cfg.costRT = 2 * cfg.costPerSide;
   return cfg;
 }
@@ -345,7 +355,7 @@ export interface TradePlan {
   stopDist: number; stopPct: number;
   tps: { price: number; rTarget: number; r: number; close: number; pct: number; clamped: boolean }[];
   blendedRR: number; rejected: boolean; rejectedCost: boolean; rejectedRR: boolean;
-  riskUsd: number; qty: number; notional: number; lev: number; capped: boolean;
+  riskUsd: number; qty: number; notional: number; lev: number; capped: boolean; sizeCapped: boolean;
   pWinBE: number; riskPct: number; levTarget: number;
 }
 
@@ -386,17 +396,25 @@ export function csTradePlan(
   const rejectedCost = tps[0].pct <= 2 * costRT;
   const rejectedRR = blendedRR < cfg.minRR;
   const rejected = rejectedCost || rejectedRR;
-  const lev = Math.max(1, Math.min(cfg.maxLev, levTarget || 1));
+  // Sizing por RISCO: o tamanho sai de capital × riskPct ÷ distância ao stop.
+  // A alavancagem configurada é só o TETO de exposição (notional ≤ teto × capital);
+  // se o teto cortar o tamanho, o risco fica abaixo do orçamento (sizeCapped).
+  const levCap = Math.max(1, Math.min(cfg.maxLev, levTarget || 1));
   const capped = (levTarget || 0) > cfg.maxLev;
-  const notional = lev * capital;
+  const riskBudget = capital * cfg.riskPct / 100;
+  const notionalByRisk = stopDist > 0 ? riskBudget / stopDist * entry : 0;
+  const notionalMax = levCap * capital;
+  const sizeCapped = notionalByRisk > notionalMax;
+  const notional = Math.min(notionalByRisk, notionalMax);
   const qty = notional / entry;
   const riskUsd = qty * stopDist;
+  const lev = Math.max(1, Math.min(levCap, Math.ceil(capital > 0 ? notional / capital : 1)));
   const riskPct = capital > 0 ? riskUsd / capital * 100 : 0;
   const costsInR = costRT / stopPct;
   const pWinBE = (1 + costsInR) / (1 + blendedRR);
   return {
     entry, zLo: entry - buf, zHi: entry + buf, stop, riskStop, techStop, stopDist, stopPct,
-    tps, blendedRR, rejected, rejectedCost, rejectedRR, riskUsd, qty, notional, lev, capped, pWinBE, riskPct, levTarget,
+    tps, blendedRR, rejected, rejectedCost, rejectedRR, riskUsd, qty, notional, lev, capped, sizeCapped, pWinBE, riskPct, levTarget,
   };
 }
 
@@ -481,9 +499,13 @@ export function evaluateCandidate(
   return c;
 }
 
-// Passa a fasquia de Sugestão? (mesma regra do browser: isSug)
+// Passa a fasquia de Sugestão? Regra do browser (isSug) + filtros de qualidade
+// da F2: stop até cfg.maxStopPct da entrada e liquidez saudável (≥ healthyTurnover).
 export function isSuggestion(c: Candidate, cfg: CsConfig): boolean {
-  return (c.score ?? 0) >= cfg.scoreThreshold && !!c.plan && !c.plan.rejected && (c.confidence ?? 0) >= cfg.minConfidence;
+  if ((c.score ?? 0) < cfg.scoreThreshold || !c.plan || c.plan.rejected || (c.confidence ?? 0) < cfg.minConfidence) return false;
+  if (!(c.plan.stopPct > 0) || c.plan.stopPct > cfg.maxStopPct) return false;
+  if (cfg.requireHealthyLiq && c.lowLiq) return false;
+  return true;
 }
 
 // Chave de dedup — 1 por moeda/lado/hora (espelho de csLogSuggestions).
@@ -495,3 +517,19 @@ export function sigKey(symbol: string, dir: number, d = new Date()): string {
 }
 
 export const coinOf = (symbol: string) => symbol.replace(/USDT$/, '').replace(/USDC$/, '');
+
+// Nome de moeda analisável: só letras, com prefixo multiplicador opcional da
+// Bybit (1000PEPE, 10000SATS…). Fica de fora o resto com algarismos (SKYAI1…).
+export const isScannableCoin = (coin: string) => /^(1000|10000|100000|1000000)?[A-Z]+$/.test(coin);
+
+// Universo só cripto. A Bybit lista também perps de ações, ETFs, commodities e
+// forex (instruments-info.symbolType = stock | ETF | commodity | forex). Os
+// sinais do motor (funding, OI, cascatas) foram pensados para cripto, por isso
+// só passam symbolType '' (cripto) e 'innovation' (cripto da zona de inovação),
+// menos tokens lastreados em ativos reais ou estáveis, que vêm com tipo vazio.
+export const NON_CRYPTO_BASES = new Set(['XAUT', 'PAXG', 'USDC', 'USDE', 'FDUSD', 'DAI', 'TUSD', 'USD1', 'PYUSD']);
+export function isCryptoInstrument(symbolType: string | null | undefined, baseCoin: string): boolean {
+  const t = (symbolType ?? '').trim();
+  if (t !== '' && t !== 'innovation') return false;
+  return !NON_CRYPTO_BASES.has(baseCoin.toUpperCase());
+}
