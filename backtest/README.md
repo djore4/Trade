@@ -7,9 +7,9 @@ Corre o motor **real** do bot (`supabase/functions/_shared/cs-engine.ts`, o mesm
 
 Responde a uma pergunta: **este motor tem edge depois de custos?** Os critérios ficam fixados antes de ver os resultados (ver abaixo).
 
-## Correr (no teu computador)
+## Correr
 
-A API da Bybit bloqueia os servidores onde o Claude corre, por isso isto corre na tua máquina.
+Por omissão, os dados vêm do **arquivo público da Binance** (data.binance.vision, futuros USDT-M). Os preços andam colados aos da Bybit; o funding, o open interest e o rácio long/short são os da Binance, usados como proxy. Com `--source bybit` usa-se a API da Bybit, que bloqueia alguns países e servidores. Para um período completo, usa meses inteiros (`--from 2025-12-01 --to 2026-11-30`): o arquivo publica velas e funding por mês.
 
 1. Instala o Deno: https://docs.deno.com/runtime/getting_started/installation/ (macOS: `brew install deno`).
 2. Na raiz do repositório:
@@ -22,8 +22,8 @@ deno run -A backtest/run.ts --symbols BTCUSDT,ETHUSDT --from 2025-01-01 --to 202
 deno run -A backtest/run.ts --refresh             # ignora a cache e descarrega tudo outra vez
 ```
 
-- **Primeira corrida:** demora ~10–20 min a descarregar (velas de 15 m e 1 h, funding, open interest, rácio long/short), com pausas para respeitar os limites da API.
-- **Corridas seguintes:** usam a cache em `backtest/.cache/` e demoram ~1–2 min.
+- **Primeira corrida:** demora alguns minutos a descarregar (velas de 15 m e 1 h, funding, open interest, rácio long/short).
+- **Corridas seguintes:** usam a cache em `backtest/.cache/` e demoram ~1–2 min para 20 moedas × 1 ano.
 - **Resultado:** `backtest/out/relatorio-<de>_<até>.md` e `backtest/out/trades-<de>_<até>.csv`.
 
 Testes (dados sintéticos, sem rede): `deno test -A backtest/`

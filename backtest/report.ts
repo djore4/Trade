@@ -5,13 +5,13 @@ import {
 } from './engine.ts';
 
 export interface Result {
-  fromMs: number; toMs: number; sens: string; symbols: string[]; knobs: Knobs;
+  fromMs: number; toMs: number; sens: string; source: string; symbols: string[]; knobs: Knobs;
   steps: number; obs: number; lsrCov: number; oiCov: number;
   trades: Trade[]; base: { A: Trade[]; B: Trade[] };
   grid: { score: number; conf: number; s: Stats }[];
 }
 
-export function runBacktest(series: Series[], o: { fromMs: number; toMs: number; sens: string; log?: (m: string) => void }): Result {
+export function runBacktest(series: Series[], o: { fromMs: number; toMs: number; sens: string; log?: (m: string) => void; source?: string }): Result {
   const cfg = buildConfig({ sensitivity: o.sens, capital: 100, leverage: 12, riskPct: 0.75 });
   const knobs: Knobs = { score: cfg.scoreThreshold, conf: cfg.minConfidence, stop: cfg.maxStopPct };
   const by = new Map(series.map((s) => [s.symbol, s]));
@@ -30,7 +30,7 @@ export function runBacktest(series: Series[], o: { fromMs: number; toMs: number;
   const grid: Result['grid'] = [];
   for (const score of [16, 22, 30]) for (const conf of [3.0, 3.5, 4.0]) grid.push({ score, conf, s: stats(signals(obs, by, { ...knobs, score, conf })) });
   return {
-    fromMs: o.fromMs, toMs: o.toMs, sens: o.sens, symbols: series.map((s) => s.symbol), knobs, steps, obs: obs.length,
+    fromMs: o.fromMs, toMs: o.toMs, sens: o.sens, source: o.source ?? '—', symbols: series.map((s) => s.symbol), knobs, steps, obs: obs.length,
     lsrCov: obs.length ? obs.filter((x) => x.hasLsr).length / obs.length : 0,
     oiCov: obs.length ? obs.filter((x) => x.hasOi).length / obs.length : 0,
     trades, base, grid,
@@ -71,7 +71,7 @@ export function report(r: Result): string {
   const be = s.avgCostR != null ? (1 + s.avgCostR) / 2 : null;   // acerto de empate com TP1≈1R e custos
   return `# Backtest CryptoScan — motor ${r.sens}
 
-Período **${day(r.fromMs)} → ${day(r.toMs)}** · ${r.symbols.length} símbolos · ${r.steps.toLocaleString('pt-PT')} decisões de 15 min · ${r.obs.toLocaleString('pt-PT')} leituras com direção.
+Período **${day(r.fromMs)} → ${day(r.toMs)}** · ${r.symbols.length} símbolos · dados ${r.source === 'binance' ? 'Binance (arquivo público, proxy da Bybit)' : r.source} · ${r.steps.toLocaleString('pt-PT')} decisões de 15 min · ${r.obs.toLocaleString('pt-PT')} leituras com direção.
 Limites: score ≥ ${r.knobs.score}, confiança ≥ ${r.knobs.conf}, stop ≤ ${r.knobs.stop}%. Fecho igual ao cs-settle: 1.º toque stop/TP1, custos 0,17% ida e volta, máx. 24 h.
 Cobertura de dados nas leituras: open interest ${P(r.oiCov)}, rácio long/short ${P(r.lsrCov)}${r.lsrCov < 0.9 ? ' (sem L/S o sentimento fica neutro: a confiança fica aproximada)' : ''}.
 

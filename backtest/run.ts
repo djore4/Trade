@@ -8,6 +8,7 @@
 // Saída: backtest/out/relatorio-<de>_<até>.md e trades-<de>_<até>.csv. Cache dos dados em backtest/.cache.
 import { parseArgs } from 'jsr:@std/cli@1/parse-args';
 import { loadSeries } from './bybit.ts';
+import { loadSeriesBinance } from './binance.ts';
 import { report, runBacktest } from './report.ts';
 import type { Series } from './engine.ts';
 
@@ -15,7 +16,7 @@ import type { Series } from './engine.ts';
 export const CORE = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'ZECUSDT', 'XRPUSDT', 'HYPEUSDT', 'NEARUSDT', 'DOGEUSDT', '1000PEPEUSDT', 'ENAUSDT',
   'ADAUSDT', 'SUIUSDT', 'AAVEUSDT', 'LINKUSDT', 'WLDUSDT', 'BNBUSDT', 'XMRUSDT', 'AVAXUSDT', 'APTUSDT', 'TRXUSDT'];
 
-const a = parseArgs(Deno.args, { string: ['symbols', 'from', 'to', 'sens', 'days', 'out'], boolean: ['refresh'] });
+const a = parseArgs(Deno.args, { string: ['symbols', 'from', 'to', 'sens', 'days', 'out', 'source'], boolean: ['refresh'] });
 const DAY = 86_400_000;
 const today = Math.floor(Date.now() / DAY) * DAY;
 const toMs = a.to ? Date.parse(a.to + 'T23:59:59Z') : today - 1;
@@ -28,15 +29,17 @@ const outDir = a.out ?? `${here}out`, cacheDir = `${here}.cache`;
 const dataFrom = fromMs - 40 * DAY;
 
 const log = (m: string) => console.error(m);
+// Fonte: binance (arquivo público, por omissão) ou bybit (API; bloqueada em alguns países).
+const source = a.source ?? 'binance';
 const series: Series[] = [];
 for (const s of symbols) {
-  try { series.push(await loadSeries(s, dataFrom, toMs, cacheDir, a.refresh, log)); }
+  try { series.push(source === 'bybit' ? await loadSeries(s, dataFrom, toMs, cacheDir, a.refresh, log) : await loadSeriesBinance(s, dataFrom, toMs, cacheDir, log)); }
   catch (e) { log(`${s}: falhou (${(e as Error).message}) — fica de fora`); }
 }
 if (!series.length) { log('Sem dados. A Bybit está acessível a partir daqui?'); Deno.exit(1); }
 
 log('A correr o motor vela a vela…');
-const res = runBacktest(series, { fromMs, toMs, sens, log });
+const res = runBacktest(series, { fromMs, toMs, sens, log, source });
 const tag = `${new Date(fromMs).toISOString().slice(0, 10)}_${new Date(toMs).toISOString().slice(0, 10)}`;
 await Deno.mkdir(outDir, { recursive: true });
 const md = report(res);

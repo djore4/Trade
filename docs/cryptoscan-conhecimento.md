@@ -86,6 +86,25 @@ Leituras das 20 moedas core (1980):
 - **Onde travam:** sobretudo no score (1125) e na falta de direção (1042). O R:R (7) e a confiança (4) quase não pesam.
 - **Ritmo:** cerca de 1–3 sinais por dia nas 20 moedas. Para 100–200 trades independentes seriam **meses**.
 
+### Backtest de 12 meses (dez/2025 a nov/2026; feito a 20/12/2026)
+
+As 20 moedas core, modo balanced. Dados do arquivo público da Binance, usados como proxy da Bybit. Mesma regra do `cs-settle`. Relatório completo: `docs/backtest-2026-12-20-balanced.md`.
+
+| | Sinais | Eventos indep. | R médio | IC 95% |
+|---|---|---|---|---|
+| **Motor** | 3186 | 1524 | **−0,081 R** | −0,128 a −0,033 |
+| Sem filtros (direção do motor) | 15 927 | 8572 | −0,244 R | −0,263 a −0,225 |
+| Direção ao calhas | 15 927 | 9959 | −0,200 R | −0,218 a −0,182 |
+
+1. **Veredicto: sem edge.** O intervalo de confiança está todo abaixo de zero. Perde em todas as 9 combinações de score × confiança, de −0,06 a −0,09 R.
+2. **Os filtros ajudam**: −0,24 R sem filtros contra −0,08 R com eles. Mas não chegam para positivo.
+3. **Antes de custos, o motor dá cerca de +0,06 R por trade**, com IC por trade de ±0,034 (o IC por evento é mais largo). Os custos médios, de 0,14 R, comem tudo. Mesmo com custos de ordem limite (0,08% ida e volta), fica em −0,006 R: zero.
+4. **84% dos sinais são "Breakout · Continuation"**, a −0,081 R. Na prática, o motor é um sistema de breakout.
+5. **O único setup positivo é "Cascade Fade · Reversal"**: +0,117 R, n=142 eventos, mas o IC inclui zero. Isto vem de explorar vários setups ao mesmo tempo, por isso é uma pista a testar fora da amostra, não um resultado.
+6. **"Funding Squeeze · Reversal" é claramente negativo**: −0,27 R.
+7. **Instável no tempo**: 2026-T1 dá +0,09 R, 2026-T2 −0,22 R e 2026-T3 −0,19 R.
+8. **Frequência**: ~8,7 sinais/dia nas 20 moedas, muito mais do que ao vivo (~2 em 28 h). Há que perceber porquê. A diferença pode estar na decisão: o backtest decide com a vela fechada e o bot ao vivo com a vela aberta.
+
 Num teste sintético do backtester (passeio aleatório com tendência lenta), a direção do motor sem filtros perdeu claramente (−0,58 R/trade). A moeda ao ar perdeu −0,05 R/trade. Sem tendência, ambos ficaram perto de −custos. Isto é coerente com a suspeita de que o voto puxa para reversão e sofre em tendência. **São dados sintéticos: não é prova sobre o mercado real.**
 
 ## 5. Falhas e pontos cegos conhecidos
@@ -123,7 +142,10 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - Divide os resultados por trimestre, setup, regime e moeda.
 - O intervalo de confiança é calculado por **evento** (hora + direção), não por trade.
 - Corre localmente com `deno run -A backtest/run.ts`; ver `backtest/README.md`.
-- **Primeira utilidade:** dizer se o motor atual tem algum edge histórico antes de gastar mais semanas ao vivo.
+- **Primeira utilidade:** dizer se o motor atual tem algum edge histórico antes de gastar mais semanas ao vivo. Já respondeu: **não tem** (ver secção 4).
+- **Fontes de dados:**
+  - arquivo público da Binance (por omissão; corre em qualquer servidor);
+  - API da Bybit (`--source bybit`).
 
 ## 7. Perguntas para outras IAs
 
