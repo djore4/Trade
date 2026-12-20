@@ -169,3 +169,70 @@ test('universo de ativos: faixas, novos contratos e escape', () => {
   assert.match(h, /&lt;b&gt;X/); assert.doesNotMatch(h, /<b>X/);
   assert.match(h, /1 fotografia até agora/);
 });
+
+const portA = () => ({
+  at: '2026-12-21T09:00Z', kind: 'analise', status: 'feita', title: 'Backtest', result: 'Não. Os custos levam tudo. Segunda frase.', decision: 'Rejeitar <tudo>.',
+  metrics: { portfolio: {
+    period: 'jan/2023 → mai/2026', main: 'combo-d-ivol', best: 'lowvol-d-ivol', prereg: 'docs/p.md', report: 'docs/r.md',
+    configs: {
+      'combo-d-ivol': { base: { ann_net: -0.2957, ann_gross: 0.154, ann_cost: 0.4191, ann_fund: 0.0305, sharpe: -1.41, sharpe_lo: -2.52, sharpe_hi: -0.39, be_cost: 0.05, turnover_yr: 493 }, conservador: { ann_net: -0.6162 } },
+      'lowvol-d-ivol': { base: { ann_net: 0.0124, ann_gross: 0.2417, ann_cost: 0.1723, ann_fund: 0.057, sharpe: 0.06, sharpe_lo: -0.95, sharpe_hi: 1.16, be_cost: 0.182, turnover_yr: 203 }, conservador: { ann_net: -0.1193 } },
+      'combo-d-eq': { base: { ann_net: -0.47, ann_gross: 0.02, ann_cost: 0.42, ann_fund: 0.08, sharpe: -1.5, sharpe_lo: -2.46, sharpe_hi: -0.44, be_cost: -0.023, turnover_yr: 491 } },
+    },
+    series: {
+      'combo-d-ivol': { curve: [['23-01-01', 1], ['24-01-01', 0.8], ['26-05-31', 0.467]], gates: [{ id: 'G1', text: 'Sharpe > 0', value: '−1,41', pass: false }, { id: 'G4', text: '|β| ≤ 0,3', value: '+0,14', pass: true }] },
+      'lowvol-d-ivol': { curve: [['23-01-01', 1], ['24-01-01', 1.2], ['26-05-31', 0.991]] },
+    },
+  } },
+});
+const scanA = () => ({
+  at: '2026-12-20T21:25Z', kind: 'analise', status: 'feita', title: 'Scan',
+  metrics: { scan: { tested: 27, period: 'jan/2023 → mai/2026', features: [
+    { id: 'atr_pct', label: 'Baixa volatilidade', core: -4.9, dyn: -5.0, stable: 1, recent: -1.6 },
+    { id: 'rsi_14', label: 'RSI <14>', core: -1.2, dyn: -3.3, stable: 0.86, recent: -2.8 },
+    { id: 'mom_7d_vn', label: 'Momentum', core: 0.2, dyn: -2.2, stable: 0.79, recent: 1.8 },
+    { id: 'adx_14', label: 'ADX', core: -0.1, dyn: 0.3, stable: 0.5, recent: -2.3, note: 'nota' },
+  ] } },
+});
+
+test('scan: leitura de cada variável (estável, a enfraquecer, virou, sem informação)', () => {
+  const F = scanA().metrics.scan.features.map(B.featureRead).map(x => x[0]);
+  assert.deepEqual(F, ['a enfraquecer', 'estável', 'virou de sinal', 'sem informação']);
+  const h = B.scanCard(scanA());
+  assert.match(h, /RSI &lt;14&gt;/); assert.match(h, /−5,0/); assert.match(h, /86%/); assert.match(h, /title="nota"/);
+});
+
+test('backtest de carteira: curva, gates, configurações e escape', () => {
+  const h = B.portfolioCard(portA());
+  assert.match(h, /<svg/); assert.equal((h.match(/<polyline/g) || []).length, 2);
+  assert.match(h, /❌ Sharpe &gt; 0/); assert.match(h, /✅ \|β\| ≤ 0,3/);
+  assert.match(h, /−29,6%/); assert.match(h, /0,18%/); assert.match(h, /nenhum/);   // equilíbrio negativo → nenhum
+  assert.match(h, /Combinado, diário <span class="mut">· principal/);
+  assert.match(h, /Rejeitar &lt;tudo&gt;/);
+  assert.match(h, /Não\. Os custos levam tudo\.<\/div><div class="bs mut"[^>]*>Segunda frase\./);
+});
+
+test('modo investigação: caminho, backtest e scan antes da lista de hipóteses', () => {
+  const d = base(); d.hypotheses = [...hyps(),
+    { id: 'lowvol-xs', ord: 6, name: 'Baixa volatilidade', family: 'volatilidade', thesis: 't', status: 'rejeitada', gate: 0 }];
+  d.analyses = [scanA(), portA()];
+  const a = B.researchAnswers(d, NOW);
+  assert.match(a[0].a, /2 estratégias testadas com custos reais, nenhuma passou\. A última \(carteira long\/short entre moedas\) ganha antes de custos e perde depois/);
+  const h = B.render(d, NOW);
+  const at = s => h.indexOf(s);
+  assert.ok(at('Já temos uma estratégia com edge?') < at('Caminho da investigação'));
+  assert.ok(at('Caminho da investigação') < at('Último backtest'));
+  assert.ok(at('Último backtest') < at('Onde há informação'));
+  assert.ok(at('Onde há informação') < at('<h2>Investigação'));
+  assert.match(B.pipelineCard(scanA(), portA(), d.hypotheses), /3 · Testadas com custos[\s\S]*?>2</);
+  assert.match(B.pipelineCard(scanA(), portA(), d.hypotheses), /mais pequena do que o custo/);
+});
+
+test('modo investigação: rejeitadas contam como testadas; principal e melhor no topo da tabela', () => {
+  const d = base(); d.hypotheses = [...hyps(),
+    { id: 'lowvol-xs', ord: 6, name: 'Baixa volatilidade', family: 'volatilidade', thesis: 't', status: 'rejeitada', gate: 0 }];
+  assert.match(B.researchAnswers(d, NOW)[1].a, /2 hipóteses por testar; 1 já foi rejeitada nos testes\. A próxima: Tendência/);
+  const h = B.portfolioCard(portA()).split('<thead>')[1];
+  assert.ok(h.indexOf('Combinado, diário <span') < h.indexOf('Baixa volatilidade, diário'));
+  assert.ok(h.indexOf('Baixa volatilidade, diário') < h.indexOf('Combinado, pesos iguais'));
+});
