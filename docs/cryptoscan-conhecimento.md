@@ -143,6 +143,14 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - O intervalo de confiança é calculado por **evento** (hora + direção), não por trade.
 - Corre localmente com `deno run -A backtest/run.ts`; ver `backtest/README.md`.
 - **Primeira utilidade:** dizer se o motor atual tem algum edge histórico antes de gastar mais semanas ao vivo. Já respondeu: **não tem** (ver secção 4).
+- **Laboratório (`backtest/lab/`):**
+  - qualquer estratégia como `{ tf, lookback, decide(view) }`;
+  - saídas por stop, alvo, trailing, tempo ou sinal;
+  - funding incluído;
+  - conta simulada com capitalização e pior queda em %;
+  - período trancado desde 2026-06-01.
+
+  Lição da primeira corrida: o motor f2c perde só −0,03 R por trade, mas numa conta com risco de 0,75% por trade e ~200 trades/mês isso é **−48% em 6 meses** (pior queda −55%). Um edge "quase zero" com muitos trades é ruína.
 - **Fontes de dados:**
   - arquivo público da Binance (por omissão; corre em qualquer servidor);
   - API da Bybit (`--source bybit`).
