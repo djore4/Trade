@@ -64,7 +64,7 @@ export async function loadSeriesBinance(symbol: string, fromMs: number, toMs: nu
   opts: { k15?: boolean; metrics?: boolean } = {}): Promise<Series> {
   const ms = months(fromMs, toMs);
   const kl = async (iv: '15m' | '1h') => (await pool(ms, 6, (m) => fetchZip(`${BASE}/monthly/klines/${symbol}/${iv}/${symbol}-${iv}-${m}.zip`, cacheDir)))
-    .flatMap((c) => c ? rows(c) : []).map((r): Bar => ({ t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }))
+    .flatMap((c) => c ? rows(c) : []).map((r): Bar => ({ t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], ...(r[9] != null && r[9] !== '' ? { tb: +r[9] } : {}) }))
     .filter((b) => b.t >= fromMs && b.t <= toMs).sort((a, b) => a.t - b.t);
   const k15 = opts.k15 === false ? [] : await kl('15m'), k60 = await kl('1h');
   const funding = (await pool(ms, 6, (m) => fetchZip(`${BASE}/monthly/fundingRate/${symbol}/${symbol}-fundingRate-${m}.zip`, cacheDir)))

@@ -12,7 +12,7 @@ import {
   type Candidate, type CsConfig, type Kline, type LSR,
 } from '../supabase/functions/_shared/cs-engine.ts';
 
-export interface Bar { t: number; o: number; h: number; l: number; c: number; v: number }
+export interface Bar { t: number; o: number; h: number; l: number; c: number; v: number; tb?: number } // tb: volume agressor comprador (só Binance)
 export interface Series {
   symbol: string;
   k15: Bar[]; k60: Bar[];

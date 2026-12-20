@@ -156,3 +156,16 @@ test('modo investigação: render põe investigação no topo e o f2c recolhido'
   assert.equal((h.match(/<details class="bdet">/g) || []).length, 4);
   assert.doesNotMatch(h, /Encontrou oportunidades/);
 });
+
+test('universo de ativos: faixas, novos contratos e escape', () => {
+  const h = B.universeCard({
+    snapshot_at: '2026-12-20T21:04:00Z', snapshots: 1, non_crypto: 344, states: { ativo: 493, observacao: 5 },
+    bands: [{ ord: 1, label: '1–20', n: 20, min_turnover: 33.5e6, med_turnover: 83e6, med_spread_bps: 2.14, med_depth05: 458e3 },
+      { ord: 5, label: '201+', n: 298, min_turnover: 13e3, med_turnover: 180e3, med_spread_bps: 12.56, med_depth05: null }],
+    new_listings: [{ symbol: '<b>XUSDT', launch_at: '2026-12-09T12:20:41Z', state: 'observacao' }],
+  });
+  assert.match(h, /493 contratos cripto a negociar, 5 em observação/);
+  assert.match(h, /83,0 M\$/); assert.match(h, /180 k\$/); assert.match(h, /12,6 pb/);
+  assert.match(h, /&lt;b&gt;X/); assert.doesNotMatch(h, /<b>X/);
+  assert.match(h, /1 fotografia até agora/);
+});
