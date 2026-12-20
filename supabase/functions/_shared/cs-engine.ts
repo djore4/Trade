@@ -536,23 +536,8 @@ export function sigKey(symbol: string, dir: number, d = new Date()): string {
   return `${symbol}_${side}_${hb}`;
 }
 
-export const coinOf = (symbol: string) => symbol.replace(/USDT$/, '').replace(/USDC$/, '');
-
-// Nome de moeda analisável: só letras, com prefixo multiplicador opcional da
-// Bybit (1000PEPE, 10000SATS…). Fica de fora o resto com algarismos (SKYAI1…).
-export const isScannableCoin = (coin: string) => /^(1000|10000|100000|1000000)?[A-Z]+$/.test(coin);
-
-// Universo só cripto. A Bybit lista também perps de ações, ETFs, commodities e
-// forex (instruments-info.symbolType = stock | ETF | commodity | forex). Os
-// sinais do motor (funding, OI, cascatas) foram pensados para cripto, por isso
-// só passam symbolType '' (cripto) e 'innovation' (cripto da zona de inovação),
-// menos tokens lastreados em ativos reais ou estáveis, que vêm com tipo vazio.
-export const NON_CRYPTO_BASES = new Set(['XAUT', 'PAXG', 'USDC', 'USDE', 'FDUSD', 'DAI', 'TUSD', 'USD1', 'PYUSD']);
-export function isCryptoInstrument(symbolType: string | null | undefined, baseCoin: string): boolean {
-  const t = (symbolType ?? '').trim();
-  if (t !== '' && t !== 'innovation') return false;
-  return !NON_CRYPTO_BASES.has(baseCoin.toUpperCase());
-}
+// Símbolos e filtro de cripto: em cs-symbols.ts (partilhado com o cs-universe sem arrastar o motor).
+export { coinOf, isScannableCoin, NON_CRYPTO_BASES, isCryptoInstrument } from './cs-symbols.ts';
 
 // ── Simulador "e se…" (só diagnóstico) ──────────────────────────────────────
 // Linha compacta por par e por corrida: [símbolo, core 0|1, dir, score, confiança, stop %, flags].

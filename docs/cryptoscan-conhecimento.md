@@ -155,6 +155,32 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - arquivo público da Binance (por omissão; corre em qualquer servidor);
   - API da Bybit (`--source bybit`).
 
+### Feature Engine e universo (20/12, noite)
+
+- **Feature Engine** (`supabase/functions/_shared/features/`, versão `fs-2026.12.20-v1`): 23 features por moeda e 4 entre moedas, numa só implementação TypeScript que serve o laboratório e servirá o bot.
+  - Point-in-time: uma vela de 1 h só existe depois de fechar, o funding na hora de liquidação, o OI 5 min depois.
+  - Janelas fixas: o valor ao vivo é igual ao do recálculo histórico, ao contrário do ATR/ADX do cs-engine, que dependem do número de velas passadas.
+  - Valor em falta é um motivo explícito (insuficiente, desatualizado, em falta, não aplicável), nunca zero.
+  - O histórico **não** vai para uma tabela: recalcula-se do arquivo. Só se guardarão snapshots ao vivo, para comparar com o recálculo e medir decaimento.
+- **Scan de features** (`backtest/features/`): IC transversal (Spearman) contra o retorno seguinte ajustado à volatilidade, a 1/4/8/24 h. Mostra o IC por trimestre (é aqui que se vê se o edge está a morrer), corrige para testes múltiplos (Benjamini–Hochberg) e usa bootstrap semanal.
+- **Universo point-in-time** (`backtest/universe/`, regra `uv-bn-2026.12.20-v1`): top 50 da Binance por mediana do volume a 30 dias (≥ 20 M$, idade ≥ 60 dias), revisto à segunda-feira, incluindo contratos que deixaram de existir. 297 moedas diferentes entre 2023 e maio de 2026. Ficam de fora os perpétuos de ouro, prata, petróleo e ações tokenizadas; ver a nota mais abaixo.
+- **Universo ao vivo** (`cs-universe`, de 6 em 6 h): catálogo de todos os perpétuos USDT da Bybit (842, dos quais 344 não cripto), mais liquidez, spread e profundidade a ±0,5%. A 20/12: as moedas 1–20 têm spread mediano de 2,1 pb e 458 k$ de profundidade; as 21–50, 1,9 pb e 106 k$; da 101 em diante, o spread passa de 7 pb.
+
+**Resultados (jan/2023 → mai/2026; relatórios em `docs/scan-features-*.md`):**
+
+| Efeito | 20 moedas fixas (IC 24 h) | Top 50 dinâmico (IC 24 h) | No tempo |
+|---|---:|---:|---|
+| Baixa volatilidade bate alta (`atr_pct`) | −4,9 ★ | −5,0 ★ | mesmo sinal em 100% dos trimestres; mais fraco em 2026 (−0,5 e −2,7) |
+| Reversão 24 h (`ret_24h`) | −1,5 ★ | −3,2 ★ | 79%; muito forte em 2025, ~0 em 2026-T2 |
+| Esticado face à EMA20 (`ema_dist_20`) | −1,3 | −3,0 ★ | 86% |
+| Momentum 7 dias (`mom_7d_vn`) | +0,2 | −2,2 ★ | negativo até 2025, **positivo** em 2025-T4 e 2026-T2 (+2,5, +4,0) |
+| Funding, ADX, eficiência de tendência | ~0 | ~0 | sem informação |
+
+- Alargar o universo **aumenta** a informação de reversão: vem sobretudo das moedas fora do top 20.
+- A informação ordena moedas entre si, mas não dá para fazer *timing* de uma moeda isolada: os spreads por quintil de cada moeda ficam abaixo dos 17 pb de custo. O veículo certo é uma carteira long/short entre moedas, não sinais soltos.
+- A 1 h há informação (IC de −2,7 a −3,2), mas o movimento esperado é de 1–3 pb, abaixo do custo. Trades mais rápidos aqui não pagam.
+- **Tradfi (ouro, prata, ações tokenizadas):** fora do universo cripto, mas não descartados. Têm outro motor de preço (mercado subjacente fecha ao fim de semana e à noite), estragariam as features entre moedas e só têm meses de histórico. O `cs-universe` já os regista; ficam como hipótese de universo separado.
+
 ## 7. Perguntas para outras IAs
 
 1. Com dados de futuros perpétuos (funding, OI, rácio long/short, liquidações), que hipóteses têm **evidência publicada** de edge depois de custos em 15 min a 24 h? O que já foi arbitrado?
@@ -179,3 +205,7 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - O motor f2c fica **congelado** como referência rejeitada.
   - A investigação passa para o laboratório, que agora tem entrada na abertura seguinte, três cenários de custo, intervalo por blocos semanais, gates fixos e o commit registado em cada relatório.
   - As hipóteses ficam registadas na tabela `cs_hypotheses` e aparecem no separador Análise.
+- **20/12 (fim da noite):**
+  - Feature Engine e scan de features no laboratório; universo point-in-time no backtest e `cs-universe` ao vivo (cron de 6 em 6 h, cartão no separador Análise).
+  - Hipóteses novas no registo: baixa volatilidade entre moedas, reversão entre moedas e tradfi ao fim de semana. Próximo teste: carteira long/short neutra ao mercado, com custos e funding.
+  - As 20 moedas fixas ficam como referência; a investigação passa a usar o universo dinâmico.

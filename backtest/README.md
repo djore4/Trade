@@ -118,3 +118,56 @@ Regista-se em `backtest/lab/strategies/index.ts`. A estratégia só vê dados co
 O motor f2c, corrido pelo laboratório em dez/2025–mai/2026, deu −0,032 R/trade (1521 trades). O backtester original, no mesmo período, deu −0,047 R/trade (1542). A diferença vem de só haver uma posição de cada vez por moeda e do stop com gap.
 
 Com a medição corrigida (entrada na abertura seguinte, intervalo por blocos), o mesmo período dá −0,032 R, IC −0,146 a +0,061, efeito mínimo detetável +0,145 R. Com custos otimistas dá +0,042 R e com conservadores −0,139 R. Passa 2 dos 5 gates: tem trades suficientes e bate a direção ao calhas.
+
+# Feature Engine (`supabase/functions/_shared/features/`)
+
+Descreve o mercado em números; **não decide** long/short. O mesmo código serve o laboratório e, mais tarde, a produção (as edge functions importam de `_shared/`).
+
+- **Point-in-time:** `contextAt(série, t)` é o único sítio que decide o que é conhecido em `t`:
+  - vela de 1 h disponível no fecho;
+  - funding no instante de liquidação (o liquidado, não o previsto);
+  - open interest 5 min depois do timestamp.
+- **Janela fixa:** cada feature lê só a janela que declara. O valor não depende de quanto histórico existe antes. O teste prova-o: recálculo integral = cálculo com só a janela. O `cs-engine` atual não cumpre isto, porque o ATR/ADX de Wilder muda com o n.º de velas recebidas.
+- **Falta de dados é explícita:** `insuficiente`, `desatualizado`, `em_falta` ou `nao_aplicavel`. Nunca zero.
+- **Versão:** `FEATURE_SET_VERSION` muda com qualquer fórmula ou janela. Cada feature tem também a sua versão e a origem dos dados ao vivo:
+  - `bybit` = calculável com os endpoints que o bot já usa;
+  - `binance` = só investigação. Exemplo: o volume agressor, que a Bybit não dá nas velas.
+- **27 features em 6 famílias:**
+  - tendência/momentum;
+  - volatilidade;
+  - volume;
+  - derivados (funding, OI, quadrante preço/OI);
+  - força relativa face ao BTC;
+  - transversais (rank entre moedas, breadth, dispersão).
+
+## Scan de features (`backtest/features/`)
+
+```bash
+deno run -A backtest/features/run.ts --from 2023-01-01 --to 2026-05-31                      # lista core (referência)
+deno run -A backtest/features/run.ts --universe dyn --no-oi --from 2023-01-01 --to 2026-05-31  # universo point-in-time
+```
+
+Para cada hora e moeda calcula as features e, **à parte**, o retorno da abertura seguinte até +1/4/8/24 h. Mede três coisas:
+
+1. **IC transversal:** se a feature ordena as moedas entre si.
+2. **Spread Q5−Q1 em pontos base:** se dá direção. Compara-se com os 17 pb de custos.
+3. **IC trimestre a trimestre:** se se mantém no tempo.
+
+Incerteza por blocos semanais. Correção de Benjamini–Hochberg para os ~230 testes.
+
+**Não é um backtest:** serve para escolher que hipóteses vale a pena escrever e testar no laboratório.
+
+# Universo de ativos
+
+- **Investigação (histórico, `backtest/universe/binance.ts`):** universo point-in-time a partir do arquivo da Binance, que inclui contratos já retirados.
+  - Regra `uv-bn-2026.12.20-v1`, revista à segunda-feira com dados até domingo:
+    - idade ≥ 60 dias;
+    - negociou na véspera;
+    - mediana do volume diário a 30 dias ≥ 20 M$;
+    - top 50.
+  - Exclui stablecoins, índices e contratos não-cripto (metais, ações).
+  - Em 2023–mai/2026 passaram pelo universo 297 moedas diferentes. A lista core de 20 (a de hoje) fica como **referência**.
+- **Produção (Bybit, função `cs-universe`, de 6 em 6 h):**
+  - `cs_instrument_catalog`: todos os perpétuos USDT, com estado (descoberto, observação, ativo, suspenso, retirado) e mudanças de estado.
+  - `cs_universe_snapshots`: volume, OI, funding previsto, spread e profundidade a ±0,5% e ±1% (60 mais negociados). Nunca se sobrescreve.
+  - Os limites de elegibilidade ao vivo **ainda não estão fixados**. Saem da distribuição destes snapshots, e a regra entra versionada em `cs_universe` (`list_name` = versão).
