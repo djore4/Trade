@@ -126,3 +126,33 @@ test('simulador: funil por etapa diz onde trava (confiança ≈ score/10)', () =
   assert.equal(r.stages[5].n, r.signals);
   assert.equal(r.signals, 2);
 });
+
+const hyps = () => [
+  { id: 'f2c', ord: 0, name: 'Motor f2c', family: 'referencia', thesis: 'voto', status: 'rejeitada', gate: 0, result: 'Sem edge.', metrics: { avg_r: -0.081 } },
+  { id: 'trend', ord: 1, name: 'Tendência 4 h / 1 dia', family: 'tendencia', thesis: 'segue <tendência>', status: 'rascunho', gate: 0, discovery: '2023–2025', holdout: 'jun–nov 2026' },
+  { id: 'cascade', ord: 2, name: 'Cascade Fade', family: 'reversao', thesis: 'recupera', status: 'rascunho', gate: 0, next_step: 'Testar em 2023–2025' },
+];
+test('modo investigação: perguntas sobre edge, investigação e recolha', () => {
+  const d = base(); d.hypotheses = hyps(); d.last24.error_rate = 0;
+  const a = B.researchAnswers(d, NOW);
+  assert.equal(a.length, 3);
+  assert.equal(a[0].c, 'neg'); assert.match(a[0].a, /perde −0,08 R/); assert.match(a[0].a, /congelado/);
+  assert.match(a[1].a, /2 hipóteses registadas, nenhuma testada ainda\. A próxima: Tendência/);
+  assert.match(a[2].a, /não abre ordens/);
+  d.hypotheses[1].status = 'em teste'; d.hypotheses[2].status = 'candidata'; d.hypotheses[2].gate = 2;
+  const b = B.researchAnswers(d, NOW);
+  assert.equal(b[0].c, 'amber'); assert.match(b[0].a, /Cascade Fade/);
+  assert.match(b[1].a, /A testar: Tendência/);
+});
+test('modo investigação: render põe investigação no topo e o f2c recolhido', () => {
+  const d = base(); d.hypotheses = hyps(); d.runs[0].rejects = { core_first: { direcao: 12, score: 8 } };
+  const h = B.render(d, NOW);
+  assert.ok(h.indexOf('Já temos uma estratégia com edge?') < h.indexOf('Investigação'));
+  assert.ok(h.indexOf('Investigação') < h.indexOf('Motor f2c · referência congelada'));
+  assert.ok(h.indexOf('<details') < h.indexOf('Onde as moedas param'));   // funil do f2c fica dentro do detalhe
+  assert.match(h, /segue &lt;tendência&gt;/);
+  assert.ok(h.indexOf('Tendência 4 h') < h.indexOf('Motor f2c</b>'));       // ativas antes das rejeitadas
+  assert.match(h, /2 à porta/);                                              // duas hipóteses ativas no passo 0
+  assert.equal((h.match(/<details class="bdet">/g) || []).length, 4);
+  assert.doesNotMatch(h, /Encontrou oportunidades/);
+});

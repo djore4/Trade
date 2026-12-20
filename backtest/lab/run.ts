@@ -2,6 +2,7 @@
 //
 //   deno run -A backtest/lab/run.ts --strategy legacy-balanced --from 2025-12-01 --to 2026-05-31
 //   opções: --symbols BTCUSDT,ETHUSDT  --capital 1000 --risk 0.75 --maxpos 5 --lev 10 --cost 0.17
+//           --entry next|close (por omissão next: abertura da vela seguinte)
 //           --holdout (permite usar o período trancado; só para o veredicto final de uma hipótese fixada)
 import { parseArgs } from 'jsr:@std/cli@1/parse-args';
 import { loadSeriesBinance } from '../binance.ts';
@@ -11,7 +12,7 @@ import { baseline, HOLDOUT_FROM, runStrategy } from './core.ts';
 import { labReport } from './report.ts';
 import { STRATEGIES } from './strategies/index.ts';
 
-const a = parseArgs(Deno.args, { string: ['strategy', 'symbols', 'from', 'to', 'capital', 'risk', 'maxpos', 'lev', 'cost', 'out'], boolean: ['holdout'] });
+const a = parseArgs(Deno.args, { string: ['strategy', 'symbols', 'from', 'to', 'capital', 'risk', 'maxpos', 'lev', 'cost', 'out', 'entry'], boolean: ['holdout'] });
 const DAY = 86_400_000;
 const mk = STRATEGIES[a.strategy ?? ''];
 if (!mk) { console.error(`--strategy obrigatório: ${Object.keys(STRATEGIES).join(', ')}`); Deno.exit(1); }
@@ -25,6 +26,7 @@ if (toMs >= HOLDOUT_FROM && !a.holdout) {
 }
 const symbols = a.symbols ? a.symbols.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : CORE;
 const costRT = a.cost ? +a.cost : 0.17;
+const entry: 'close' | 'next' = a.entry === 'close' ? 'close' : 'next';
 const acctOpts = { capital: +(a.capital ?? 1000), riskPct: +(a.risk ?? 0.75), maxPos: +(a.maxpos ?? 5), maxLev: +(a.lev ?? 10) };
 const here = new URL('..', import.meta.url).pathname;
 const outDir = a.out ?? `${here}out`, cacheDir = `${here}.cache`;
@@ -41,9 +43,18 @@ for (const s of symbols) {
 if (!series.length) { log('Sem dados.'); Deno.exit(1); }
 log(`A correr ${st.id}…`);
 const by = new Map(series.map((s) => [s.symbol, s]));
-const trades = series.flatMap((s) => runStrategy(st, s, fromMs, toMs, { costRT })).sort((x, y) => x.entryT - y.entryT);
-const base = baseline(trades, by, st.tf, { costRT });
-const md = labReport({ strategy: st, fromMs, toMs, symbols: series.map((s) => s.symbol), source: 'Binance (arquivo público)', costRT, holdout: toMs >= HOLDOUT_FROM, trades, base, acctOpts });
+const sim = { costRT, entry }, meta = { skipped: 0 };
+const trades = series.flatMap((s) => runStrategy(st, s, fromMs, toMs, sim, meta)).sort((x, y) => x.entryT - y.entryT);
+const base = baseline(trades, by, st.tf, sim);
+const git = async (...args: string[]) => {
+  try { const o = await new Deno.Command('git', { args, stdout: 'piped', stderr: 'null' }).output(); return new TextDecoder().decode(o.stdout).trim(); } catch (_e) { return ''; }
+};
+const commit = (await git('rev-parse', '--short', 'HEAD')) || 'desconhecido';
+const dirty = (await git('status', '--porcelain', '--', 'backtest', 'supabase/functions/_shared')) ? ' + alterações locais' : '';
+const md = labReport({
+  strategy: st, fromMs, toMs, symbols: series.map((s) => s.symbol), source: 'Binance (arquivo público)', costRT, holdout: toMs >= HOLDOUT_FROM, trades, base, acctOpts,
+  meta: { commit: commit + dirty, args: `deno run -A backtest/lab/run.ts ${Deno.args.join(' ')}`, entry, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', skipped: meta.skipped },
+});
 const tag = `${st.id}-${new Date(fromMs).toISOString().slice(0, 10)}_${new Date(toMs).toISOString().slice(0, 10)}`;
 await Deno.mkdir(outDir, { recursive: true });
 await Deno.writeTextFile(`${outDir}/lab-${tag}.md`, md);

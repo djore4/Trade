@@ -63,7 +63,7 @@ Generaliza o backtester de "testar o motor atual" para "testar qualquer hipótes
 
 ```bash
 deno run -A backtest/lab/run.ts --strategy legacy-balanced --from 2025-12-01 --to 2026-05-31
-# opções: --symbols BTCUSDT,ETHUSDT --capital 1000 --risk 0.75 --maxpos 5 --lev 10 --cost 0.17 [--holdout]
+# opções: --symbols BTCUSDT,ETHUSDT --capital 1000 --risk 0.75 --maxpos 5 --lev 10 --cost 0.17 --entry next|close [--holdout]
 deno test -A backtest/        # testes (sintéticos, sem rede)
 ```
 
@@ -85,14 +85,14 @@ Regista-se em `backtest/lab/strategies/index.ts`. A estratégia só vê dados co
 
 ## O que o laboratório faz
 
-- **Execução:** entra ao preço de fecho da vela de decisão. Acompanha a posição vela a vela: 15 m para estratégias de 15 m, 1 h para as restantes.
+- **Execução:** por omissão entra na **abertura da vela seguinte** à decisão (`--entry next`); `--entry close` entra no fecho da vela de decisão, como o backtester antigo. Se essa abertura já estiver para lá do stop ou do alvo, o trade não acontece e conta como "saltado" no relatório. Acompanha a posição vela a vela: 15 m para estratégias de 15 m, 1 h para as restantes.
 - **Saídas:**
   - stop, conferido antes do alvo dentro da mesma vela; se a vela abrir para lá do stop, sai ao preço de abertura;
   - alvo (TP);
   - trailing stop;
   - tempo máximo em posição;
   - sinal da própria estratégia: `'exit'`, ou a direção contrária, que inverte a posição.
-- **Custos:** 0,17% ida e volta (configurável) **+ funding real** pago ou recebido enquanto a posição está aberta.
+- **Custos:** 0,17% ida e volta (configurável) **+ funding real** pago ou recebido enquanto a posição está aberta. O relatório repete o resultado com três cenários: otimista 0,08%, base 0,17% e conservador 0,30%.
 - **Posições:** uma de cada vez por moeda.
 - **Baseline:** os mesmos instantes de entrada, a mesma distância de stop e a mesma saída, com a direção ao calhas.
 - **Conta simulada:**
@@ -102,6 +102,19 @@ Regista-se em `backtest/lab/strategies/index.ts`. A estratégia só vê dados co
   - O relatório dá o retorno total e anual, a pior queda em %, o maior período abaixo do máximo, o retorno por mês e uma grelha de risco por trade (0,25–2%).
 - **Período trancado:** dados a partir de **2026-06-01** só com `--holdout`, e só para o veredicto final de uma hipótese fixada antes. A pista "Cascade Fade" e o motor f2c já foram medidos até nov/2026, por isso o teste fora da amostra deles tem de ser em dados **anteriores** a dez/2025.
 
+## Como se lê o veredicto
+
+- **Intervalo de confiança por blocos:** os trades agrupam-se por semana e reamostram-se semanas inteiras (2000 vezes, semente fixa). Trades da mesma semana estão correlacionados, porque as criptos mexem juntas, e o intervalo por trade seria otimista. O relatório indica também o efeito mínimo detetável (≈ 2,8 × erro-padrão): abaixo disso a amostra não distingue edge de ruído.
+- **Gates** (todos têm de passar):
+  1. pelo menos 100 trades;
+  2. limite inferior do intervalo por blocos acima de zero;
+  3. melhor do que a direção ao calhas;
+  4. positivo com custos conservadores (0,30%);
+  5. maioria dos trimestres positivos.
+- **Reprodutibilidade:** cada relatório regista o commit (marcado `dirty` se houver alterações locais em `backtest/` ou `_shared/`), os argumentos e o modo de entrada.
+
 ## Verificação
 
 O motor f2c, corrido pelo laboratório em dez/2025–mai/2026, deu −0,032 R/trade (1521 trades). O backtester original, no mesmo período, deu −0,047 R/trade (1542). A diferença vem de só haver uma posição de cada vez por moeda e do stop com gap.
+
+Com a medição corrigida (entrada na abertura seguinte, intervalo por blocos), o mesmo período dá −0,032 R, IC −0,146 a +0,061, efeito mínimo detetável +0,145 R. Com custos otimistas dá +0,042 R e com conservadores −0,139 R. Passa 2 dos 5 gates: tem trades suficientes e bate a direção ao calhas.
