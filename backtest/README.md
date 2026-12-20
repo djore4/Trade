@@ -171,3 +171,18 @@ Incerteza por blocos semanais. Correção de Benjamini–Hochberg para os ~230 t
   - `cs_instrument_catalog`: todos os perpétuos USDT, com estado (descoberto, observação, ativo, suspenso, retirado) e mudanças de estado.
   - `cs_universe_snapshots`: volume, OI, funding previsto, spread e profundidade a ±0,5% e ±1% (60 mais negociados). Nunca se sobrescreve.
   - Os limites de elegibilidade ao vivo **ainda não estão fixados**. Saem da distribuição destes snapshots, e a regra entra versionada em `cs_universe` (`list_name` = versão).
+
+## Carteiras long/short entre moedas (`backtest/portfolio/`)
+
+```
+deno run -A backtest/portfolio/run.ts                     # 8 configurações pré-registadas, 2023-01 → 2026-05, universo dinâmico
+deno run -A backtest/portfolio/run.ts --only combo-d-ivol --holdout --from 2026-06-01 --to 2026-11-30   # veredicto final de UMA configuração
+```
+
+- Pré-registo (configurações e gates): `docs/preregisto-carteira-ls.md`. Não se mudam depois de ver resultados.
+- Marcação diária às 00:00 UTC; execução na abertura da vela de 1 h seguinte à decisão; features canónicas (`fs-2026.12.20-v1`).
+- Custos sobre o nocional transacionado (3 cenários), funding liquidado, moedas retiradas saem ao último preço.
+- Relatório: bruto, custos, funding e líquido por ano; Sharpe com bootstrap semanal; β ao BTC; rotação; **custo de equilíbrio**
+  (custo ida e volta a que o líquido seria zero); pior queda escalada para 15% de volatilidade; um controlo aleatório.
+- Escreve também um `.json` com o resumo e as curvas, que vai para `cs_analyses.metrics.portfolio` e aparece no separador Análise.
+- Primeiro resultado (21/12/2026): nenhuma configuração passa. Relatório em `docs/backtest-carteira-ls-2026-12-21.md`.

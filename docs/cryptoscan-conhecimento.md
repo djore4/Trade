@@ -181,6 +181,23 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - A 1 h há informação (IC de −2,7 a −3,2), mas o movimento esperado é de 1–3 pb, abaixo do custo. Trades mais rápidos aqui não pagam.
 - **Tradfi (ouro, prata, ações tokenizadas):** fora do universo cripto, mas não descartados. Têm outro motor de preço (mercado subjacente fecha ao fim de semana e à noite), estragariam as features entre moedas e só têm meses de histórico. O `cs-universe` já os regista; ficam como hipótese de universo separado.
 
+
+**Backtest da carteira long/short (21/12; pré-registo em `docs/preregisto-carteira-ls.md`, relatório em `docs/backtest-carteira-ls-2026-12-21.md`):**
+
+| Configuração | Bruto/ano | Custos + funding | Líquido/ano | Sharpe [IC 95%] | Custo de equilíbrio |
+|---|---:|---:|---:|---:|---:|
+| Combinado, diário (principal) | +15% | −45% | −30% | −1,41 [−2,52; −0,39] | 0,05% |
+| Baixa volatilidade, diário | +24% | −23% | +1% | +0,06 [−0,95; +1,16] | 0,18% |
+| Reversão, diário | +12% | −48% | −37% | −1,71 [−2,68; −0,59] | 0,04% |
+| Combinado, semanal | +13% | −16% | −3% | −0,13 [−1,15; +1,15] | 0,08% |
+| Aleatório (controlo) | +12% | −50% | −38% | −2,64 | — |
+
+- **Nenhuma passa.** A informação do scan existe, mas é menor que o custo de a explorar: a reversão muda todos os dias e obriga a rodar a carteira ~500× por ano.
+- A baixa volatilidade é a única com bruto acima do ruído (+24%/ano), mas perde 27% em 2026, a mesma fraqueza que o IC recente já mostrava.
+- Semanal corta os custos, mas a perna long (moedas menos voláteis, com mais nocional) paga ~10%/ano de funding.
+- O período trancado não foi usado: não havia configuração que o merecesse.
+- **Lição:** IC de 3–5 não é edge com custos de 0,17% e sinais diários. Próximas frentes: horizontes de 3–7 dias (pouca rotação), prémios estruturais (carry de funding) e custo de execução (ordens limite).
+
 ## 7. Perguntas para outras IAs
 
 1. Com dados de futuros perpétuos (funding, OI, rácio long/short, liquidações), que hipóteses têm **evidência publicada** de edge depois de custos em 15 min a 24 h? O que já foi arbitrado?
@@ -209,3 +226,4 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - Feature Engine e scan de features no laboratório; universo point-in-time no backtest e `cs-universe` ao vivo (cron de 6 em 6 h, cartão no separador Análise).
   - Hipóteses novas no registo: baixa volatilidade entre moedas, reversão entre moedas e tradfi ao fim de semana. Próximo teste: carteira long/short neutra ao mercado, com custos e funding.
   - As 20 moedas fixas ficam como referência; a investigação passa a usar o universo dinâmico.
+- **21/12:** backtest pré-registado da carteira long/short (baixa volatilidade + reversão): nenhuma das 8 configurações passa depois de custos; `lowvol-xs` e `reversal-xs` rejeitadas, período trancado intacto. O separador Análise passa a mostrar o caminho da investigação, o último backtest e o scan de features.
