@@ -174,3 +174,8 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - **App:** registo de falhas por corrida; separador "Análise" com funil, diagnóstico de rejeições e simulador de limites.
 - **Confiança:** confirmado que a confiança ≈ score ÷ 10.
 - **20/12:** dono do projeto sem convicção na estratégia. Decisão de construir o backtester antes de mais alterações ao motor. O bot continua a recolher dados em segundo plano.
+- **20/12 (noite):**
+  - Auditoria do sistema em `docs/auditoria-2026-12.md`. A falha principal é o bot ao vivo decidir com a vela de 15 min ainda aberta, o que enfraquece os sinais de volume e explica parte dos poucos sinais.
+  - O motor f2c fica **congelado** como referência rejeitada.
+  - A investigação passa para o laboratório, que agora tem entrada na abertura seguinte, três cenários de custo, intervalo por blocos semanais, gates fixos e o commit registado em cada relatório.
+  - As hipóteses ficam registadas na tabela `cs_hypotheses` e aparecem no separador Análise.

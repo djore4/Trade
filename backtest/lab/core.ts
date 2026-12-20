@@ -55,7 +55,10 @@ export interface LabTrade {
   reason: 'stop' | 'trail' | 'tp' | 'time' | 'signal';
   stopPct: number; grossR: number; costR: number; fundR: number; r: number;
 }
-export interface SimOpts { costRT: number }   // custos ida e volta em % do nocional
+// costRT: custos ida e volta em % do nocional (cenário base).
+// entry: 'next' (por omissão) = entra na ABERTURA da vela seguinte ao fecho da decisão — o primeiro preço
+// negociável depois de o sinal existir; 'close' = ao preço de fecho (otimista; só para comparação).
+export interface SimOpts { costRT: number; entry?: 'close' | 'next' }
 
 const M15 = TF_MS['15m'], H1 = TF_MS['1h'];
 
@@ -103,12 +106,17 @@ export interface TradeHooks {
   exitAtT?: number;                                              // saída forçada (usada pela baseline)
 }
 
-// Acompanha uma posição aberta no fecho da vela j0 do `path`. null = ainda aberta no fim dos dados.
-export function runTrade(s: Series, path: Bar[], pathMs: number, j0: number, e: Entry, setup: string, o: SimOpts, h: TradeHooks = {}):
-  { trade: LabTrade; j: number; next: Entry | null } | null {
-  const entry = path[j0].c, t0 = path[j0].t + pathMs, dir = e.dir;
+export type TradeRun = { trade: LabTrade; j: number; next: Entry | null } | { skip: true } | null;
+
+// Acompanha uma posição decidida no fecho da vela j0 do `path`.
+// null = sem dados suficientes (ainda aberta no fim); { skip } = não entrou (a abertura já passou o stop ou o alvo).
+export function runTrade(s: Series, path: Bar[], pathMs: number, j0: number, e: Entry, setup: string, o: SimOpts, h: TradeHooks = {}): TradeRun {
+  const next = (o.entry ?? 'next') === 'next';
+  if (next && j0 + 1 >= path.length) return null;
+  const entry = next ? path[j0 + 1].o : path[j0].c, t0 = next ? path[j0 + 1].t : path[j0].t + pathMs, dir = e.dir;
   const dist = Math.abs(entry - e.stop);
-  if (!(dist > 0) || (dir > 0 ? e.stop >= entry : e.stop <= entry)) return null;
+  if (!(dist > 0) || (dir > 0 ? e.stop >= entry : e.stop <= entry)) return { skip: true };
+  if (e.tp != null && (dir > 0 ? e.tp <= entry : e.tp >= entry)) return { skip: true };
   let stop = e.stop, best = entry;
   for (let j = j0 + 1; j < path.length; j++) {
     const b = path[j], tc = b.t + pathMs;
@@ -142,7 +150,8 @@ export function runTrade(s: Series, path: Bar[], pathMs: number, j0: number, e: 
 export function pathOf(s: Series, tf: TF) { return tf === '15m' ? { path: s.k15, pathMs: M15 } : { path: s.k60, pathMs: H1 }; }
 
 // Corre uma estratégia numa série, entre fromMs e toMs (instantes de decisão).
-export function runStrategy(st: Strategy, s: Series, fromMs: number, toMs: number, o: SimOpts): LabTrade[] {
+// meta.skipped conta as entradas que não aconteceram porque o preço já tinha passado o stop/alvo na abertura seguinte.
+export function runStrategy(st: Strategy, s: Series, fromMs: number, toMs: number, o: SimOpts, meta: { skipped: number } = { skipped: 0 }): LabTrade[] {
   const { path, pathMs } = pathOf(s, st.tf);
   const tfMs = TF_MS[st.tf];
   const sbars = aggregate(path, pathMs, tfMs);
@@ -165,6 +174,7 @@ export function runStrategy(st: Strategy, s: Series, fromMs: number, toMs: numbe
       atClose: (_jj, tc2, dir) => { const k2 = closeAt(tc2); return k2 < 0 ? null : st.decide(makeView(s, sbars, k2, tfMs, st.lookback, dir)); },
     });
     if (!res) break;                     // ficou aberta até ao fim dos dados
+    if ('skip' in res) { meta.skipped++; continue; }
     out.push(res.trade);
     pending = res.next && res.trade.exitT <= toMs ? res.next : null;
     j = res.j - 1;                       // o ciclo volta a avaliar o fecho da vela de saída
@@ -183,7 +193,7 @@ export function baseline(trades: LabTrade[], seriesBy: Map<string, Series>, tf: 
     const dist = Math.abs(tr.entry - tr.stop0);
     const e: Entry = { dir, stop: tr.entry - dir * dist, maxHoldMs };
     const res = runTrade(s, path, pathMs, tr.j0, e, tr.setup, o, { exitAtT: tr.exitT });
-    if (res) out.push(res.trade);
+    if (res && !('skip' in res)) out.push(res.trade);
   }
   return out;
 }

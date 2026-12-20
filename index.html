@@ -525,6 +525,12 @@ body.ai-open{overflow:hidden}
 .bfb{height:8px;border-radius:5px;background:var(--card2);margin-top:4px;overflow:hidden}.bfb i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .4s}
 .bfo{font-size:11px;margin-top:2px;text-align:right}
 .bfend{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-weight:650}
+.bgates{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.bgate{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card2)}.bgate>b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line)}
+.bgate>div{flex:1;min-width:0}.bgt{font-size:13px;font-weight:650}.bgn{font-size:11.5px;color:var(--accent);font-weight:650;white-space:nowrap}
+.bhyps{display:flex;flex-direction:column}.bhyp{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.bhyp.off{opacity:.75}
+.bhh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.bhh b{font-size:14px}.bht{font-size:13px;line-height:1.5}
+.bst{flex:none;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mut)}.bst.pos{color:var(--green)}.bst.neg{color:var(--red)}.bst.amber{color:var(--amber)}.bst.acc{color:var(--accent)}
 .bdet{margin-bottom:12px}
 .bdet>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
 .bdet>summary::-webkit-details-marker{display:none}
@@ -766,7 +772,7 @@ body.ai-open{overflow:hidden}
   <main class="view" id="v-bot" hidden>
     <div class="bbar"><span class="mut" id="botAt"></span><button class="pill" id="botRef">Atualizar</button></div>
     <div id="botBody"><div class="card"><div class="empty">A carregar…</div></div></div>
-    <details class="bdet" id="botSim" hidden><summary><b>Simulador “e se…”</b><span class="mut">quantos sinais haveria com outros limites · só leitura</span></summary>
+    <details class="bdet" id="botSim" hidden><summary><b>Motor f2c · simulador “e se…”</b><span class="mut">referência congelada: quantos sinais haveria com outros limites · só leitura</span></summary>
       <section class="card" id="botSimBody"><div class="empty">A carregar…</div></section></details>
     <div id="botFoot"></div>
   </main>
@@ -808,7 +814,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/markets.js?v=2026-12-09"></script>
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
-<script src="lib/bot.js?v=2026-12-19h"></script>
+<script src="lib/bot.js?v=2026-12-20a"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
