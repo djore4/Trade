@@ -45,7 +45,7 @@ export interface DayVol { t: number; qv: number; c: number }       // volume em 
 export type DailyMap = Record<string, DayVol[]>;
 
 // Cache em disco; um 404 (moeda ainda não listada nesse mês) fica marcado com um ficheiro vazio .404.
-async function getCached(url: string, file: string): Promise<string | null> {
+export async function getCached(url: string, file: string): Promise<string | null> {
   try { return await unzipFirst(await Deno.readFile(file)); } catch (_e) { /* sem cache */ }
   try { await Deno.stat(file + '.404'); return null; } catch (_e) { /* não marcado */ }
   for (let a = 0; ; a++) {

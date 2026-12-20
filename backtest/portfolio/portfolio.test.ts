@@ -1,5 +1,5 @@
 import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
-import { runPortfolio, scores, targetWeights, type PortConfig } from './core.ts';
+import { directionalWeights, runPortfolio, scores, targetWeights, type PortConfig } from './core.ts';
 import type { Series1h } from '../../supabase/functions/_shared/features/registry.ts';
 
 const H = 3_600_000, T0 = Date.UTC(2024, 0, 1);
@@ -74,4 +74,26 @@ Deno.test('funding: long paga funding positivo; carteira neutra em nocional não
   const all = S.map((s) => ({ ...s, funding: s.funding.map((f) => ({ ...f, r: 0.001 })) }));
   const ms2 = runPortfolio(all, null, T0 + 10 * 24 * H, T0 + (hours - 2) * H, cfg({ signal: 'lowvol' }));
   assert(ms2.slice(1).every((m) => Math.abs(m.fund) < 1e-4));
+});
+
+Deno.test('directionalWeights: bruto 1 com todas as direções; ivol dá o mesmo risco a cada moeda; 0 fica em dinheiro', () => {
+  const w = directionalWeights(['A', 'B', 'C'], [1, -1, 1], [1, 2, 4], 'ivol');
+  assertAlmostEquals([...w.values()].reduce((s, x) => s + Math.abs(x), 0), 1, 1e-9);
+  assertAlmostEquals(w.get('A')! * 1, -w.get('B')! * 2, 1e-9);
+  const c = directionalWeights(['A', 'B'], [1, 0], [1, 1], 'equal');
+  assertEquals(c.get('A'), 0.5); assert(!c.has('B'));
+});
+
+Deno.test('tendência: long na que sobe, short na que desce; só-long fica em dinheiro quando tudo desce', () => {
+  const hours = 24 * 60, S: Series1h[] = [];
+  for (let k = 0; k < 3; k++) S.push(mk(`U${k}`, 0.003, +0.0004, hours));
+  for (let k = 0; k < 3; k++) S.push(mk(`D${k}`, 0.003, -0.0004, hours));
+  const ms = runPortfolio(S, null, T0 + 30 * 24 * H, T0 + (hours - 2) * H, cfg({ signal: 'tsmom', rebalEvery: 7, weighting: 'ivol', minN: 2 }));
+  assert(ms.reduce((s, m) => s + m.gross, 0) > 0.05);
+  assert(ms.slice(1).every((m) => m.nLong === 3 && m.nShort === 3));
+  const down = S.filter((s) => s.symbol.startsWith('D'));
+  const lo = runPortfolio(down, null, T0 + 30 * 24 * H, T0 + (hours - 2) * H, cfg({ signal: 'tsmom-long', rebalEvery: 7, minN: 2 }));
+  assert(lo.every((m) => m.nLong === 0 && m.nShort === 0 && m.gross === 0));
+  const btc = runPortfolio(S, null, T0 + 30 * 24 * H, T0 + (hours - 2) * H, cfg({ signal: 'hold', symbols: ['D0'], minN: 1 }));
+  assert(btc.slice(1).every((m) => m.nLong === 1 && m.nShort === 0) && btc.reduce((s, m) => s + m.gross, 0) < 0);
 });

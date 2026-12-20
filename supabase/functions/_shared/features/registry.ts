@@ -16,7 +16,7 @@ import {
   adx, atr, bbWidths, emaTail, logRet, pctRankLast, pearson, rets, rsi, std, zOf, type Bar,
 } from './math.ts';
 
-export const FEATURE_SET_VERSION = 'fs-2026.12.20-v1';
+export const FEATURE_SET_VERSION = 'fs-2026.12.21-v2';   // v2: + ret_14d, ret_28d, tsmom_vn (tendência de dias); v1 sem alterações
 export const H1 = 3_600_000;
 export const OI_LAG = 5 * 60_000;
 
@@ -112,6 +112,18 @@ export const FEATURES: FeatureDef[] = [
     desc: 'Momentum de 7 dias ajustado à volatilidade da própria moeda (comparável entre moedas).',
     formula: 'ret_7d / (σ_1h(168)·√168)',
     calc: (c) => need(c, 168) ?? num(logRet(c.b, c.i, 168)! / ((volPerHour(c.b, c.i, 168) ?? NaN) * Math.sqrt(168))),
+  },
+  { id: 'ret_14d', family: 'tendencia', kind: 'num', version: 1, live: 'bybit', window: '337 velas 1h', desc: 'Variação nos últimos 14 dias (%).', formula: 'ln(c_t / c_t−336)·100', calc: retF(336) },
+  { id: 'ret_28d', family: 'tendencia', kind: 'num', version: 1, live: 'bybit', window: '673 velas 1h', desc: 'Variação nos últimos 28 dias (%).', formula: 'ln(c_t / c_t−672)·100', calc: retF(672) },
+  {
+    id: 'tsmom_vn', family: 'tendencia', kind: 'num', version: 1, live: 'bybit', window: '673 velas 1h',
+    desc: 'Tendência de dias: média das variações a 7, 14 e 28 dias, cada uma em desvios-padrão da própria moeda. Positivo = a subir.',
+    formula: 'média_n∈{168,336,672} ln(c_t / c_t−n) / (σ_1h(672)·√n)',
+    calc: (c) => {
+      const m = need(c, 672); if (m) return m;
+      const sg = volPerHour(c.b, c.i, 672); if (!sg) return 'insuficiente';
+      return num([168, 336, 672].reduce((a, n) => a + logRet(c.b, c.i, n)! / (sg * Math.sqrt(n)), 0) / 3);
+    },
   },
   {
     id: 'ema_dist_20', family: 'tendencia', kind: 'num', version: 1, live: 'bybit', window: '100 velas 1h',

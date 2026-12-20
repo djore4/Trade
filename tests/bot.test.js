@@ -144,17 +144,40 @@ test('modo investigação: perguntas sobre edge, investigação e recolha', () =
   assert.equal(b[0].c, 'amber'); assert.match(b[0].a, /Cascade Fade/);
   assert.match(b[1].a, /A testar: Tendência/);
 });
-test('modo investigação: render põe investigação no topo e o f2c recolhido', () => {
+test('laboratório: resumo no topo, estratégias numa linha cada, o resto fechado', () => {
   const d = base(); d.hypotheses = hyps(); d.runs[0].rejects = { core_first: { direcao: 12, score: 8 } };
   const h = B.render(d, NOW);
-  assert.ok(h.indexOf('Já temos uma estratégia com edge?') < h.indexOf('Investigação'));
-  assert.ok(h.indexOf('Investigação') < h.indexOf('Motor f2c · referência congelada'));
-  assert.ok(h.indexOf('<details') < h.indexOf('Onde as moedas param'));   // funil do f2c fica dentro do detalhe
+  assert.ok(h.indexOf('<h2>Laboratório') < h.indexOf('Estratégias testadas'));
+  assert.ok(h.indexOf('Estratégias testadas') < h.indexOf('<details class="bdet">'));
+  assert.ok(h.indexOf('<details class="bdet">') < h.indexOf('Onde as moedas param'));   // funil do f2c fica dentro do detalhe
   assert.match(h, /segue &lt;tendência&gt;/);
-  assert.ok(h.indexOf('Tendência 4 h') < h.indexOf('Motor f2c</b>'));       // ativas antes das rejeitadas
+  const inv = h.slice(h.indexOf('<h2>Investigação'));
+  assert.ok(inv.indexOf('Tendência 4 h') < inv.indexOf('Motor f2c</b>'));   // ativas antes das rejeitadas
   assert.match(h, /2 à porta/);                                              // duas hipóteses ativas no passo 0
-  assert.equal((h.match(/<details class="bdet">/g) || []).length, 4);
+  assert.equal((h.match(/<details class="bdet">/g) || []).length, 3);
   assert.doesNotMatch(h, /Encontrou oportunidades/);
+});
+
+test('laboratório: candidatas só da descoberta não dizem que passaram fora da amostra', () => {
+  const d = base(); d.hypotheses = hyps(); d.hypotheses[1].status = 'candidata'; d.hypotheses[1].gate = 1;
+  const a = B.researchAnswers(d, NOW)[0];
+  assert.equal(a.c, 'amber'); assert.match(a.a, /há uma candidata: Tendência 4 h \/ 1 dia passou no histórico desde 2020/); assert.doesNotMatch(a.a, /fora da amostra/);
+});
+
+test('laboratório: chips do mercado de hoje e linha de backtest de tendência', () => {
+  const today = [{ id: 'btc_ma200', label: 'x', value: '−18,0%', state: 'abaixo', note: 'n' }, { id: 'fng', label: 'x', value: '13', state: 'medo extremo', note: '' },
+    { id: 'dxy', label: 'x', value: '−1,00%', state: 'a descer', note: '' }, { id: 'vix', label: 'x', value: '—', state: null, note: '' }];
+  const c = B.marketChips(today);
+  assert.match(c, /2 de 3 variáveis em modo defensivo/);
+  assert.match(c, /bmc neg"[^>]*><b>BTC vs média 200 d<\/b> abaixo <i>−18,0%/); assert.match(c, /bmc pos/); assert.match(c, /sem dados/);
+  const tr = { at: '2026-12-21T10:00:00Z', title: 'Backtest: tendência', result: 'Não. Nada passa.', metrics: { trend: { title: 'Tendência 3–7 dias', period: '2020-07 → 2026-05', main: 'tsm-w', best: 'tsm-w',
+    configs: { 'tsm-w': { base: { ann_gross: 0.1, ann_cost: 0.01, ann_fund: 0.02, ann_net: 0.07, sharpe: 0.4, sharpe_lo: -0.3, sharpe_hi: 1.1, turnover_yr: 9, be_cost: 1.2 }, conservador: { ann_net: 0.05 } } },
+    series: { 'tsm-w': { gates: [{ text: 'G1', value: 'v', pass: false }], verdict: 'rejeitada', curve: [['20-07-01', 1], ['26-05-31', 1.2]] } },
+    regime: [{ id: 'fng', state: 'medo extremo', ep: 9, btc_w: 1.2, btc_t: 2.4, alt_w: 0.4, alt_t: 0.5, main_sh: 0.3 }], today } } };
+  const s = B.strategiesCard([tr], hyps());
+  assert.match(s, /Tendência 3–7 dias/); assert.match(s, /melhor Sharpe<\/span> <b class="num">\+0,40/); assert.match(s, /bst neg">Rejeitada/);
+  assert.match(s, /O mercado em cada regime/); assert.match(s, /class="num pos">\+1,20%/);
+  assert.match(B.labCard({ ...base(), hypotheses: hyps(), analyses: [tr] }, NOW), /Mercado hoje/);
 });
 
 test('universo de ativos: faixas, novos contratos e escape', () => {
@@ -212,7 +235,7 @@ test('backtest de carteira: curva, gates, configurações e escape', () => {
   assert.match(h, /Não\. Os custos levam tudo\.<\/div><div class="bs mut"[^>]*>Segunda frase\./);
 });
 
-test('modo investigação: caminho, backtest e scan antes da lista de hipóteses', () => {
+test('laboratório: backtests em linhas; caminho, hipóteses e scan no detalhe', () => {
   const d = base(); d.hypotheses = [...hyps(),
     { id: 'lowvol-xs', ord: 6, name: 'Baixa volatilidade', family: 'volatilidade', thesis: 't', status: 'rejeitada', gate: 0 }];
   d.analyses = [scanA(), portA()];
@@ -220,10 +243,11 @@ test('modo investigação: caminho, backtest e scan antes da lista de hipóteses
   assert.match(a[0].a, /2 estratégias testadas com custos reais, nenhuma passou\. A última \(carteira long\/short entre moedas\) ganha antes de custos e perde depois/);
   const h = B.render(d, NOW);
   const at = s => h.indexOf(s);
-  assert.ok(at('Já temos uma estratégia com edge?') < at('Caminho da investigação'));
-  assert.ok(at('Caminho da investigação') < at('Último backtest'));
-  assert.ok(at('Último backtest') < at('Onde há informação'));
-  assert.ok(at('Onde há informação') < at('<h2>Investigação'));
+  assert.ok(at('Já temos uma estratégia com edge?') < at('Estratégias testadas'));
+  assert.ok(at('Estratégias testadas') < at('Como funciona a investigação'));
+  assert.ok(at('Caminho da investigação') < at('<h2>Investigação'));
+  assert.ok(at('<h2>Investigação') < at('Onde há informação'));
+  assert.ok(at('<details class="bxs">') > 0 && at('<details class="bxs">') < at('Como funciona a investigação'));
   assert.match(B.pipelineCard(scanA(), portA(), d.hypotheses), /3 · Testadas com custos[\s\S]*?>2</);
   assert.match(B.pipelineCard(scanA(), portA(), d.hypotheses), /mais pequena do que o custo/);
 });

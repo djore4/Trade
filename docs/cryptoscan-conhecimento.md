@@ -198,6 +198,21 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - O período trancado não foi usado: não havia configuração que o merecesse.
 - **Lição:** IC de 3–5 não é edge com custos de 0,17% e sinais diários. Próximas frentes: horizontes de 3–7 dias (pouca rotação), prémios estruturais (carry de funding) e custo de execução (ordens limite).
 
+**Tendência e momentum a 3–7 dias, com regime (21/12; pré-registo em `docs/preregisto-tendencia-regime.md`, relatório em `docs/backtest-tendencia-regime-2026-12-21.md`).** Descoberta alargada a jul/2020 para incluir o bear de 2022.
+
+| Configuração | Líquido/ano (1×) | Sharpe [IC 95%] | 2022 | Veredicto |
+|---|---:|---:|---:|---|
+| Momentum entre moedas, semanal (`xsm-w`) | +34% | +1,09 [+0,32; +1,82] | +22% | passa os 5 gates (melhor de 8: falta o período trancado) |
+| Tendência de cada moeda, semanal (`tsm-w`, principal) | +33% | +0,56 [−0,18; +1,33] | +47% | nível intermédio: candidata a paper |
+| Tendência, só long | +33% | +0,75 [−0,11; +1,51] | — | — |
+| Comprar e segurar BTC | +40% | +0,69 [−0,10; +1,54] | — | referência |
+| Top 50 sem fazer nada | +35% | +0,42 [−0,39; +1,20] | — | referência |
+| Direção aleatória (37 sementes) | — | média −0,27, máximo +0,25 | — | controlo |
+
+- **Primeira candidata real:** o momentum entre moedas roda pouco (64×/ano, custo de equilíbrio 1,2%) e recebe funding. Ganha sobretudo na perna long.
+- **A tendência não bate comprar e segurar BTC** e a perna short quase não rende: seguir a tendência para ficar short no bear não acrescentou valor no total.
+- **Regime:** só o medo extremo (Fear & Greed < 25) se distingue do ruído: semanas seguintes negativas (BTC −1,3%, altcoins −2,6%), em 8 episódios. Juros e liquidez vão no sentido esperado, sem prova. Dólar e VIX: nada.
+
 ## 7. Perguntas para outras IAs
 
 1. Com dados de futuros perpétuos (funding, OI, rácio long/short, liquidações), que hipóteses têm **evidência publicada** de edge depois de custos em 15 min a 24 h? O que já foi arbitrado?
@@ -227,3 +242,4 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - Hipóteses novas no registo: baixa volatilidade entre moedas, reversão entre moedas e tradfi ao fim de semana. Próximo teste: carteira long/short neutra ao mercado, com custos e funding.
   - As 20 moedas fixas ficam como referência; a investigação passa a usar o universo dinâmico.
 - **21/12:** backtest pré-registado da carteira long/short (baixa volatilidade + reversão): nenhuma das 8 configurações passa depois de custos; `lowvol-xs` e `reversal-xs` rejeitadas, período trancado intacto. O separador Análise passa a mostrar o caminho da investigação, o último backtest e o scan de features.
+- **21/12:** backtest pré-registado de tendência e momentum a 3–7 dias (2020–2026) com regime macro: `xsmom` e `trend` passam a candidatas (gate 1). Proposta: período trancado uma vez em `xsm-w` e paper trading das duas. Criado o nível intermédio "candidata a paper" (antes de correr). O separador passa a chamar-se Laboratório (Lab na barra): resumo, mercado de hoje e uma linha por estratégia.

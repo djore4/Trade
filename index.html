@@ -479,7 +479,7 @@ body.ai-open{overflow:hidden}
 /* Tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
   background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;z-index:20}
-.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:600;position:relative;white-space:nowrap}
 .tabbar button.on{color:var(--accent)}
 .tabbar button.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
 .tabbar svg{width:22px;height:22px;transition:transform .2s}
@@ -489,7 +489,7 @@ body.ai-open{overflow:hidden}
   .tabbar button.on::before{top:4px;border-radius:4px}
 }
 .view[hidden]{display:none}
-/* Análise (CryptoScan) */
+/* Laboratório (CryptoScan) */
 .bbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;font-size:12px}
 .bhl{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.45}
 .bhl li{padding-left:14px;position:relative}.bhl li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -531,6 +531,19 @@ body.ai-open{overflow:hidden}
 .bhyps{display:flex;flex-direction:column}.bhyp{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.bhyp.off{opacity:.75}
 .bhh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.bhh b{font-size:14px}.bht{font-size:13px;line-height:1.5}
 .bst{flex:none;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mut)}.bst.pos{color:var(--green)}.bst.neg{color:var(--red)}.bst.amber{color:var(--amber)}.bst.acc{color:var(--accent)}
+.bchips{display:flex;flex-wrap:wrap;gap:6px}
+.bmc{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;font-size:12px;background:var(--card2);color:var(--mut)}
+.bmc b{font-weight:600;color:var(--text)}.bmc i{font-style:normal;font-size:11px;opacity:.8}
+.bmc.neg{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}.bmc.pos{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
+.bxs{border-top:1px solid var(--line)}.bxs:last-child{border-bottom:1px solid var(--line)}
+.bxs>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 2px}
+.bxs>summary::-webkit-details-marker{display:none}
+.bxs>summary::after{content:"›";font-size:20px;color:var(--mut);transition:transform .2s;flex:none}
+.bxs[open]>summary::after{transform:rotate(90deg)}
+.bxn{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.bxn>b{font-size:14.5px}
+.bxm{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px}.bxm .bst{margin-right:3px}
+.bxb{padding:2px 2px 14px}
+.bsub{margin-top:12px}.bsub>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);padding:4px 0}
 .bdet{margin-bottom:12px}
 .bdet>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
 .bdet>summary::-webkit-details-marker{display:none}
@@ -768,7 +781,7 @@ body.ai-open{overflow:hidden}
     </div>
   </main>
 
-  <!-- ══ ANÁLISE (CryptoScan: o que o bot está a analisar e os resultados) ══ -->
+  <!-- ══ LABORATÓRIO (CryptoScan: investigação de estratégias e o bot) ══ -->
   <main class="view" id="v-bot" hidden>
     <div class="bbar"><span class="mut" id="botAt"></span><button class="pill" id="botRef">Atualizar</button></div>
     <div id="botBody"><div class="card"><div class="empty">A carregar…</div></div></div>
@@ -784,7 +797,7 @@ body.ai-open{overflow:hidden}
   <button data-t="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Watchlist</button>
   <button data-t="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Notícias</button>
   <button data-t="whatif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>What-if</button>
-  <button data-t="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Análise</button>
+  <button data-t="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.6 9.7A1.5 1.5 0 0 0 5.7 21h12.6a1.5 1.5 0 0 0 1.3-2.3L14 9V3M7.5 15h9"/></svg>Lab</button>
 </nav>
 
 <!-- ══ ASSISTENTE IA (janela flutuante, disponível em todos os separadores) ══ -->
@@ -814,7 +827,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/markets.js?v=2026-12-09"></script>
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
-<script src="lib/bot.js?v=2026-12-21a"></script>
+<script src="lib/bot.js?v=2026-12-21b"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -3533,7 +3546,7 @@ setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) { 
 wlPull();   // ao abrir a app: envia as listas deste dispositivo (1.ª vez) ou recebe as do servidor
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - wsy.at > 15000) wlPull(); });
 
-/* ── Análise (CryptoScan) ────────────────────────────────────────────────── */
+/* ── Laboratório (CryptoScan) ────────────────────────────────────────────────── */
 const bot = { d: null, at: 0, busy: false };
 async function loadBot(force = false) {
   if (bot.busy || (!force && bot.d && Date.now() - bot.at < 60000)) { if (bot.d) botPaint(); return; }
@@ -3550,9 +3563,9 @@ async function loadBot(force = false) {
 }
 // Repinta sem fechar as secções que o utilizador abriu (o refresh automático corre a cada 2 min).
 function botPaint() {
-  const open = [...$('botBody').querySelectorAll('details.bdet')].map(x => x.open);
+  const open = [...$('botBody').querySelectorAll('details')].map(x => x.open);
   $('botBody').innerHTML = AMB.render(bot.d, Date.now(), { foot: false });
-  $('botBody').querySelectorAll('details.bdet').forEach((x, i) => { if (open[i]) x.open = true; });
+  $('botBody').querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
   $('botFoot').innerHTML = AMB.foot(bot.d);
   $('botSim').hidden = false;
 }
