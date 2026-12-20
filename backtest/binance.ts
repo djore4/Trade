@@ -59,17 +59,19 @@ async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promi
   return out;
 }
 
-export async function loadSeriesBinance(symbol: string, fromMs: number, toMs: number, cacheDir: string, log = (_: string) => {}): Promise<Series> {
+// opts.k15 / opts.metrics = false salta velas de 15 m / open interest + rácio L/S (poupa downloads quando a estratégia não os usa).
+export async function loadSeriesBinance(symbol: string, fromMs: number, toMs: number, cacheDir: string, log = (_: string) => {},
+  opts: { k15?: boolean; metrics?: boolean } = {}): Promise<Series> {
   const ms = months(fromMs, toMs);
   const kl = async (iv: '15m' | '1h') => (await pool(ms, 6, (m) => fetchZip(`${BASE}/monthly/klines/${symbol}/${iv}/${symbol}-${iv}-${m}.zip`, cacheDir)))
     .flatMap((c) => c ? rows(c) : []).map((r): Bar => ({ t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] }))
     .filter((b) => b.t >= fromMs && b.t <= toMs).sort((a, b) => a.t - b.t);
-  const k15 = await kl('15m'), k60 = await kl('1h');
+  const k15 = opts.k15 === false ? [] : await kl('15m'), k60 = await kl('1h');
   const funding = (await pool(ms, 6, (m) => fetchZip(`${BASE}/monthly/fundingRate/${symbol}/${symbol}-fundingRate-${m}.zip`, cacheDir)))
     .flatMap((c) => c ? rows(c) : []).map((r) => ({ t: Math.floor(+r[0] / 1000) * 1000, r: +r[2] }))
     .filter((x) => x.t >= fromMs && x.t <= toMs).sort((a, b) => a.t - b.t);
   // metrics (5 min): open interest e rácio de CONTAS long/short (como o account-ratio da Bybit).
-  const met = (await pool(days(fromMs, toMs), 16, (d) => fetchZip(`${BASE}/daily/metrics/${symbol}/${symbol}-metrics-${d}.zip`, cacheDir)))
+  const met = opts.metrics === false ? [] : (await pool(days(fromMs, toMs), 16, (d) => fetchZip(`${BASE}/daily/metrics/${symbol}/${symbol}-metrics-${d}.zip`, cacheDir)))
     .flatMap((c) => c ? rows(c) : []).map((r) => ({ t: Date.parse(r[0].replace(' ', 'T') + 'Z'), oi: +r[2], ls: +r[6] }))
     .filter((x) => isFinite(x.t) && x.t >= fromMs && x.t <= toMs).sort((a, b) => a.t - b.t);
   const M15 = 900_000, H1 = 3_600_000;

@@ -12,9 +12,8 @@ import { loadSeriesBinance } from './binance.ts';
 import { report, runBacktest } from './report.ts';
 import type { Series } from './engine.ts';
 
-// Lista fixa core-2026-12 (cs_universe). Atenção: é a lista de HOJE — em períodos antigos há enviesamento de sobrevivência.
-export const CORE = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'ZECUSDT', 'XRPUSDT', 'HYPEUSDT', 'NEARUSDT', 'DOGEUSDT', '1000PEPEUSDT', 'ENAUSDT',
-  'ADAUSDT', 'SUIUSDT', 'AAVEUSDT', 'LINKUSDT', 'WLDUSDT', 'BNBUSDT', 'XMRUSDT', 'AVAXUSDT', 'APTUSDT', 'TRXUSDT'];
+export { CORE } from './universe.ts';
+import { CORE } from './universe.ts';
 
 const a = parseArgs(Deno.args, { string: ['symbols', 'from', 'to', 'sens', 'days', 'out', 'source'], boolean: ['refresh'] });
 const DAY = 86_400_000;

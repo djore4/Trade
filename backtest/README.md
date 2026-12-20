@@ -54,3 +54,54 @@ Se falhar 1, o veredicto é "inconclusivo", não "funciona". Se passar tudo, o p
 - **Viés de sobrevivência:** a lista de moedas é a de hoje. Em períodos antigos faltam as moedas que morreram, o que torna o resultado otimista.
 - **Rácio long/short:** a Bybit pode não ter histórico longo. Sem ele, o sentimento fica neutro e a confiança aproximada. O relatório mostra a cobertura.
 - **TP2/TP3:** só o TP1 é medido, como no `cs-settle`. O plano mostra um R:R misto de ~2, mas o TP1 é ~1 R, por isso o acerto de empate anda pelos 55–60%.
+
+---
+
+# Laboratório de estratégias (`backtest/lab/`)
+
+Generaliza o backtester de "testar o motor atual" para "testar qualquer hipótese", com uma conta simulada.
+
+```bash
+deno run -A backtest/lab/run.ts --strategy legacy-balanced --from 2025-12-01 --to 2026-05-31
+# opções: --symbols BTCUSDT,ETHUSDT --capital 1000 --risk 0.75 --maxpos 5 --lev 10 --cost 0.17 [--holdout]
+deno test -A backtest/        # testes (sintéticos, sem rede)
+```
+
+## Uma estratégia é um objeto pequeno
+
+```ts
+const minha: Strategy = {
+  id: 'trend-d1', name: '…', hypothesis: 'uma frase: o que se espera e porquê',
+  tf: '1d',              // 15m | 1h | 4h | 1d: decide no fecho de cada vela deste timeframe
+  lookback: 60,          // velas fechadas que recebe em view.bars
+  needs: ['funding'],    // dados extra: k15, funding, oi, lsr (os não pedidos não se descarregam)
+  decide(view) {         // view: bars, price, pos (posição aberta), k15(n), k60(n), funding(n), oi(n), lsr(n)
+    return { dir: 1, stop: …, tp: …, trail: …, maxHoldMs: … };   // ou 'exit', ou null
+  },
+};
+```
+
+Regista-se em `backtest/lab/strategies/index.ts`. A estratégia só vê dados com timestamp anterior ou igual ao instante da decisão.
+
+## O que o laboratório faz
+
+- **Execução:** entra ao preço de fecho da vela de decisão. Acompanha a posição vela a vela: 15 m para estratégias de 15 m, 1 h para as restantes.
+- **Saídas:**
+  - stop, conferido antes do alvo dentro da mesma vela; se a vela abrir para lá do stop, sai ao preço de abertura;
+  - alvo (TP);
+  - trailing stop;
+  - tempo máximo em posição;
+  - sinal da própria estratégia: `'exit'`, ou a direção contrária, que inverte a posição.
+- **Custos:** 0,17% ida e volta (configurável) **+ funding real** pago ou recebido enquanto a posição está aberta.
+- **Posições:** uma de cada vez por moeda.
+- **Baseline:** os mesmos instantes de entrada, a mesma distância de stop e a mesma saída, com a direção ao calhas.
+- **Conta simulada:**
+  - risco em % do capital **atual** (capitalização);
+  - máximo de posições em simultâneo;
+  - teto de alavancagem sobre o nocional aberto.
+  - O relatório dá o retorno total e anual, a pior queda em %, o maior período abaixo do máximo, o retorno por mês e uma grelha de risco por trade (0,25–2%).
+- **Período trancado:** dados a partir de **2026-06-01** só com `--holdout`, e só para o veredicto final de uma hipótese fixada antes. A pista "Cascade Fade" e o motor f2c já foram medidos até nov/2026, por isso o teste fora da amostra deles tem de ser em dados **anteriores** a dez/2025.
+
+## Verificação
+
+O motor f2c, corrido pelo laboratório em dez/2025–mai/2026, deu −0,032 R/trade (1521 trades). O backtester original, no mesmo período, deu −0,047 R/trade (1542). A diferença vem de só haver uma posição de cada vez por moeda e do stop com gap.
