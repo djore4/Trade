@@ -1,0 +1,168 @@
+# CryptoScan: o que sabemos (dezembro de 2026)
+
+> Documento para discutir o projeto com outras ferramentas de IA. Está escrito para ser questionado, não para convencer. Onde há dúvida, diz-se.
+
+## 1. Objetivo
+
+Uma máquina de trading de cripto com **edge provado**, que corre **sozinha** e vai juntando trades.
+- **Perfil pretendido:** ganhos pequenos mas recorrentes, com capitalização.
+- **Mercado:** futuros perpétuos USDT na Bybit (subconta dedicada), em 15 min / 1 h.
+- **Situação a 20/12/2026:** a infraestrutura funciona, mas **não há evidência de edge**. O dono do projeto não sente edge nos números e não percebe a estratégia. Está em cima da mesa recomeçar a hipótese, mantendo a infraestrutura.
+
+## 2. Arquitetura (o que já existe e funciona)
+
+- **Backend:** Supabase, com edge functions em Deno/TypeScript e Postgres com `pg_cron`.
+
+| Peça | Função |
+|---|---|
+| `cs-bot` | De 15 em 15 min (:05/:20/:35/:50) lê 20 moedas fixas + o universo líquido, corre o motor e regista leituras e sinais. Pode pôr ordens em fila. |
+| `cs-settle` | Pontua cada sinal com o desfecho real: 1.º toque stop vs TP1, custos 0,17%, máx. 24 h. |
+| `cs-order` / `cs-exec` | Colocam ordens na Bybit com SL/TP anexos. Têm guarda-costas, *dry-run*, kill switch e idempotência. |
+| `cs-dash` | Dados para o separador "Análise" da app e para o simulador de limites. |
+| Tabelas | `cs_bot_runs` (cada corrida, com as leituras codificadas para o simulador), `cs_suggestions` (sinais e resultados), `cs_universe` (lista fixa), `cs_bot_state` (configuração e limites), `cs_analyses` (registo de decisões). |
+| App (PWA) | Separador "Análise": funil por moeda, porque não há sinal, e um simulador que reaplica limites diferentes às leituras guardadas. |
+
+- **Saúde do bot:** 116 corridas entre 19/12 14:00 e 20/12 18:20, sem falhas de leitura desde a v15.
+- **Atenção:** os *retries* à Bybit estão a subir.
+
+## 3. A estratégia atual (motor `2026.12.19-f2c`)
+
+### 3.1 Seis sinais e um regime
+
+Cada sinal dá uma direção (−1, 0 ou +1) e uma força de 0 a 100.
+
+| Sinal | Lógica | Natureza | Peso |
+|---|---|---|---|
+| H1 Funding | z-score do funding vs. o histórico (≥ 1,3); vai contra a multidão | **Reversão** | 22 |
+| H2 Open interest | OI −3% em 6 h = *flush* → contra o movimento; OI +3% com preço parado = direção 0 | Reversão / neutro | 18 |
+| H3 Cascata | Vela > 1,8 ATR, volume > 2,2× e OI a cair 2 h → contra a vela | **Reversão** | 14 |
+| Thrust | Vela no sentido de um momentum de 3 velas, com volume > 1,8× | **Continuação** | 14 |
+| Breakout | Fecho acima do máximo (ou abaixo do mínimo) das últimas 48 velas | **Continuação** | 12 |
+| Estrutura | Preço nos 20% de cima/baixo do intervalo de 24 h → contra | **Reversão** | 5 |
+| Regime (1 h) | ADX ≥ 25 = tendência; largura das Bollinger < p15 = *squeeze*; senão lateral. Soma "fit" ao score. | — | 15 |
+
+### 3.2 Como vira sinal
+
+- **Direção:** é o sinal do voto `Σ dir × força × peso`.
+- **Score:**
+  - soma `força × peso / 100` dos sinais a favor;
+  − subtrai 0,7 × essa parcela para os sinais contra;
+  - soma metade da parcela dos neutros;
+  - soma o fit de regime.
+- **Plano:**
+  - entrada ao preço atual;
+  - stop = maior de 1,2 ATR e do extremo das últimas 20 velas + folga, limitado a 2,5 ATR;
+  - TP1/2/3 a 1/2/3,5 R, a fechar 40/35/25%, cortados pelo intervalo de 24 h;
+  - rejeitado se o TP1 não paga 2× os custos ou se o R:R misto for < 1,8.
+- **Confiança:** `score/10` ± ajustes (plano, confluência, rácio long/short). **Na prática, confiança ≈ score ÷ 10** (correlação 0,79), por isso é um filtro quase redundante.
+- **Limites para ser sinal:**
+
+| Modo | Score mínimo | Confiança mínima |
+|---|---|---|
+| strict | 30 | 4,0 |
+| balanced (em uso) | 22 | 3,5 |
+| loose | 16 | 3,0 |
+
+  Mais: stop ≤ 4% e liquidez ≥ 15 M$/24 h (a lista fixa está isenta).
+- **Lista fixa (core, 20):** BTC, ETH, SOL, ZEC, XRP, HYPE, NEAR, DOGE, 1000PEPE, ENA, ADA, SUI, AAVE, LINK, WLD, BNB, XMR, AVAX, APT, TRX.
+
+### 3.3 Regra de pontuação (o que conta como ganho)
+
+- Conta o primeiro toque: stop (−1 R) ou TP1 (≈ +1 R, pode ser menos se for cortado). Na mesma vela conta o stop.
+- Sem toque em 24 h, fecha ao preço de mercado.
+- Custos de 0,17% ida e volta, em R: `0,17 / stop%`. Com stop de 1%, são ~0,17 R por trade.
+- **Consequência importante:** o plano mostra um R:R de ~2, mas o que se pontua é **±1 R menos custos**. O acerto de empate é **~55–60%**. Isto é exigente para sinais de 15 min.
+
+## 4. O que os números dizem até agora
+
+| Amostra | n | Resultado | Leitura |
+|---|---|---|---|
+| Agosto (motor anterior) | 90 | −0,056 R/trade | Indistinguível de zero ou ligeiramente negativo |
+| f2c, desde 19/12 14:00 | 2 | −1,17 R e −1,20 R | ADA e AVAX short à mesma hora (03:05 de 20/12), mesmo setup: **na prática uma aposta**. Não prova nada. |
+
+Leituras das 20 moedas core (1980):
+- **Com direção:** 53%.
+- **Score:** mediana 8,3, p90 16, máximo 34,5. Só 12 leituras ≥ 22.
+- **Onde travam:** sobretudo no score (1125) e na falta de direção (1042). O R:R (7) e a confiança (4) quase não pesam.
+- **Ritmo:** cerca de 1–3 sinais por dia nas 20 moedas. Para 100–200 trades independentes seriam **meses**.
+
+### Backtest de 12 meses (dez/2025 a nov/2026; feito a 20/12/2026)
+
+As 20 moedas core, modo balanced. Dados do arquivo público da Binance, usados como proxy da Bybit. Mesma regra do `cs-settle`. Relatório completo: `docs/backtest-2026-12-20-balanced.md`.
+
+| | Sinais | Eventos indep. | R médio | IC 95% |
+|---|---|---|---|---|
+| **Motor** | 3186 | 1524 | **−0,081 R** | −0,128 a −0,033 |
+| Sem filtros (direção do motor) | 15 927 | 8572 | −0,244 R | −0,263 a −0,225 |
+| Direção ao calhas | 15 927 | 9959 | −0,200 R | −0,218 a −0,182 |
+
+1. **Veredicto: sem edge.** O intervalo de confiança está todo abaixo de zero. Perde em todas as 9 combinações de score × confiança, de −0,06 a −0,09 R.
+2. **Os filtros ajudam**: −0,24 R sem filtros contra −0,08 R com eles. Mas não chegam para positivo.
+3. **Antes de custos, o motor dá cerca de +0,06 R por trade**, com IC por trade de ±0,034 (o IC por evento é mais largo). Os custos médios, de 0,14 R, comem tudo. Mesmo com custos de ordem limite (0,08% ida e volta), fica em −0,006 R: zero.
+4. **84% dos sinais são "Breakout · Continuation"**, a −0,081 R. Na prática, o motor é um sistema de breakout.
+5. **O único setup positivo é "Cascade Fade · Reversal"**: +0,117 R, n=142 eventos, mas o IC inclui zero. Isto vem de explorar vários setups ao mesmo tempo, por isso é uma pista a testar fora da amostra, não um resultado.
+6. **"Funding Squeeze · Reversal" é claramente negativo**: −0,27 R.
+7. **Instável no tempo**: 2026-T1 dá +0,09 R, 2026-T2 −0,22 R e 2026-T3 −0,19 R.
+8. **Frequência**: ~8,7 sinais/dia nas 20 moedas, muito mais do que ao vivo (~2 em 28 h). Há que perceber porquê. A diferença pode estar na decisão: o backtest decide com a vela fechada e o bot ao vivo com a vela aberta.
+
+Num teste sintético do backtester (passeio aleatório com tendência lenta), a direção do motor sem filtros perdeu claramente (−0,58 R/trade). A moeda ao ar perdeu −0,05 R/trade. Sem tendência, ambos ficaram perto de −custos. Isto é coerente com a suspeita de que o voto puxa para reversão e sofre em tendência. **São dados sintéticos: não é prova sobre o mercado real.**
+
+## 5. Falhas e pontos cegos conhecidos
+
+1. **Hipótese mista:** o mesmo voto junta reversão (funding, cascata, estrutura, *flush*) com continuação (thrust, breakout). Em muitos casos anulam-se, o que dá score baixo. Quando não se anulam, não é claro qual é a tese.
+2. **Confiança redundante:** é sobretudo o score ÷ 10. Ter dois filtros dá falsa sensação de rigor.
+3. **Pesos e limites escolhidos à mão,** sem otimização nem validação fora da amostra.
+4. **Payoff exigente:** com ±1 R e custos de ~0,17 R, é preciso acertar ~58%.
+5. **Poucos sinais:** validar ao vivo é lento. Os sinais simultâneos estão correlacionados, porque as criptos mexem juntas.
+6. **Viés de sobrevivência:** a lista core é a de hoje.
+7. **Momento de decisão:** o bot decide com a vela de 15 min aberta.
+8. **TP2/TP3 do plano** não são medidos.
+
+## 6. Plano de recomeço (proposto)
+
+**Recomeçar a hipótese, não a infraestrutura.** A ordem:
+1. **Hipótese explícita e simples**, de uma frase. Por exemplo: "funding extremo + OI a cair → reversão em 4–24 h". Escolher **ou** reversão **ou** continuação, não as duas.
+2. **Dados históricos** de 1–2 anos (velas de 15 m e 1 h, funding, OI, rácio long/short).
+3. **Backtest** com custos realistas, sem olhar para o futuro, com período fora da amostra reservado.
+4. **Critérios de edge fixados antes**:
+   - ≥ 100 eventos independentes;
+   - IC 95% do R médio > 0 depois de custos;
+   - bater as baselines aleatória e sem filtro;
+   - robusto a mudanças de parâmetros;
+   - estável entre trimestres;
+   - pior queda aceitável.
+5. **Paper trading** ao vivo, para comparar com o backtest.
+6. **Dinheiro real pequeno** (risco de 0,25–0,75% por trade), com kill switch e circuit breaker de drawdown.
+7. **Automação total** só depois.
+
+### Backtester (já feito: `backtest/`)
+
+- Corre o motor real de produção, vela a vela, sobre histórico da Bybit e fecha com a regra do `cs-settle`.
+- Compara com duas baselines (sem filtro e direção aleatória) e faz uma grelha de robustez.
+- Divide os resultados por trimestre, setup, regime e moeda.
+- O intervalo de confiança é calculado por **evento** (hora + direção), não por trade.
+- Corre localmente com `deno run -A backtest/run.ts`; ver `backtest/README.md`.
+- **Primeira utilidade:** dizer se o motor atual tem algum edge histórico antes de gastar mais semanas ao vivo. Já respondeu: **não tem** (ver secção 4).
+- **Fontes de dados:**
+  - arquivo público da Binance (por omissão; corre em qualquer servidor);
+  - API da Bybit (`--source bybit`).
+
+## 7. Perguntas para outras IAs
+
+1. Com dados de futuros perpétuos (funding, OI, rácio long/short, liquidações), que hipóteses têm **evidência publicada** de edge depois de custos em 15 min a 24 h? O que já foi arbitrado?
+2. Uma estratégia de reversão em extremos de funding/OI faz sentido em 2025–2026, ou o mercado já a absorveu?
+3. Com custos de ~0,17% ida e volta, que horizonte e que alvo (R) tornam um edge pequeno viável? É melhor um TP mais longe e menos acerto?
+4. Como lidar com a correlação entre moedas: um sinal por mercado, *cross-sectional ranking* (long os mais fortes, short os mais fracos), ou neutralizar o beta do BTC?
+5. Quantos trades independentes são precisos para distinguir um edge de +0,1 R de zero com confiança razoável?
+6. Que métodos de validação evitam enganar-nos: walk-forward, combinatorial purged CV, deflated Sharpe? O que é mínimo para um projeto pessoal?
+7. Vale mais um sistema de sinais discretos (este) ou um sistema sistemático contínuo, por exemplo *trend following* diário com volatilidade-alvo, que tem décadas de evidência?
+8. Que riscos operacionais faltam: falhas da exchange, *slippage* em eventos, funding pago enquanto se segura a posição, liquidação com alavancagem?
+
+## 8. Registo de decisões (resumo)
+
+- **Liquidez e stop:** stop máximo 4% e liquidez ≥ 20 M$, depois 15 M$. Mais tarde passou-se a uma **lista fixa de 20 moedas** por volume a 30 dias, isenta do filtro de liquidez.
+- **Modo e cron:** passagem para o modo balanced sem recalibração; cron ligado de 15 em 15 min.
+- **Excluídos:** instrumentos não-cripto (ouro tokenizado, *stablecoins*).
+- **App:** registo de falhas por corrida; separador "Análise" com funil, diagnóstico de rejeições e simulador de limites.
+- **Confiança:** confirmado que a confiança ≈ score ÷ 10.
+- **20/12:** dono do projeto sem convicção na estratégia. Decisão de construir o backtester antes de mais alterações ao motor. O bot continua a recolher dados em segundo plano.
