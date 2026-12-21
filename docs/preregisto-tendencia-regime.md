@@ -70,3 +70,21 @@ Perguntas, decididas antes:
 **Nenhum filtro macro entra na descoberta.** Se uma variável mostrar diferença grande, com sentido económico e em vários episódios, passa a hipótese própria (`macro-regime`) com uma regra escrita antes e o teste no período trancado.
 
 Guerras e geopolítica não entram: não há uma série point-in-time que as meça sem escolher episódios a posteriori. O efeito delas, se existir, aparece no preço, no VIX, no dólar e no Fear & Greed.
+
+## Período trancado — critério escrito antes de abrir (21/12/2026, à noite)
+
+O pré-registo dizia só "veredicto final de UMA configuração". Fica escrito agora, **antes** de correr, o que conta como passar.
+
+- **Configuração:** `xsm-w` (momentum entre moedas, semanal, 20% vs 20%). Foi a única que passou os 5 gates na descoberta; também é a melhor de 8, por isso o período trancado é o teste ao enviesamento de escolha. O `tsm-w` (principal, nível intermédio) **não** é testado aqui: vai a paper sem esse teste. Corre-se uma vez; o resultado fica, seja qual for.
+- **Período:** 01/06/2026 → 30/11/2026, universo dinâmico, mecânica e custos iguais à descoberta.
+- **Passa** se cumprir as três:
+  - T1. Retorno líquido positivo com custos base (0,17%).
+  - T2. Retorno líquido positivo com custos conservadores (0,30%).
+  - T3. Pior queda ≤ 20% a 15% de volatilidade anual.
+- O Sharpe e o IC são reportados mas não decidem: em 6 meses o IC é enorme.
+- **Limite do teste, dito antes:** com Sharpe verdadeiro de 1,09, a probabilidade de 6 meses darem retorno negativo é ~22%. Uma estratégia sem edge passa T1 em ~50% das vezes. Este teste só apanha um colapso; não prova edge.
+- **Consequências:**
+  - Passa: segue para paper com registo ao vivo. Dinheiro real só depois de pelo menos 3 meses de paper com retorno positivo e sem queda > 20%.
+  - Falha: segue para paper na mesma (o paper também é fora da amostra), mas o caminho para dinheiro real fica fechado até 6 meses de paper positivos.
+
+**Correção de dados antes de abrir (21/12/2026).** A primeira tentativa de correr o período trancado foi parada antes de produzir qualquer resultado (nenhuma linha de saída). Motivo: entrou a Marvell (MRVLUSDT) no universo. A lista de exclusão de ativos não-cripto era curta. Em 2026 a Binance lançou mais de 200 perpétuos TradFi (ações, ETFs, ETFs alavancados, matérias-primas), e entre jun e nov/2026 até 20 dos 50 membros eram desses (Micron, SanDisk, Google, Samsung, SK Hynix, SOXL…). Isso viola a regra do universo (só cripto). A lista passou a ser a de 17/12/2026 (`TRADFI_SYMBOLS`), cortada a partir de 01/12/2025. MDT, NU e ANT eram moedas cripto antes dessa data e o histórico delas fica. Verificado: o universo da descoberta (até 31/05/2026) não muda em nenhuma revisão semanal. O critério T1–T3 acima não muda.
