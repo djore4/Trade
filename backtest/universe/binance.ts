@@ -31,6 +31,37 @@ async function listPrefixes(prefix: string, kind: 'dirs' | 'keys'): Promise<stri
 // Nota: SPXUSDT é a memecoin SPX6900, não o índice — fica.
 export const TRADFI_BASES = new Set(['XAU', 'XAG', 'XPT', 'XPD', 'CL', 'NATGAS', 'COPPER', 'AAPL', 'AMD', 'AMZN', 'BABA', 'COIN', 'CRCL', 'HOOD',
   'IBIT', 'INTC', 'META', 'MSFT', 'MSTR', 'NFLX', 'NVDA', 'ORCL', 'PLTR', 'QQQ', 'SPY', 'TQQQ', 'TSLA']);
+// Perpétuos TradFi da Binance (ações, ETFs, ETFs alavancados, matérias-primas, pré-IPO, câmbio), lista verificada a 17/12/2026
+// (vozeso.com/contracts/binance-tradfi-perpetuals-list). A lista por base acima ficou curta: a Binance lançou mais de 200 em 2026
+// e alguns (MRVL, LITE, NBIS…) entraram no top 50. Corta-se só a partir de 01/12/2025, quando começaram: MDT, NU e ANT eram
+// moedas cripto antes disso (Measurable Data, NuCypher, Aragon) e o histórico delas fica.
+export const TRADFI_FROM = Date.UTC(2025, 11, 1);
+export const TRADFI_SYMBOLS = new Set([
+  'XAUUSDT', 'XAGUSDT', 'TSLAUSDT', 'XPTUSDT', 'XPDUSDT', 'INTCUSDT', 'HOODUSDT', 'MSTRUSDT', 'AMZNUSDT', 'CRCLUSDT', 'COINUSDT',
+  'PLTRUSDT', 'COPPERUSDT', 'EWYUSDT', 'EWJUSDT', 'PAYPUSDT', 'METAUSDT', 'NVDAUSDT', 'GOOGLUSDT', 'CLUSDT', 'BZUSDT', 'NATGASUSDT',
+  'QQQUSDT', 'SPYUSDT', 'AAPLUSDT', 'TSMUSDT', 'MUUSDT', 'SNDKUSDT', 'MSFTUSDT', 'AVGOUSDT', 'BABAUSDT', 'AMDUSDT', 'QCOMUSDT', 'USARUSDT',
+  'LITEUSDT', 'ORCLUSDT', 'DISUSDT', 'UBERUSDT', 'CSCOUSDT', 'HDUSDT', 'SOXLUSDT', 'MRVLUSDT', 'CRWVUSDT', 'WMTUSDT', 'JPMUSDT', 'VUSDT',
+  'BRKBUSDT', 'FLNCUSDT', 'DRAMUSDT', 'RKLBUSDT', 'CBRSUSDT', 'NBISUSDT', 'WDCUSDT', 'ARMUSDT', 'BEUSDT', 'COHRUSDT', 'LLYUSDT', 'NVOUSDT',
+  'BBXUSDT', 'NOKUSDT', 'EWTUSDT', 'ASTSUSDT', 'SKHYNIXUSDT', 'SAMSUNGUSDT', 'HYUNDAIUSDT', 'DELLUSDT', 'IBMUSDT', 'NOWUSDT', 'CRMUSDT',
+  'IRENUSDT', 'ONDSUSDT', 'BXUSDT', 'HPEUSDT', 'AMATUSDT', 'CRWDUSDT', 'CRDOUSDT', 'AAOIUSDT', 'IWMUSDT', 'AXTIUSDT', 'NFLXUSDT',
+  'COSTUSDT', 'URNMUSDT', 'HIMSUSDT', 'EBAYUSDT', 'ZMUSDT', 'DKNGUSDT', 'RIVNUSDT', 'GMEUSDT', 'XLEUSDT', 'EWZUSDT', 'BMNRUSDT',
+  'UVXYUSDT', 'ADBEUSDT', 'GLWUSDT', 'STXXUSDT', 'ASMLUSDT', 'LRCXUSDT', 'KLACUSDT', 'ALABUSDT', 'SMCIUSDT', 'CIENUSDT', 'KORUUSDT',
+  'SONYUSDT', 'MVLLUSDT', 'TQQQUSDT', 'SQQQUSDT', 'STRCUSDT', 'CATUSDT', 'TXNUSDT', 'FLEXUSDT', 'TERUSDT', 'TTWOUSDT', 'KSTRUSDT',
+  'BSPUSDT', 'BOTUSDT', 'WENUSDT', 'INTWUSDT', 'SNXXUSDT', 'XBIUSDT', 'BNCUSDT', 'FWDIUSDT', 'GEVUSDT', 'VRTUSDT', 'SNOWUSDT', 'APPUSDT',
+  'SKHYUSDT', 'MUUUSDT', 'SOXSUSDT', 'TZAUSDT', 'MINIMAXUSDT', 'ZHIPUUSDT', 'SHAZUSDT', 'SOFIUSDT', 'PANWUSDT', 'PENGUSDT', 'HK0700USDT',
+  'HK1810USDT', 'TENCENTUSDT', 'POPMARTUSDT', 'TMFUSDT', 'TBTUSDT', 'BITOUSDT', 'PYPLUSDT', 'GSUSDT', 'SMHUSDT', 'GIGADEVUSDT', 'KOUSDT',
+  'RDDTUSDT', 'KUAISHOUUSDT', 'MEITUANUSDT', 'CSOPSKHYNIX2LUSDT', 'CSOPSAMSUNG2LUSDT', 'ZHONGJIUSDT', 'SAMSUNGEMUSDT', 'HANMIUSDT',
+  'LGELECTRONICSUSDT', 'NAVERUSDT', 'KODEX200USDT', 'GDXUSDT', 'NETUSDT', 'VSTUSDT', 'SHOPUSDT', 'LYTEUSDT', 'CXMTUSDT', 'UNITREEUSDT',
+  'SKUUUSDT', 'SKDDUSDT', 'RAMUSDT', 'DJTUSDT', 'MRNAUSDT', 'TEMUSDT', 'MRKUSDT', 'IONQUSDT', 'MARAUSDT', 'PDDUSDT', 'HK0625USDT',
+  'NVDLUSDT', 'TSLLUSDT', 'DDOGUSDT', 'TEAMUSDT', 'MDBUSDT', 'ZSUSDT', 'GTLBUSDT', 'GPROUSDT', 'BYDUSDT', 'HK0992USDT', 'PATHUSDT',
+  'AMCUSDT', 'CYPHUSDT', 'ANETUSDT', 'HUTUSDT', 'APLDUSDT', 'AGPUUSDT', 'OKLOUSDT', 'TWSTUSDT', 'CVNAUSDT', 'RUMUSDT', 'XOMUSDT',
+  'CRMLUSDT', 'BWETUSDT', 'ACNUSDT', 'MPUSDT', 'SECZUSDT', 'UNHUSDT', 'NKEUSDT', 'USDEXUSDT', 'VKTXUSDT', 'MCDUSDT', 'AKAMUSDT',
+  'ZCSHUSDT', 'MSTUUSDT', 'SNPSUSDT', 'RDWUSDT', 'CEGUSDT', 'BACUSDT', 'IBKRUSDT', 'MDTUSDT', 'EIDOUSDT', 'EQTUSDT', 'STMUSDT', 'ABBVUSDT',
+  'EWZSUSDT', 'SMRUSDT', 'OXYUSDT', 'AMGNUSDT', 'PFEUSDT', 'MELIUSDT', 'NUUSDT', 'FRHCUSDT', 'ANTUSDT', 'SOXXUSDT', 'IGVUSDT', 'ARTYUSDT',
+  'IBITUSDT', 'CCJUSDT', 'ETNUSDT', 'JNJUSDT', 'AMDLUSDT', 'NIOUSDT', 'XIAOMIUSDT', 'HK1888USDT', 'MEDIATEKUSDT', 'FOXCONNUSDT', 'ASEUSDT',
+  'DAMDUSDT', 'NVDUSDT', 'ANDDUSDT', 'ANUUUSDT', 'TSMCUSDT', 'JDUSDT', 'SPCXUSDT', 'OPENAIUSDT', 'QNTXUSDT', 'ANTHROPICUSDT',
+  'MOONSHOTUSDT', 'OURAUSDT', 'USDBRLUSDT'
+]);
 // Índices e cabazes sintéticos da Binance (não são uma moeda).
 const INDEX_BASES = new Set(['BTCDOM', 'DEFI', 'FOOTBALL', 'BLUEBIRD', 'USDC', 'BUSD', 'TUSD']);
 
@@ -88,7 +119,10 @@ export async function loadDailyUniverse(fromMs: number, toMs: number, cacheDir: 
   });
   const out: DailyMap = {};
   for (const [s, rows] of res) if (rows.length) (out[s] ??= []).push(...rows);
-  for (const s in out) out[s].sort((a, b) => a.t - b.t);
+  for (const s in out) {
+    out[s].sort((a, b) => a.t - b.t);
+    if (TRADFI_SYMBOLS.has(s)) { out[s] = out[s].filter((r) => r.t < TRADFI_FROM); if (!out[s].length) delete out[s]; }
+  }
   return out;
 }
 

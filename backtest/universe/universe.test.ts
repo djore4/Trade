@@ -39,3 +39,10 @@ Deno.test('universo: só perpétuos USDT de cripto', () => {
   assert(!isResearchPerp('TSLAUSDT'));
   assert(isResearchPerp('SPXUSDT'));   // memecoin SPX6900
 });
+
+Deno.test('universo: perpétuos TradFi saem a partir de dez/2025, homónimos cripto antigos ficam', async () => {
+  const { TRADFI_SYMBOLS, TRADFI_FROM } = await import('./binance.ts');
+  assert(TRADFI_SYMBOLS.has('MRVLUSDT') && TRADFI_SYMBOLS.has('MUUSDT') && TRADFI_SYMBOLS.has('ANTUSDT'));
+  assert(!TRADFI_SYMBOLS.has('BTCUSDT') && !TRADFI_SYMBOLS.has('PENGUUSDT') && !TRADFI_SYMBOLS.has('LITUSDT'));
+  assert(TRADFI_FROM === Date.UTC(2025, 11, 1));
+});
