@@ -25,6 +25,8 @@ export interface Entry {
   trail?: number;        // distância do trailing stop em preço (opcional; acompanha o melhor preço desde a entrada)
   maxHoldMs: number;     // tempo máximo em posição
   setup?: string;        // etiqueta para os relatórios
+  limit?: number;        // entrada por ordem limite (maker) a este preço; sem isto entra a mercado
+  fillBars?: number;     // velas do caminho em que a ordem limite fica viva (por omissão 1)
 }
 export type Decision = Entry | 'exit' | null;
 
@@ -52,13 +54,31 @@ export interface LabTrade {
   t: number;             // = entryT (compatível com stats() do engine)
   entryT: number; exitT: number; j0: number;
   entry: number; stop0: number; exit: number;
-  reason: 'stop' | 'trail' | 'tp' | 'time' | 'signal';
+  reason: 'stop' | 'trail' | 'tp' | 'time' | 'signal' | 'liq';
+  maker?: boolean;       // entrou por ordem limite (maker)
   stopPct: number; grossR: number; costR: number; fundR: number; r: number;
 }
 // costRT: custos ida e volta em % do nocional (cenário base).
 // entry: 'next' (por omissão) = entra na ABERTURA da vela seguinte ao fecho da decisão — o primeiro preço
 // negociável depois de o sinal existir; 'close' = ao preço de fecho (otimista; só para comparação).
-export interface SimOpts { costRT: number; entry?: 'close' | 'next' }
+//
+// Perfil intradiário (opcional; quando `fees` existe substitui costRT):
+//  fees: comissões em % do nocional POR LADO + slippage das ordens a mercado. Entrada por limite = maker;
+//        saída no alvo (ordem limite em repouso) = maker; stop, tempo, sinal e liquidação = taker + slippage.
+//  lev/mmr: alavancagem da margem isolada e margem de manutenção (%). Se o preço tocar no preço de
+//        liquidação antes do stop, perde-se a margem inteira (nocional / lev) — o trade sai com reason 'liq'.
+export interface Fees { maker: number; taker: number; slip: number }
+export interface SimOpts { costRT: number; entry?: 'close' | 'next'; fees?: Fees; lev?: number; mmr?: number }
+export const BYBIT_VIP0: Fees = { maker: 0.02, taker: 0.055, slip: 0.03 };
+
+// Distância até à liquidação (fração do preço de entrada) em margem isolada.
+export const liqDistance = (lev: number, mmrPct: number) => Math.max(0, 1 / lev - mmrPct / 100);
+// Custo ida e volta (% do nocional) de um trade.
+export function tradeCostPct(o: SimOpts, maker: boolean, reason: LabTrade['reason']): number {
+  if (!o.fees) return o.costRT;
+  const f = o.fees, mk = f.maker, tk = f.taker + f.slip;
+  return (maker ? mk : tk) + (reason === 'tp' ? mk : tk);
+}
 
 const M15 = TF_MS['15m'], H1 = TF_MS['1h'];
 
@@ -111,20 +131,40 @@ export type TradeRun = { trade: LabTrade; j: number; next: Entry | null } | { sk
 // Acompanha uma posição decidida no fecho da vela j0 do `path`.
 // null = sem dados suficientes (ainda aberta no fim); { skip } = não entrou (a abertura já passou o stop ou o alvo).
 export function runTrade(s: Series, path: Bar[], pathMs: number, j0: number, e: Entry, setup: string, o: SimOpts, h: TradeHooks = {}): TradeRun {
-  const next = (o.entry ?? 'next') === 'next';
-  if (next && j0 + 1 >= path.length) return null;
-  const entry = next ? path[j0 + 1].o : path[j0].c, t0 = next ? path[j0 + 1].t : path[j0].t + pathMs, dir = e.dir;
+  const next = (o.entry ?? 'next') === 'next', dir = e.dir, maker = e.limit != null;
+  let entry: number, t0: number, jStart: number;
+  if (maker) {
+    // Ordem limite: só enche se o preço NEGOCIAR PARA LÁ do limite (tocar não chega: fila de espera).
+    // Se a vela abrir já do lado bom, enche à abertura. Se não encher em fillBars velas, não há trade.
+    const L = e.limit!, n = Math.max(1, e.fillBars ?? 1);
+    if (dir > 0 ? e.stop >= L : e.stop <= L) return { skip: true };
+    let jf = -1;
+    for (let j = j0 + 1; j <= j0 + n && j < path.length; j++) {
+      const b = path[j];
+      if (dir > 0 ? b.l < L : b.h > L) { jf = j; break; }
+    }
+    if (jf < 0) return j0 + n >= path.length ? null : { skip: true };
+    const b = path[jf];
+    entry = dir > 0 ? Math.min(L, b.o) : Math.max(L, b.o); t0 = b.t; jStart = jf;
+  } else {
+    if (next && j0 + 1 >= path.length) return null;
+    entry = next ? path[j0 + 1].o : path[j0].c; t0 = next ? path[j0 + 1].t : path[j0].t + pathMs; jStart = j0 + 1;
+  }
   const dist = Math.abs(entry - e.stop);
   if (!(dist > 0) || (dir > 0 ? e.stop >= entry : e.stop <= entry)) return { skip: true };
   if (e.tp != null && (dir > 0 ? e.tp <= entry : e.tp >= entry)) return { skip: true };
+  // Liquidação: só conta se ficar ANTES do stop (alavancagem alta com stop largo).
+  const ld = o.lev ? liqDistance(o.lev, o.mmr ?? 0.5) : Infinity;
+  const liq = ld < dist / entry ? entry * (1 - dir * ld) : null;
   let stop = e.stop, best = entry;
-  for (let j = j0 + 1; j < path.length; j++) {
-    const b = path[j], tc = b.t + pathMs;
+  for (let j = jStart; j < path.length; j++) {
+    const b = path[j], tc = b.t + pathMs, fillBar = maker && j === jStart;
     let exit: number | null = null, reason: LabTrade['reason'] = 'stop', next: Entry | null = null;
     const moved = stop !== e.stop;
-    if (dir > 0 ? b.l <= stop : b.h >= stop) { exit = dir > 0 ? Math.min(stop, b.o) : Math.max(stop, b.o); reason = moved ? 'trail' : 'stop'; }
-    else if (e.tp != null && (dir > 0 ? b.h >= e.tp : b.l <= e.tp)) { exit = e.tp; reason = 'tp'; }
-    if (exit == null && e.trail) {
+    if (liq != null && (dir > 0 ? b.l <= liq : b.h >= liq)) { exit = entry - dir * entry / o.lev!; reason = 'liq'; }
+    else if (dir > 0 ? b.l <= stop : b.h >= stop) { exit = fillBar ? stop : dir > 0 ? Math.min(stop, b.o) : Math.max(stop, b.o); reason = moved ? 'trail' : 'stop'; }
+    else if (!fillBar && e.tp != null && (dir > 0 ? b.h >= e.tp : b.l <= e.tp)) { exit = e.tp; reason = 'tp'; }
+    if (exit == null && e.trail && !fillBar) {
       best = dir > 0 ? Math.max(best, b.h) : Math.min(best, b.l);
       const ts = dir > 0 ? best - e.trail : best + e.trail;
       stop = dir > 0 ? Math.max(stop, ts) : Math.min(stop, ts);
@@ -137,11 +177,11 @@ export function runTrade(s: Series, path: Bar[], pathMs: number, j0: number, e: 
     if (exit == null) continue;
     const stopPct = dist / entry * 100;
     const grossR = dir * (exit - entry) / dist;
-    const costR = o.costRT / stopPct;
+    const costR = tradeCostPct(o, maker, reason) / stopPct;
     const fundR = dir * fundingSum(s, t0, tc) * 100 / stopPct;   // funding > 0: longs pagam
     return {
       j, next,
-      trade: { symbol: s.symbol, setup, dir, t: t0, entryT: t0, exitT: tc, j0, entry, stop0: e.stop, exit, reason, stopPct, grossR, costR, fundR, r: grossR - costR - fundR },
+      trade: { symbol: s.symbol, setup, dir, t: t0, entryT: t0, exitT: tc, j0, entry, stop0: e.stop, exit, reason, ...(maker ? { maker } : {}), stopPct, grossR, costR, fundR, r: grossR - costR - fundR },
     };
   }
   return null;
