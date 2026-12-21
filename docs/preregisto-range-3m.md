@@ -99,6 +99,16 @@ Descritas para o long; o short é o espelho.
 | Base | 0,02 | 0,055 | 0,03 |
 | Conservador | 0,02 | 0,055 | 0,08 |
 
+### Esclarecimentos de implementação (escritos antes de correr)
+
+- **Rearme, para as três entradas:** depois de um gatilho, o nível fica desarmado até uma vela de 3 min fechar
+  do lado de onde o preço vem (acima de S + z para um suporte, abaixo de R − z para uma resistência).
+  - Um furo que não recupere em 5 velas também desarma.
+  - Um nível acabado de ativar só arma depois de um desses fechos.
+- **Mais de um nível tocado na mesma vela (entrada A):** enche o nível mais próximo da abertura.
+- **Níveis, ATR e tendência:** são os conhecidos no início da vela de 3 min em que se entra. Incluem a vela de
+  15 min que fechou nesse instante, mas nunca uma que ainda esteja a decorrer.
+
 ## Grelha
 
 3 entradas (A, B, C) × 2 alvos (meio, longe) × 2 contextos (a, b) = 12 variantes, mais a rutura em 2
