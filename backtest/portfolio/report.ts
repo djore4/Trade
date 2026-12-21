@@ -28,13 +28,13 @@ export function gates(b: PortStats, cons: PortStats): Gate[] {
   ];
 }
 
-const f2 = (x: number) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2).replace('.', ',');
-const pc = (x: number, d = 1) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d).replace('.', ',') + '%';
-const pn = (x: number, d = 1) => Math.abs(x * 100).toFixed(d).replace('.', ',') + '%';
+export const f2 = (x: number) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2).replace('.', ',');
+export const pc = (x: number, d = 1) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(d).replace('.', ',') + '%';
+export const pn = (x: number, d = 1) => Math.abs(x * 100).toFixed(d).replace('.', ',') + '%';
 
 // Custo ida e volta (%) a que o líquido seria zero.
 export const beCostRT = (b: PortStats, costRT = 0.17) => b.annCost > 0 ? costRT * (b.annGross - b.annFund) / b.annCost : NaN;
-const beCost = (b: PortStats) => { const x = beCostRT(b); return !Number.isFinite(x) ? '—' : x <= 0 ? 'nenhum' : x.toFixed(2).replace('.', ',') + '%'; };
+export const beCost = (b: PortStats) => { const x = beCostRT(b); return !Number.isFinite(x) ? '—' : x <= 0 ? 'nenhum' : x.toFixed(2).replace('.', ',') + '%'; };
 
 export interface PortResult { cfg: PortConfig; byCost: Record<string, PortStats>; legs: { long: number; short: number; years: number } }
 

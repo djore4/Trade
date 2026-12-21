@@ -3,7 +3,7 @@ import { assert, assertAlmostEquals, assertEquals } from 'jsr:@std/assert@1';
 import type { Bar, Series } from '../engine.ts';
 import { rng } from '../engine.ts';
 import { simulateAccount } from './account.ts';
-import { aggregate, baseline, fundingSum, makeView, runStrategy, runTrade, TF_MS, type LabTrade, type Strategy } from './core.ts';
+import { aggregate, baseline, BYBIT_VIP0, fundingSum, liqDistance, makeView, runStrategy, runTrade, TF_MS, type LabTrade, type Strategy } from './core.ts';
 import { blockBootstrap, withCost } from './stats.ts';
 import { gates } from './report.ts';
 import { labReport } from './report.ts';
@@ -152,4 +152,30 @@ Deno.test('gates: lista fixa de critérios; poucos trades dá "sem leitura"', ()
   const g = gates([mkT(0, 1, 1)], [mkT(0, 1, -1)]);
   assertEquals(g.list.length, 5);
   assert(g.verdict.includes('Sem leitura'));
+});
+
+Deno.test('intradiário: limite só enche se negociar para lá; custos maker/taker por tipo de saída', () => {
+  const F = { costRT: 0, entry: 'next' as const, fees: BYBIT_VIP0 };
+  const b = flatH(50);
+  b[11] = { ...b[11], l: 99.5 };                     // toca 99,5 mas não passa: não enche
+  const nf = runTrade(ser(b), b, H1, 10, { dir: 1, limit: 99.5, stop: 99, tp: 101, maxHoldMs: 9 * H1 }, 'x', F);
+  assert(nf && 'skip' in nf);
+  b[11] = { ...b[11], l: 99.4 }; b[12] = { ...b[12], h: 101.2 };
+  const r = ok(runTrade(ser(b), b, H1, 10, { dir: 1, limit: 99.5, stop: 99, tp: 101, maxHoldMs: 9 * H1 }, 'x', F)).trade;
+  assertEquals([r.entry, r.reason, r.maker], [99.5, 'tp', true]);
+  assertAlmostEquals(r.costR, 0.04 / (0.5 / 99.5 * 100), 1e-9);      // maker + maker
+  const m = flatH(50); m[12] = { ...m[12], l: 98.5 };
+  const s = ok(runTrade(ser(m), m, H1, 10, { dir: 1, stop: 99, maxHoldMs: 9 * H1 }, 'x', F)).trade;
+  assertAlmostEquals(s.costR, 2 * 0.085 / 1, 1e-9);                   // taker+slip nos dois lados, stop a 1%
+});
+
+Deno.test('intradiário: liquidação antes do stop perde a margem inteira', () => {
+  assertAlmostEquals(liqDistance(25, 0.5), 0.035, 1e-12);
+  const b = flatH(50); b[12] = { ...b[12], l: 96 };                   // −4%: passa a liquidação a 25× (−3,5%)
+  const o = { costRT: 0, entry: 'next' as const, lev: 25, mmr: 0.5 };
+  const r = ok(runTrade(ser(b), b, H1, 10, { dir: 1, stop: 95, maxHoldMs: 9 * H1 }, 'x', o)).trade;
+  assertEquals(r.reason, 'liq');
+  assertAlmostEquals(r.grossR, -(100 / 25) / 5, 1e-9);               // perde 4% do preço = margem; stop era 5%
+  const ok10 = ok(runTrade(ser(b), b, H1, 10, { dir: 1, stop: 97, maxHoldMs: 9 * H1 }, 'x', o)).trade;
+  assertEquals(ok10.reason, 'stop');                                   // stop a 3% fica antes da liquidação
 });

@@ -186,3 +186,34 @@ deno run -A backtest/portfolio/run.ts --only combo-d-ivol --holdout --from 2026-
   (custo ida e volta a que o líquido seria zero); pior queda escalada para 15% de volatilidade; um controlo aleatório.
 - Escreve também um `.json` com o resumo e as curvas, que vai para `cs_analyses.metrics.portfolio` e aparece no separador Análise.
 - Primeiro resultado (21/12/2026): nenhuma configuração passa. Relatório em `docs/backtest-carteira-ls-2026-12-21.md`.
+
+## Tendência a 3–7 dias e regime de mercado (`backtest/trend/`, `backtest/regime/`)
+
+```
+deno run -A --v8-flags=--max-old-space-size=12000 backtest/trend/run.ts     # 8 configurações, 2020-07 → 2026-05, universo dinâmico
+deno run -A backtest/trend/run.ts --only xsm-w --holdout --from 2026-06-01 --to 2026-11-30   # veredicto final de UMA configuração
+```
+
+- Pré-registo: `docs/preregisto-tendencia-regime.md` (configurações, gates, nível intermédio "candidata a paper", variáveis de regime).
+- Sinal: `tsmom_vn` (features `fs-2026.12.21-v2`): média das variações a 7, 14 e 28 dias em desvios-padrão da moeda.
+- Sinais direcionais em `backtest/portfolio/core.ts` (`tsmom`, `tsmom-long`, `hold`, `random-ts`) e momentum entre moedas (`xsmom`).
+- `backtest/regime/macro.ts` lê as fontes oficiais com atraso de publicação: Fed H.4.1 (balanço, conta do Tesouro, reverse repo), Fed H.10 (dólar amplo),
+  Tesouro dos EUA (2 anos), CBOE (VIX), alternative.me (Fear & Greed). O FRED bloqueia pedidos automáticos deste ambiente.
+- `backtest/regime/regime.ts` (puro): 7 variáveis, estado diário, episódios (≥ 14 dias) e t de Welch. Diagnóstico, não filtro.
+- Resultado (21/12/2026): `xsm-w` passa os 5 gates na descoberta (Sharpe +1,09 [+0,32; +1,82]); `tsm-w` fica no nível intermédio (+0,56).
+  O controlo aleatório pré-registado teve sorte (+0,91); em 37 outras sementes a média é −0,27. Relatório em `docs/backtest-tendencia-regime-2026-12-21.md`.
+
+## Range trading 15 min / 3 min (`backtest/range/`)
+
+Suportes e resistências por pivôs de 15 min, com entrada em 3 min por toque (ordem limite), rejeição ou furo e
+recuperação. Controlos: rutura do nível e direção aleatória (20 sementes). Inclui a carteira (máx. 3 posições, 2 no mesmo
+sentido, travão de −3 R por dia). Regras: `docs/preregisto-range-3m.md`.
+
+```
+deno run -A --v8-flags=--max-old-space-size=8000 backtest/range/run.ts          # 20 moedas, jan 2023 → mai 2026 (~1 min)
+deno run -A backtest/range/run.ts --only C-far-b --holdout --from 2026-06-01 --to 2026-11-30
+```
+
+As velas de 3 min vêm do arquivo da Binance (~0,5 GB em cache) e são guardadas em colunas tipadas
+(`backtest/range/data.ts`). Resultado de 21/12/2026: rejeitado (bruto ~0 em todas as variantes); ver
+`docs/backtest-range-3m-2026-12-21.md`.

@@ -17,7 +17,12 @@
 import { rng } from '../engine.ts';
 import { FEATURES, H1, snapshot, volPerHour, type Series1h } from '../../supabase/functions/_shared/features/registry.ts';
 
-export type Signal = 'lowvol' | 'reversal' | 'combo' | 'random';
+// Sinais transversais (long nas melhores, short nas piores): lowvol, reversal, combo, random, xsmom.
+// Sinais direcionais (cada moeda pela sua própria tendência; ver docs/preregisto-tendencia-regime.md):
+//   tsmom = long se tsmom_vn > 0, short se < 0 · tsmom-long = só a parte long (o resto fica em dinheiro)
+//   hold = sempre long (referência: o mercado) · random-ts = direção aleatória (controlo)
+export type Signal = 'lowvol' | 'reversal' | 'combo' | 'random' | 'xsmom' | 'tsmom' | 'tsmom-long' | 'hold' | 'random-ts';
+export const DIRECTIONAL: ReadonlySet<Signal> = new Set<Signal>(['tsmom', 'tsmom-long', 'hold', 'random-ts']);
 export type Weighting = 'ivol' | 'equal';
 
 export interface PortConfig {
@@ -28,7 +33,9 @@ export interface PortConfig {
   weighting: Weighting;   // ivol: peso ∝ 1/σ (pernas com o mesmo risco); equal: mesmo nocional
   q: number;              // fração do universo em cada perna (0,2 = quintil)
   buffer?: number;        // histerese: uma posição mantém-se enquanto estiver nos `buffer` de cima (0 = sem)
-  seed?: number;          // só para 'random'
+  seed?: number;          // só para 'random' e 'random-ts'
+  symbols?: string[];     // restringe o universo (ex.: só BTCUSDT)
+  minN?: number;          // mínimo de moedas elegíveis para rebalancear (10 por omissão)
 }
 
 export interface Mark {
@@ -42,9 +49,12 @@ export interface Mark {
 }
 
 const SIG_FEATURES = FEATURES.filter((f) => f.id === 'atr_pct' || f.id === 'ret_24h');
+const TREND_FEATURES = FEATURES.filter((f) => f.id === 'tsmom_vn');
+
+export interface Row { atr: number; ret24: number; tsm: number }
 
 // Score por moeda: maior = melhor (vai para a perna long). Recebe os valores das features no instante.
-export function scores(rows: { atr: number; ret24: number }[], signal: Signal, R?: () => number): number[] {
+export function scores(rows: Row[] | { atr: number; ret24: number; tsm?: number }[], signal: Signal, R?: () => number): number[] {
   const n = rows.length;
   const pct = (v: number[]) => {           // percentil 0..1 (empates pela média)
     const idx = v.map((x, k) => [x, k] as const).sort((a, b) => a[0] - b[0]), out = new Array(n);
@@ -53,6 +63,7 @@ export function scores(rows: { atr: number; ret24: number }[], signal: Signal, R
     return out as number[];
   };
   if (signal === 'random') return rows.map(() => (R ?? Math.random)());
+  if (signal === 'xsmom') return pct(rows.map((r) => r.tsm ?? 0));
   const lv = pct(rows.map((r) => -r.atr)), rv = pct(rows.map((r) => -r.ret24));
   if (signal === 'lowvol') return lv;
   if (signal === 'reversal') return rv;
@@ -88,13 +99,31 @@ export function targetWeights(syms: string[], sc: number[], sigma: number[], cfg
   return out;
 }
 
+// Pesos direcionais: w_i = d_i·(1/σ_i) / Σ_j (1/σ_j) com d_i ∈ {−1, 0, +1} (ivol) ou d_i / n (equal).
+// Com todas as direções ≠ 0 a exposição bruta é 1×; moedas com d = 0 ficam em dinheiro (bruto < 1).
+export function directionalWeights(syms: string[], dir: number[], sigma: number[], weighting: Weighting): Map<string, number> {
+  const raw = (i: number) => weighting === 'ivol' ? 1 / sigma[i] : 1;
+  let tot = 0; for (let i = 0; i < syms.length; i++) tot += raw(i);
+  const out = new Map<string, number>();
+  for (let i = 0; i < syms.length; i++) if (dir[i]) out.set(syms[i], dir[i] * raw(i) / tot);
+  return out;
+}
+
+export function directions(rows: { tsm: number }[], signal: Signal, R: () => number): number[] {
+  return rows.map((r) => signal === 'hold' ? 1 : signal === 'random-ts' ? (R() < 0.5 ? -1 : 1)
+    : signal === 'tsmom-long' ? (r.tsm > 0 ? 1 : 0) : Math.sign(r.tsm));
+}
+
 interface SymIdx { s: Series1h; byT: Map<number, number>; fk: number }
 
 // Corre a carteira entre fromMs e toMs. member(symbol, t) = universo point-in-time.
 export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: number, toMs: number, cfg: PortConfig,
   member: (symbol: string, t: number) => boolean = () => true): Mark[] {
   const step = cfg.stepH * H1;
-  const S = new Map<string, SymIdx>(series.map((s) => [s.symbol, { s, byT: new Map(s.k60.map((b, k) => [b.t, k])), fk: 0 }]));
+  const only = cfg.symbols ? new Set(cfg.symbols) : null;
+  const S = new Map<string, SymIdx>(series.filter((s) => !only || only.has(s.symbol)).map((s) => [s.symbol, { s, byT: new Map(s.k60.map((b, k) => [b.t, k])), fk: 0 }]));
+  const dirSig = DIRECTIONAL.has(cfg.signal), trend = dirSig || cfg.signal === 'xsmom';
+  const feats = trend ? TREND_FEATURES : SIG_FEATURES;
   const R = rng(cfg.seed ?? 1);
   const price = (x: SymIdx, t: number): number | null => { const k = x.byT.get(t); return k == null ? null : x.s.k60[k].o; };
   // último preço conhecido até t (para marcar moedas sem vela em t: buraco ou retirada)
@@ -128,20 +157,21 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
     // 2) rebalanceamento
     let turnover = 0;
     if (nStep % cfg.rebalEvery === 0) {
-      const syms: string[] = [], rows: { atr: number; ret24: number }[] = [], sig: number[] = [];
+      const syms: string[] = [], rows: Row[] = [], sig: number[] = [];
       for (const x of S.values()) {
         if (!member(x.s.symbol, t) || price(x, t) == null) continue;
-        const sn = snapshot(x.s, t, null, SIG_FEATURES).values;
-        const atr = sn.atr_pct, ret24 = sn.ret_24h;
-        if (typeof atr !== 'number' || typeof ret24 !== 'number') continue;
+        const sn = snapshot(x.s, t, null, feats).values;
+        const atr = trend ? 0 : sn.atr_pct, ret24 = trend ? 0 : sn.ret_24h, tsm = trend ? sn.tsmom_vn : 0;
+        if (typeof atr !== 'number' || typeof ret24 !== 'number' || typeof tsm !== 'number') continue;
         const i = x.byT.get(t - H1); if (i == null) continue;
         const sg = volPerHour(x.s.k60, i, 168); if (!sg) continue;
-        syms.push(x.s.symbol); rows.push({ atr, ret24 }); sig.push(sg);
+        syms.push(x.s.symbol); rows.push({ atr, ret24, tsm }); sig.push(sg);
       }
-      if (syms.length >= 10) {
+      if (syms.length >= (cfg.minN ?? 10)) {
         const held = new Map([...pos].map(([k, p]) => [k, p.v]));
-        const tgt = targetWeights(syms, scores(rows, cfg.signal, R), sig, cfg, held);
-        if (tgt.size) {
+        const tgt = dirSig ? directionalWeights(syms, directions(rows, cfg.signal, R), sig, cfg.weighting)
+          : targetWeights(syms, scores(rows, cfg.signal, R), sig, cfg, held);
+        if (tgt.size || dirSig) {                       // direcional: alvo vazio = tudo em dinheiro
           for (const [sym, p] of pos) if (!tgt.has(sym)) { turnover += Math.abs(p.v); pos.delete(sym); }
           for (const [sym, w] of tgt) {
             const cur = pos.get(sym)?.v ?? 0; turnover += Math.abs(w - cur);

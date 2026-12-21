@@ -198,6 +198,21 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - O período trancado não foi usado: não havia configuração que o merecesse.
 - **Lição:** IC de 3–5 não é edge com custos de 0,17% e sinais diários. Próximas frentes: horizontes de 3–7 dias (pouca rotação), prémios estruturais (carry de funding) e custo de execução (ordens limite).
 
+**Tendência e momentum a 3–7 dias, com regime (21/12; pré-registo em `docs/preregisto-tendencia-regime.md`, relatório em `docs/backtest-tendencia-regime-2026-12-21.md`).** Descoberta alargada a jul/2020 para incluir o bear de 2022.
+
+| Configuração | Líquido/ano (1×) | Sharpe [IC 95%] | 2022 | Veredicto |
+|---|---:|---:|---:|---|
+| Momentum entre moedas, semanal (`xsm-w`) | +34% | +1,09 [+0,32; +1,82] | +22% | passa os 5 gates (melhor de 8: falta o período trancado) |
+| Tendência de cada moeda, semanal (`tsm-w`, principal) | +33% | +0,56 [−0,18; +1,33] | +47% | nível intermédio: candidata a paper |
+| Tendência, só long | +33% | +0,75 [−0,11; +1,51] | — | — |
+| Comprar e segurar BTC | +40% | +0,69 [−0,10; +1,54] | — | referência |
+| Top 50 sem fazer nada | +35% | +0,42 [−0,39; +1,20] | — | referência |
+| Direção aleatória (37 sementes) | — | média −0,27, máximo +0,25 | — | controlo |
+
+- **Primeira candidata real:** o momentum entre moedas roda pouco (64×/ano, custo de equilíbrio 1,2%) e recebe funding. Ganha sobretudo na perna long.
+- **A tendência não bate comprar e segurar BTC** e a perna short quase não rende: seguir a tendência para ficar short no bear não acrescentou valor no total.
+- **Regime:** só o medo extremo (Fear & Greed < 25) se distingue do ruído: semanas seguintes negativas (BTC −1,3%, altcoins −2,6%), em 8 episódios. Juros e liquidez vão no sentido esperado, sem prova. Dólar e VIX: nada.
+
 ## 7. Perguntas para outras IAs
 
 1. Com dados de futuros perpétuos (funding, OI, rácio long/short, liquidações), que hipóteses têm **evidência publicada** de edge depois de custos em 15 min a 24 h? O que já foi arbitrado?
@@ -227,3 +242,13 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - Hipóteses novas no registo: baixa volatilidade entre moedas, reversão entre moedas e tradfi ao fim de semana. Próximo teste: carteira long/short neutra ao mercado, com custos e funding.
   - As 20 moedas fixas ficam como referência; a investigação passa a usar o universo dinâmico.
 - **21/12:** backtest pré-registado da carteira long/short (baixa volatilidade + reversão): nenhuma das 8 configurações passa depois de custos; `lowvol-xs` e `reversal-xs` rejeitadas, período trancado intacto. O separador Análise passa a mostrar o caminho da investigação, o último backtest e o scan de features.
+- **21/12:** backtest pré-registado de tendência e momentum a 3–7 dias (2020–2026) com regime macro: `xsmom` e `trend` passam a candidatas (gate 1). Proposta: período trancado uma vez em `xsm-w` e paper trading das duas. Criado o nível intermédio "candidata a paper" (antes de correr). O separador passa a chamar-se Laboratório (Lab na barra): resumo, mercado de hoje e uma linha por estratégia.
+- **21/12 (noite): recalibração para intradiário com alavancagem** (requisito do João): trades maioritariamente intradiários, futuros das 20 moedas do núcleo, long e short, alavancagem 5–25×. Ver `docs/estrategia-intradiaria.md`.
+  - Medido: o movimento mediano a 1 h é 0,37% e a 15 min 0,19%; o custo taker com slippage (~0,17% ida e volta) come 46% e 90% disso. Intradiário só com horizontes de 1–12 h, entradas maker ou trades seletivos.
+  - A alavancagem da exchange (5–25×) separa-se da exposição real (risco por trade / distância do stop). Regra: stop a menos de metade da distância até à liquidação (a 25× liquida-se a −3,5%, por isso o stop fica ≤ ~1,7%).
+  - Laboratório atualizado: custos maker/taker por lado, entrada por ordem limite que só enche se o preço passar o limite, liquidação em margem isolada, cenários de comissões. Gates intradiários I1–I6 fixados antes de correr.
+  - As carteiras semanais (`xsm-w`, `tsm-w`) ficam fora do perfil; a proposta é deixá-las em paper como referência.
+- **21/12 (madrugada): range trading 15 min / 3 min rejeitado** (pré-registo `docs/preregisto-range-3m.md`, relatório `docs/backtest-range-3m-2026-12-21.md`). Suportes e resistências por pivôs de 15 min, entrada em 3 min (toque, rejeição, furo e recuperação), stop 0,4–1,5%, alvo com ganho/risco ≥ 2; 20 moedas, jan 2023 → mai 2026, ~190 mil trades simulados no total (somando as 14 variantes).
+  - O bruto é ~0 R em todas as 14 variantes (incluindo a rutura), e o líquido fica entre −0,24 e −0,38 R. Os custos, com stops curtos, valem 0,23–0,38 R por trade.
+  - O resultado é negativo em todos os anos e em todas as moedas. Com 1% de risco, a conta vai a zero em ~15 meses. Período trancado intacto.
+  - O histórico manual do João na Bybit (10 trades desde 3 dez) não serve de prova: −4342 $, 97% num APT long aguentado até −40%.

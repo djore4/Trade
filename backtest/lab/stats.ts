@@ -1,6 +1,6 @@
 // backtest/lab/stats.ts — estatística robusta à dependência entre trades (puro).
 import { rng } from '../engine.ts';
-import type { LabTrade } from './core.ts';
+import { tradeCostPct, type Fees, type LabTrade } from './core.ts';
 
 // Intervalo de 95% do R médio por bootstrap em BLOCOS de tempo (por omissão, semanas de calendário).
 // Trades da mesma semana vão juntos: apanha a correlação entre moedas (tudo mexe com o BTC) e a sobreposição
@@ -34,4 +34,12 @@ export const COST_SCENARIOS = [
 export const withCost = (t: LabTrade, costRT: number): LabTrade => {
   const costR = costRT / t.stopPct;
   return { ...t, costR, r: t.grossR - costR - t.fundR };
+};
+// Cenário de custos do perfil intradiário: recalcula com comissões maker/taker por tipo de entrada/saída.
+export const withFees = (t: LabTrade, fees: Fees): LabTrade => withCost(t, tradeCostPct({ costRT: 0, fees }, !!t.maker, t.reason));
+// Cenários pré-definidos (% do nocional por lado): conservador = taker VIP0 com slippage alto.
+export const FEE_SCENARIOS: Record<'otimista' | 'base' | 'conservador', Fees> = {
+  otimista: { maker: 0.0, taker: 0.04, slip: 0.01 },
+  base: { maker: 0.02, taker: 0.055, slip: 0.03 },
+  conservador: { maker: 0.02, taker: 0.055, slip: 0.08 },
 };
