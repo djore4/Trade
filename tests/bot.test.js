@@ -260,3 +260,17 @@ test('modo investigação: rejeitadas contam como testadas; principal e melhor n
   assert.ok(h.indexOf('Combinado, diário <span') < h.indexOf('Baixa volatilidade, diário'));
   assert.ok(h.indexOf('Baixa volatilidade, diário') < h.indexOf('Combinado, pesos iguais'));
 });
+
+test('laboratório: backtest intradiário em R por trade, com gates, variantes e escape', () => {
+  const v = (id, net, extra = {}) => ({ id, name: id === 'C-far-b' ? 'Furo <b>' : id, n: 100, per_week: 30, win: 0.25, gross: -0.02, cost: 0.33, fund: 0, net, lo: -0.4, hi: -0.3, cons: -0.55, opt: -0.2, rnd_mean: -0.35, rnd_max: -0.31, total: -1, dd: 1, verdict: 'rejeitada', ...extra });
+  const a = { at: '2026-12-21T23:30:00Z', title: 'Backtest range', result: 'Não. Nenhuma passa.', decision: 'Rejeitado.', metrics: { range: {
+    title: 'Range trading 15 min / 3 min', period: 'jan 2023 → mai 2026', main: 'C-far-b', best: 'A-mid-b', curve: [['2023-01-01', 1], ['2023-06-01', 0.2]],
+    variants: [v('A-mid-b', -0.306), v('C-far-b', -0.356, { gates: [{ text: 'R médio > 0', pass: false, value: '-0,356 R' }] })], prereg: 'docs/p.md', report: 'docs/r.md' } } };
+  const html = B.strategiesCard([a], []);
+  assert.match(html, /bst neg">Rejeitada/);
+  assert.match(html, /melhor por trade<\/span> <b class="num">−0,31 R/);
+  assert.match(html, /❌ R médio &gt; 0|❌ R médio > 0/);
+  assert.match(html, /Todas as variantes \(2\)/);
+  assert.match(html, /Furo &lt;b&gt;/);
+  assert.match(html, /<svg/);
+});

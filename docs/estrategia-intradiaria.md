@@ -136,6 +136,7 @@ não como sinal de entrada. Foi a única leitura macro distinguível do ruído.
 ## 7. Plano
 
 1. ✅ Motor: custos maker/taker, entrada limite, liquidação (feito hoje, com testes).
+1b. ✅ Range trading 15 min / 3 min (o registo de trading do João): pré-registado e testado em 21/12; rejeitado, com bruto ~0 em todas as variantes. Ver `docs/backtest-range-3m-2026-12-21.md`.
 2. Dados: velas de 1 min e prémio perp/índice no carregador. Desempate stop/alvo a 1 min.
 3. Conta: travão diário (ex.: −3% no dia → parar) e limite de exposição correlacionada.
 4. Pré-registo e backtest da hipótese 1 (2020-09 → 2026-05, sem o período trancado). A seguir, a 2.

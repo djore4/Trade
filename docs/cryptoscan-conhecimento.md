@@ -248,3 +248,7 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - A alavancagem da exchange (5–25×) separa-se da exposição real (risco por trade / distância do stop). Regra: stop a menos de metade da distância até à liquidação (a 25× liquida-se a −3,5%, por isso o stop fica ≤ ~1,7%).
   - Laboratório atualizado: custos maker/taker por lado, entrada por ordem limite que só enche se o preço passar o limite, liquidação em margem isolada, cenários de comissões. Gates intradiários I1–I6 fixados antes de correr.
   - As carteiras semanais (`xsm-w`, `tsm-w`) ficam fora do perfil; a proposta é deixá-las em paper como referência.
+- **21/12 (madrugada): range trading 15 min / 3 min rejeitado** (pré-registo `docs/preregisto-range-3m.md`, relatório `docs/backtest-range-3m-2026-12-21.md`). Suportes e resistências por pivôs de 15 min, entrada em 3 min (toque, rejeição, furo e recuperação), stop 0,4–1,5%, alvo com ganho/risco ≥ 2; 20 moedas, jan 2023 → mai 2026, ~190 mil trades simulados no total (somando as 14 variantes).
+  - O bruto é ~0 R em todas as 14 variantes (incluindo a rutura), e o líquido fica entre −0,24 e −0,38 R. Os custos, com stops curtos, valem 0,23–0,38 R por trade.
+  - O resultado é negativo em todos os anos e em todas as moedas. Com 1% de risco, a conta vai a zero em ~15 meses. Período trancado intacto.
+  - O histórico manual do João na Bybit (10 trades desde 3 dez) não serve de prova: −4342 $, 97% num APT long aguentado até −40%.
