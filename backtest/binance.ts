@@ -22,7 +22,7 @@ export async function unzipFirst(buf: Uint8Array): Promise<string> {
   return await new Response(out).text();
 }
 
-async function fetchZip(url: string, cacheDir: string): Promise<string | null> {
+export async function fetchZip(url: string, cacheDir: string): Promise<string | null> {
   const file = `${cacheDir}/bn/${url.slice(BASE.length + 1).replaceAll('/', '_')}`;
   try { return await unzipFirst(await Deno.readFile(file)); } catch (_e) { /* sem cache */ }
   for (let a = 0; ; a++) {
@@ -41,8 +41,8 @@ async function fetchZip(url: string, cacheDir: string): Promise<string | null> {
   }
 }
 
-const rows = (csv: string) => csv.trim().split('\n').filter((l) => /^\d/.test(l) || /^\d{4}-/.test(l)).map((l) => l.split(','));
-const months = (fromMs: number, toMs: number) => {
+export const rows = (csv: string) => csv.trim().split('\n').filter((l) => /^\d/.test(l) || /^\d{4}-/.test(l)).map((l) => l.split(','));
+export const months = (fromMs: number, toMs: number) => {
   const out: string[] = [];
   const d = new Date(fromMs); d.setUTCDate(1);
   while (d.getTime() <= toMs) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
@@ -53,7 +53,7 @@ const days = (fromMs: number, toMs: number) => {
   for (let t = Math.floor(fromMs / DAY) * DAY; t <= toMs; t += DAY) out.push(new Date(t).toISOString().slice(0, 10));
   return out;
 };
-async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
+export async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length); let k = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (k < items.length) { const i = k++; out[i] = await f(items[i]); } }));
   return out;
