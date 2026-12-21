@@ -213,6 +213,35 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - **A tendência não bate comprar e segurar BTC** e a perna short quase não rende: seguir a tendência para ficar short no bear não acrescentou valor no total.
 - **Regime:** só o medo extremo (Fear & Greed < 25) se distingue do ruído: semanas seguintes negativas (BTC −1,3%, altcoins −2,6%), em 8 episódios. Juros e liquidez vão no sentido esperado, sem prova. Dólar e VIX: nada.
 
+**Período trancado do `xsm-w` (21/12; critério escrito antes, relatório em `docs/backtest-xsm-trancado-2026-12-21.md`).** Corrida única em jun–nov/2026:
+
+| | Descoberta | Trancado |
+|---|---:|---:|
+| Bruto/ano | +33,7% | +5,6% |
+| Líquido/ano com custos base (0,17%) | +33,6% | +2,9% |
+| Líquido/ano com custos conservadores (0,30%) | +29,5% | −1,6% |
+| Sharpe [IC 95%] | +1,09 [+0,32; +1,82] | +0,13 [−2,05; +2,29] |
+
+- **Falha no critério T2** (líquido conservador > 0).
+- Ficou plano enquanto o mercado caiu 37%/ano: a perna short ganhou, a long perdeu.
+- Era a melhor de 8 configurações. O padrão é o enviesamento de escolha.
+- Com um Sharpe real de 1,09, há ~22% de probabilidade de 6 meses negativos, por isso o teste não prova que não funciona. Mas não confirma.
+- **Consequência fixada antes:** paper trading, dinheiro real fechado até 6 meses de paper positivo, sem alavancagem.
+- Antes de abrir, o universo foi corrigido: até 20 dos 50 membros em jun–nov/2026 eram ações e ETFs tokenizados (perpétuos TradFi da Binance). Passaram a ser excluídos a partir de dez/2025, e o universo da descoberta não muda.
+
+**Cascade Fade (21/12; pré-registo `docs/preregisto-cascade-fade.md`, relatório `docs/backtest-cascade-fade-2026-12-21.md`).** Vela de 15 min extrema, com volume alto e OI a cair, entrada contra ela com ordem limite. 20 moedas, 2022 → nov/2025.
+- Bruto zero em todas as 7 variantes (−0,015 a 0,000 R).
+- A principal fica em −0,149 R [−0,178; −0,123] em 11 674 trades. Tem 0 de 16 trimestres positivos e leva a conta a zero.
+- A pista do scan (+0,117 R em 142 eventos) era ruído.
+
+**Rota intradiária fechada (regra de paragem).** f2c, range e Cascade somam mais de 300 mil trades simulados, e nenhuma regra é positiva antes de custos. Em 15 min a 4 h não há direção previsível nestes sinais (preço, volume, OI), e o custo (0,04–0,17% ida e volta) é uma fração grande do movimento típico (0,2–0,8%).
+
+**Paper trading (desde 21/12).**
+- `cs-paper` marca `xsm-w` e `tsm-w` todos os dias às 00:07 UTC, com preços e funding da Bybit, rebalanceamento semanal e custos de 0,17%.
+- A regra de pesos é partilhada com o backtest.
+- Universo: top 50 com ≥ 10 M$/dia na Bybit (41 moedas no 1.º dia).
+- Aparece no Lab.
+
 ## 7. Perguntas para outras IAs
 
 1. Com dados de futuros perpétuos (funding, OI, rácio long/short, liquidações), que hipóteses têm **evidência publicada** de edge depois de custos em 15 min a 24 h? O que já foi arbitrado?
@@ -252,3 +281,7 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - O bruto é ~0 R em todas as 14 variantes (incluindo a rutura), e o líquido fica entre −0,24 e −0,38 R. Os custos, com stops curtos, valem 0,23–0,38 R por trade.
   - O resultado é negativo em todos os anos e em todas as moedas. Com 1% de risco, a conta vai a zero em ~15 meses. Período trancado intacto.
   - O histórico manual do João na Bybit (10 trades desde 3 dez) não serve de prova: −4342 $, 97% num APT long aguentado até −40%.
+- **21/12 (noite): período trancado e Cascade Fade.**
+  - `xsm-w` falha o período trancado (T2: −1,6%/ano com custos conservadores) e vai para paper com `tsm-w`. Dinheiro real fechado até 6 meses de paper positivo.
+  - Cascade Fade rejeitado, e a regra de paragem fecha a rota intradiária.
+  - Paper trading ao vivo (`cs-paper`, tabelas `cs_paper_marks` e `cs_paper_positions`) e cartão no Lab.

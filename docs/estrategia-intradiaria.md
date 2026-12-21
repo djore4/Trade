@@ -137,6 +137,9 @@ não como sinal de entrada. Foi a única leitura macro distinguível do ruído.
 
 1. ✅ Motor: custos maker/taker, entrada limite, liquidação (feito hoje, com testes).
 1b. ✅ Range trading 15 min / 3 min (o registo de trading do João): pré-registado e testado em 21/12; rejeitado, com bruto ~0 em todas as variantes. Ver `docs/backtest-range-3m-2026-12-21.md`.
+1c. ✅ Cascade Fade (liquidações, entrada maker): pré-registado com regra de paragem e testado em 21/12 (2022 → nov/2025); rejeitado, com bruto zero em todas as variantes. Ver `docs/backtest-cascade-fade-2026-12-21.md`.
+
+**Rota fechada (21/12/2026).** A regra de paragem, escrita antes do Cascade, aplica-se. Somando f2c, range e Cascade, foram simulados mais de 300 mil trades, e nenhuma regra é positiva antes de custos. Por isso não se testam mais hipóteses intradiárias com preço, volume e OI. Os passos 2–6 ficam suspensos. Reabrir exige uma decisão explícita do João e uma fonte de informação ainda não usada (por exemplo, o livro de ordens), com novo pré-registo. O trabalho passa para as carteiras semanais em paper (`cs-paper`).
 2. Dados: velas de 1 min e prémio perp/índice no carregador. Desempate stop/alvo a 1 min.
 3. Conta: travão diário (ex.: −3% no dia → parar) e limite de exposição correlacionada.
 4. Pré-registo e backtest da hipótese 1 (2020-09 → 2026-05, sem o período trancado). A seguir, a 2.

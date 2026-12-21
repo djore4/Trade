@@ -217,3 +217,29 @@ deno run -A backtest/range/run.ts --only C-far-b --holdout --from 2026-06-01 --t
 As velas de 3 min vêm do arquivo da Binance (~0,5 GB em cache) e são guardadas em colunas tipadas
 (`backtest/range/data.ts`). Resultado de 21/12/2026: rejeitado (bruto ~0 em todas as variantes); ver
 `docs/backtest-range-3m-2026-12-21.md`.
+
+## Cascade Fade (`backtest/cascade/`)
+
+Reversão depois de liquidações forçadas: vela de 15 min (5 velas de 3 min fechadas) com amplitude > 1,8 ATR,
+volume > 2,2× a média e OI a cair > 1% em 2 h (métricas diárias do arquivo da Binance, `loadOI` em
+`backtest/range/data.ts`). Entrada contra a vela com ordem limite 0,25 ATR além do fecho, ativa 3 min depois;
+stop além do pavio; alvo 1,5 R; máximo 4 h. Seis variantes e direção aleatória (20 sementes). Regras e regra de
+paragem: `docs/preregisto-cascade-fade.md`.
+
+```
+deno run -A --v8-flags=--max-old-space-size=8000 backtest/cascade/run.ts     # 20 moedas, 2022-01 → 2025-11
+```
+
+O `run.ts` recusa datas de dez/2025 em diante, já vistas pelo f2c. Resultado de 21/12/2026: rejeitado, com bruto
+zero em todas as variantes. Pela regra de paragem, a rota intradiária fecha; ver `docs/backtest-cascade-fade-2026-12-21.md`.
+
+## Paper trading ao vivo (`supabase/functions/cs-paper/`)
+
+As carteiras `xsm-w` e `tsm-w` correm em paper desde 21/12/2026, com a mesma regra de pesos do backtest
+(`supabase/functions/_shared/portfolio.ts`, importado pelos dois lados) e a mesma mecânica (`_shared/paper.ts`):
+- marcação diária às 00:00 UTC com preços e funding da Bybit;
+- rebalanceamento semanal;
+- custo de 0,17% por troca.
+
+Universo: top 50 cripto da Bybit com mediana de volume ≥ 10 M$/dia. Esse piso equivale a ~20–25 M$ na Binance;
+no 1.º dia deu 41 moedas. Grava em `cs_paper_marks` e `cs_paper_positions`; aparece no Lab.

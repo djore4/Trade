@@ -274,3 +274,42 @@ test('laboratório: backtest intradiário em R por trade, com gates, variantes e
   assert.match(html, /Furo &lt;b&gt;/);
   assert.match(html, /<svg/);
 });
+
+test('paper trading: resposta do edge, cartão com curva e posições, escape', () => {
+  const d = base();
+  d.hypotheses = [...hyps(),
+    { id: 'xsmom', ord: 4, name: 'Momentum entre moedas', family: 'momentum', thesis: 't', status: 'paper', gate: 1, metrics: { sharpe: 1.09, holdout_pass: false } },
+    { id: 'trend2', ord: 5, name: 'Tendência 3–7 dias', family: 'tendencia', thesis: 't', status: 'paper', gate: 1, metrics: { sharpe: 0.56 } }];
+  d.paper = { marks: [
+    { strategy: 'xsm-w', t: '2026-12-21T00:00:00+00:00', equity: 0.99915 }, { strategy: 'xsm-w', t: '2026-12-22T00:00:00+00:00', equity: 1.004 },
+    { strategy: 'tsm-w', t: '2026-12-21T00:00:00+00:00', equity: 0.99915 }, { strategy: 'tsm-w', t: '2026-12-22T00:00:00+00:00', equity: 0.995 }],
+    positions: [{ strategy: 'xsm-w', symbol: '<b>USDT', weight: 0.1 }, { strategy: 'xsm-w', symbol: 'ETHUSDT', weight: -0.08 }, { strategy: 'tsm-w', symbol: 'BTCUSDT', weight: -0.05 }] };
+  const q1 = B.researchAnswers(d, NOW)[0];
+  assert.equal(q1.c, 'amber');
+  assert.match(q1.a, /Momentum entre moedas e Tendência 3–7 dias estão em paper trading \(sem dinheiro\) desde 21\/12\/2026/);
+  assert.match(q1.a, /Momentum entre moedas falhou o teste nos 6 meses trancados/);
+  assert.doesNotMatch(q1.a, /Falta o teste nos 6 meses/);
+  const c = B.paperCard(d.paper, Date.parse('2026-12-22T12:00:00Z'));
+  assert.match(c, /desde 21\/12\/2026/); assert.match(c, /\+0,40%/); assert.match(c, /−0,50%/);
+  assert.equal((c.match(/<polyline/g) || []).length, 2);
+  assert.match(c, /1 long · 1 short/); assert.match(c, /&lt;b&gt;/); assert.doesNotMatch(c, /<b>USDT/);
+  assert.doesNotMatch(c, /pode estar parado/);
+  assert.match(B.paperCard(d.paper, Date.parse('2026-12-26T00:00:00Z')), /pode estar parado/);
+  assert.equal(B.paperCard(null, NOW), '');
+  const lab = B.labCard(d, NOW);
+  assert.match(lab, /paper trading, 6 meses/); assert.match(lab, /na descoberta; agora em paper/);
+  const h = B.render(d, NOW);
+  assert.ok(h.indexOf('<h2>Laboratório') < h.indexOf('<h2>Paper trading'));
+});
+
+test('backtest intradiário sem ids de range: nomes das variantes e conta a zero no primeiro ponto', () => {
+  const v = (id, name, net) => ({ id, name, n: 100, per_week: 50, win: 0.35, gross: 0, cost: 0.15, fund: 0, net, lo: -0.18, hi: -0.12, cons: -0.2, opt: -0.06, rnd_mean: null, rnd_max: null, total: -1, dd: 1, verdict: 'rejeitada' });
+  const a = { at: '2026-12-22T01:00:00Z', title: 'Cascade', result: 'Não. Zero antes de custos.', decision: 'Rota fecha.', metrics: { range: {
+    title: 'Cascade Fade', period: 'jan 2022 → nov 2025', main: 'cf-main', best: 'cf-strict', curve: [['2022-01-01', 1], ['2024-11-18', 0], ['2025-11-30', 0]],
+    variants: [v('cf-main', 'Principal: limite a 0,25 ATR, alvo 1,5 R', -0.149), v('cf-strict', 'Só cascatas grandes', -0.125)] } } };
+  const html = B.strategiesCard([a], []);
+  assert.match(html, /limite a 0,25 ATR, alvo 1,5 R <span class="mut">· principal/);
+  assert.match(html, /Só cascatas grandes/);
+  assert.doesNotMatch(html, /Toque \/ Rejeição/);
+  assert.match(html, /A conta chega a zero em 2024-11-18/);
+});
