@@ -198,13 +198,14 @@ def _engine(o, h, l, c, lp, lk, lsrc, n_days_bars, band, away_d, front, life, me
 
 
 @njit(cache=True)
-def simulate(o, h, l, c, fill, side, entry, lvp, tp1, tp2, buf, be_mode, hold, maker, taker, slip_stop, slip_time):
+def simulate(o, h, l, c, fill, side, entry, lvp, tp1, tp2, buf, be_mode, hold, maker, taker, slip_stop, slip_time, fee_in):
     """Um trade executado em `fill`. Devolve (pnl líquido em fração do valor da posição, R, desfecho, duração).
+    fee_in: comissão de entrada (maker na ordem limite, taker a mercado).
     desfecho: 0 stop total, 1 TP1 e depois stop na entrada, 2 TP1+TP2, 3 tempo, 4 TP1 e tempo."""
     n = len(c)
     stop = lvp * (1 - side * buf)
-    R = side * (entry - stop) / entry + maker + taker + slip_stop
-    pnl = -maker
+    R = side * (entry - stop) / entry + fee_in + taker + slip_stop
+    pnl = -fee_in
     rem = 1.0
     hit1 = False
     be = False
@@ -249,7 +250,7 @@ def candidates(d, lv):
             for k in np.where(cd.fill.to_numpy() >= 0)[0]:
                 rr = cd.iloc[k]
                 res[k] = simulate(o, h, l, c, int(rr.fill), int(rr.side), rr.entry, rr.lvp, rr.tp1, rr.tp2, b, m,
-                                  HOLD, MAKER, TAKER, SLIP_STOP, SLIP_TIME)
+                                  HOLD, MAKER, TAKER, SLIP_STOP, SLIP_TIME, MAKER)
             cd[f'pnl_{bi}{m}'] = res[:, 0]; cd[f'R_{bi}{m}'] = res[:, 1]
             cd[f'out_{bi}{m}'] = res[:, 2]; cd[f'dur_{bi}{m}'] = res[:, 3]
             cd[f'r_{bi}{m}'] = res[:, 0] / res[:, 1]
