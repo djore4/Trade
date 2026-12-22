@@ -553,6 +553,9 @@ body.ai-open{overflow:hidden}
 .bsimc{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
 .bsl{display:flex;flex-direction:column;gap:4px;font-size:13px}.bsl>span{display:flex;justify-content:space-between}.bsl input{width:100%;accent-color:var(--accent)}
 .bchk{display:flex;gap:8px;align-items:center;font-size:13px}.bchk input{accent-color:var(--accent);width:18px;height:18px}
+.bcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.bcin span{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.bcin input{width:100%;min-width:0;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-variant-numeric:tabular-nums}
+.bcin input:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:0;border-color:transparent}
 .bseg{display:flex;gap:6px}.bseg button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}.bseg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .bsimreset{align-self:flex-start;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
 .bsimf{margin-top:10px;display:flex;flex-direction:column;gap:2px}.bsimfr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 8px;border-radius:8px}.bsimfr.blk{background:color-mix(in srgb,var(--accent) 14%,transparent)}.bsimfr i{font-style:normal;color:var(--accent);font-weight:650}
@@ -784,6 +787,9 @@ body.ai-open{overflow:hidden}
   <!-- ══ LABORATÓRIO (CryptoScan: investigação de estratégias e o bot) ══ -->
   <main class="view" id="v-bot" hidden>
     <div class="bbar"><span class="mut" id="botAt"></span><button class="pill" id="botRef">Atualizar</button></div>
+    <div id="botRisk"></div>
+    <details class="bdet" id="botCalc" hidden><summary><b>Calculadora de posição</b><span class="mut">quanto abrir para arriscar 1 R com o teu stop</span></summary>
+      <section class="card" id="botCalcBody"></section></details>
     <div id="botBody"><div class="card"><div class="empty">A carregar…</div></div></div>
     <details class="bdet" id="botSim" hidden><summary><b>Motor f2c · simulador “e se…”</b><span class="mut">referência congelada: quantos sinais haveria com outros limites · só leitura</span></summary>
       <section class="card" id="botSimBody"><div class="empty">A carregar…</div></section></details>
@@ -827,7 +833,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/markets.js?v=2026-12-09"></script>
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
-<script src="lib/bot.js?v=2026-12-22b"></script>
+<script src="lib/bot.js?v=2026-12-22c"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -3568,7 +3574,26 @@ function botPaint() {
   $('botBody').querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
   $('botFoot').innerHTML = AMB.foot(bot.d);
   $('botSim').hidden = false;
+  $('botRisk').innerHTML = AMB.riskCard(bot.d.risk, Date.now());
+  $('botCalc').hidden = false;
+  if (!$('botCalcBody').querySelector('#calcE')) calcPaint(true); else calcPaint(false);
 }
+/* Calculadora de posição: o tamanho sai do stop (1 R com custos). Só cálculo local; nada é enviado à Bybit. */
+const bcalc = { side: 'long', entry: '', stop: '', target: '' };
+const calcNum = v => String(v || '').replace(/\s/g, '').replace(',', '.');
+function calcPaint(full) {
+  if (full) $('botCalcBody').innerHTML = AMB.calcControls(bcalc);
+  const rules = bot.d && bot.d.risk && bot.d.risk.rules, last = bot.d && bot.d.risk && (bot.d.risk.checks || []).find(c => c.status !== 'erro');
+  $('calcOut').innerHTML = AMB.calcResult(rules, { side: bcalc.side, entry: calcNum(bcalc.entry), stop: calcNum(bcalc.stop), target: calcNum(bcalc.target) }, last && last.status);
+}
+$('botCalcBody').addEventListener('input', e => {
+  const k = { calcE: 'entry', calcS: 'stop', calcT: 'target' }[e.target.id]; if (!k) return;
+  bcalc[k] = e.target.value; calcPaint(false);
+});
+$('botCalcBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-cside]'); if (!b) return;
+  bcalc.side = b.dataset.cside; $('botCalcBody').querySelectorAll('[data-cside]').forEach(x => x.classList.toggle('on', x === b)); calcPaint(false);
+});
 /* Simulador "e se…": pedido à parte (cs-dash?sim=1) só quando se abre; os controlos não mexem no bot. */
 const bsim = { d: null, h: 24, scope: 'core', k: null, busy: false };
 async function simLoad() {

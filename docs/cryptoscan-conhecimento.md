@@ -285,3 +285,8 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - `xsm-w` falha o período trancado (T2: −1,6%/ano com custos conservadores) e vai para paper com `tsm-w`. Dinheiro real fechado até 6 meses de paper positivo.
   - Cascade Fade rejeitado, e a regra de paragem fecha a rota intradiária.
   - Paper trading ao vivo (`cs-paper`, tabelas `cs_paper_marks` e `cs_paper_positions`) e cartão no Lab.
+- **22/12: BTC intradiário com níveis fechado; lançado o gestor de risco.**
+  - Quatro estudos no BTC (eventos, ML v1, níveis com stop colado v2, entrada com confirmação v3) dão bruto ≈ 0 por trade. A v3 dá −0,07 R antes de custos, igual com níveis reais e falsos. Os custos só decidem quanto se perde. Período trancado (jun–nov 2026) intacto.
+  - Consequência: deixa de haver investigação intradiária com velas e níveis no BTC (regra de paragem pré-registada).
+  - Gestor de risco e disciplina (`am-risk`, cron de 5 min, tabela `am_risk_checks`, regras em `am_settings.risk_rules`). Lê a conta principal da Bybit e verifica: stop presente, risco ≤ 1 R (20 USDT), perda do dia ≤ 3 R, da semana ≤ 6 R, ≤ 6 trades por dia, ≤ 2 posições e pausa de 60 min depois de 2 perdas seguidas. Avisa no telemóvel quando aparece uma violação nova. Só lê: não abre nem fecha ordens.
+  - No Lab: cartão do gestor com os trades reais dos últimos 30 dias em R, e calculadora de posição. O tamanho sai do stop, com comissões: com 1000 USDT e 20 USDT de risco nunca é preciso mais de ~15×, e um stop de 0,05% deixa ~70% da perda em comissões.

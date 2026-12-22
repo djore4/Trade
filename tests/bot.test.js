@@ -313,3 +313,48 @@ test('backtest intradiário sem ids de range: nomes das variantes e conta a zero
   assert.doesNotMatch(html, /Toque \/ Rejeição/);
   assert.match(html, /A conta chega a zero em 2024-11-18/);
 });
+
+// ── Gestor de risco e calculadora ──────────────────────────────────────────
+test('sizeTrade: o tamanho sai do stop e a perda no stop é 1 R com custos', () => {
+  const z = B.sizeTrade({}, { side: 'long', entry: 100000, stop: 99500, target: 101500 });
+  assert.ok(z.ok);
+  assert.ok(Math.abs(z.loss - 20) < 1e-9);
+  assert.ok(z.lev > 3 && z.lev < 4, String(z.lev));       // ~3,2× com stop de 0,5%
+  assert.ok(z.rr > 2 && z.rr < 2.5);          // 3× antes de custos, 2,2× depois
+  assert.equal(z.warn.length, 0);
+});
+test('sizeTrade: stop colado avisa do ruído e dos custos; acima de 25× corta o tamanho', () => {
+  const z = B.sizeTrade({}, { side: 'short', entry: 100000, stop: 100050 });
+  assert.ok(z.ok && !z.capped && z.fees > 14);   // 14 dos 20 USDT são custos
+  assert.match(z.warn.join(' '), /ruído/);
+  assert.match(z.warn.join(' '), /comissões/);
+  const c = B.sizeTrade({ capital: 100 }, { side: 'short', entry: 100000, stop: 100050 });
+  assert.ok(c.capped && c.lev === 25 && c.loss < 20);
+  assert.match(c.warn.join(' '), /cortado/);
+});
+test('sizeTrade: erros de lado', () => {
+  assert.equal(B.sizeTrade({}, { side: 'long', entry: 100, stop: 101 }).ok, false);
+  assert.equal(B.sizeTrade({}, { side: 'short', entry: 100, stop: 101, target: 102 }).ok, false);
+  assert.equal(B.sizeTrade({}, { side: 'long', entry: '', stop: 99 }).ok, false);
+});
+test('riskCard: estados ok, bloqueio, parado e sem dados', () => {
+  const base = { at: new Date(NOW - 2 * 60000).toISOString(), status: 'ok', open: [], day: { trades: 1, pnl: -10, r: -0.5, left_r: 2.5, left_trades: 5 }, week: { trades: 3, pnl: 15, r: 0.75 }, streak: 1, violations: [] };
+  assert.match(B.riskCard({ checks: [base], rules: null, trades: [] }, NOW), /Dentro das regras\. Hoje ainda podes perder 2,5 R/);
+  const blk = { ...base, status: 'bloqueio', violations: [{ code: 'perda_dia', level: 'bloqueio', text: 'Limite de −3 R atingido: acabou o dia.' }] };
+  assert.match(B.riskCard({ checks: [blk] }, NOW), /Parar: Limite de −3 R/);
+  assert.match(B.riskCard({ checks: [{ ...base, at: new Date(NOW - 30 * 60000).toISOString() }] }, NOW), /pode estar parada/);
+  assert.match(B.riskCard({ checks: [{ at: new Date(NOW).toISOString(), status: 'erro', error: 'Bybit 10003' }] }, NOW), /sem leitura da Bybit: Bybit 10003/);
+  const noStop = { ...base, status: 'aviso', open: [{ symbol: 'APTUSDT', side: 'long', risk: null, risk_r: null, lev: 8, upnl: -50 }], violations: [{ code: 'sem_stop', level: 'aviso', text: 'APTUSDT long está sem stop' }] };
+  assert.match(B.riskCard({ checks: [noStop] }, NOW), /SEM STOP/);
+});
+test('riskHistory: pior trade e perdas acima de 1,5 R, com fechos parciais juntos', () => {
+  const h = B.riskHistory([
+    { symbol: 'APTUSDT', side: 'long', pnl: -2000, closed_at: '2026-12-10T10:00:30Z' }, { symbol: 'APTUSDT', side: 'long', pnl: -2200, closed_at: '2026-12-10T10:00:50Z' },
+    { symbol: 'BTCUSDT', side: 'short', pnl: 30, closed_at: '2026-12-11T10:00:00Z' }], { risk_usd: 20 });
+  assert.equal(h.n, 2); assert.equal(h.over, 1); assert.equal(h.worst.r, -210);
+});
+test('studyRows: estudos intradiários aparecem como rejeitados', () => {
+  const an = [{ at: '2026-12-22T17:00:00Z', result: 'Não.', decision: 'Fechar.', metrics: { version: 'confirmacao-btc-v3', gross_r: -0.07 } }];
+  const r = B.studyRows(an);
+  assert.equal(r.length, 1); assert.match(r[0], /entrada com confirmação/); assert.match(r[0], /Rejeitada/);
+});
