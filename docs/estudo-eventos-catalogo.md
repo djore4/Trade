@@ -3,6 +3,9 @@
 Fixado a 22/12/2026, **antes** de correr qualquer gatilho. Uma alteração a este ficheiro depois de haver resultados cria
 uma v2 com data e motivo. A v1 não é reescrita.
 
+> Correção antes de qualquer corrida (22/12/2026): no B3, "≥ 3 ATR" passou a "≥ 1 ATR". Três ATR de 1 h em 3 minutos
+> quase nunca acontece, o que deixaria o gatilho sem eventos. Nenhum resultado tinha sido visto.
+
 ## Ideia
 
 Um gatilho é sempre "o preço alcançou um determinado valor, em determinadas condições, num determinado cenário". Para
@@ -60,7 +63,7 @@ muda depois de saltos de preço.
 |---|---|---|
 | B1 | Largura das Bandas de Bollinger (20, 2) de 15 m no mínimo de 5 dias, depois fecho fora da banda | continuação |
 | B2 | Vela de 1 h mais estreita das últimas 7 (NR7), depois rutura do seu máximo ou mínimo | continuação |
-| B3 | Movimento de 3 min ≥ 3 ATR (de 1 h) com volume ≥ 5× a mediana: salto | as duas: continuação e reversão |
+| B3 | Movimento de 3 min ≥ 1 ATR (de 1 h) com volume ≥ 5× a mediana dos 3 min das últimas 24 h: salto | as duas: continuação e reversão |
 | B4 | Intervalo da primeira hora de cada sessão (Ásia, Europa, EUA), depois rutura do seu máximo ou mínimo | continuação |
 
 ### C. Extremos e reversão
