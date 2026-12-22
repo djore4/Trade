@@ -1,7 +1,8 @@
 // cs-dash — painel de leitura do CryptoScan para o tab "Análise" da app.
 // Junta num só pedido: estado do bot, corridas recentes (cs_bot_runs), a amostra atual (sinais da versão do motor em vigor),
 // a lista fixa (cs_universe), o histórico por versão e o registo de análises/decisões (cs_analyses), as hipóteses de investigação (cs_hypotheses),
-// o resumo do universo de ativos (cs_universe_summary: catálogo + liquidez/custo por faixa) e o paper trading (cs_paper_*). Só leitura.
+// o resumo do universo de ativos (cs_universe_summary: catálogo + liquidez/custo por faixa), o paper trading (cs_paper_*)
+// e o gestor de risco (am_risk_checks, am_settings.risk_rules, am_trades). Só leitura.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { guard } from '../_shared/auth.ts';
 
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
     // versão do motor em vigor = a da última corrida registada (o que está de facto a correr)
     const lr = await supa.from('cs_bot_runs').select('engine_version').order('ran_at', { ascending: false }).limit(1).maybeSingle();
     const ENGINE_VERSION = lr.data?.engine_version ?? '';
-    const [st, runs, runs24, uni, sig, hist, an, hyp, ue, pm, pp] = await Promise.all([
+    const [st, runs, runs24, uni, sig, hist, an, hyp, ue, pm, pp, rk, rr, rt] = await Promise.all([
       supa.from('cs_bot_state').select('enabled,killswitch,dry_run,auto_confirm,capital,leverage,sensitivity,recalibrate,risk_pct,max_open_positions,max_daily_orders,max_daily_risk_usd,max_notional_usd').eq('id', 1).maybeSingle(),
       supa.from('cs_bot_runs').select('ran_at,engine_version,scanned,core_scanned,fetch_errors,core_fetch_errors,lsr_errors,error_samples,candidates,core_candidates,logged,enqueued,slot_note,duration_ms,retries,recovered,rejects,near').order('ran_at', { ascending: false }).limit(12),
       supa.from('cs_bot_runs').select('scanned,fetch_errors,core_fetch_errors,candidates,core_candidates,logged,retries,recovered,rejects').gte('ran_at', since24).limit(500),
@@ -69,6 +70,10 @@ Deno.serve(async (req) => {
       // paper trading das carteiras semanais (cs-paper): marcação diária e posições atuais
       supa.from('cs_paper_marks').select('strategy,t,gross,fund,turnover,net,equity,n_long,n_short,detail').order('t', { ascending: true }).limit(2000),
       supa.from('cs_paper_positions').select('strategy,symbol,weight,px'),
+      // gestor de risco e disciplina (am-risk): últimas verificações, regras e trades reais dos últimos 30 dias
+      supa.from('am_risk_checks').select('at,status,equity,lev,open,day,week,streak,violations,error').order('at', { ascending: false }).limit(12),
+      supa.from('am_settings').select('value').eq('key', 'risk_rules').maybeSingle(),
+      supa.from('am_trades').select('symbol,side,pnl,fees,closed_at,tag').gte('closed_at', new Date(Date.now() - 30 * 86400_000).toISOString()).order('closed_at', { ascending: false }).limit(500),
     ]);
     const err = [st, runs, runs24, uni, sig, hist, an].find((x) => x.error)?.error;
     if (err) return json({ error: err.message }, 400);
@@ -116,6 +121,7 @@ Deno.serve(async (req) => {
       analyses: an.data || [],
       hypotheses: hyp.error ? [] : (hyp.data || []),   // tabela opcional: se faltar, o painel funciona na mesma
       universe_engine: ue.error ? null : (ue.data ?? null),   // Asset Universe Engine (cs-universe): catálogo + liquidez por faixa
+      risk: rk.error ? null : { checks: rk.data || [], rules: rr.data?.value ?? null, trades: rt.error ? [] : (rt.data || []) },
       paper: pm.error ? null : { marks: (pm.data || []).map((m: any) => ({ ...m, detail: { version: m.detail?.version, rebalanced: m.detail?.rebalanced, universe_n: m.detail?.universe_n, missing_px: m.detail?.missing_px } })), positions: pp.error ? [] : (pp.data || []) },   // paper trading (cs-paper)
     });
   } catch (e) {
