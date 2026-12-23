@@ -132,3 +132,39 @@ Todas no sentido do trade, para que long e short sejam simétricos. Só informa�
 6. Depois, o período trancado positivo.
 
 Se nenhuma variante passar, a combinação nível + OI + fluxo + livro em velas de 1 min e dados de 5 min/30 s fica rejeitada no BTC. A seguir viria a resolução de negócio a negócio (`aggTrades`) ou dados próprios da Bybit, e só aí se justifica o coletor.
+
+## 10. Resultados (23/12/2026; validação progressiva 2024-T1 a 2026-T2, período trancado intocado)
+
+**Universo:** 21 237 eventos de toque em níveis de 1 h, 4 h, diário, dia anterior e semana anterior, 2023-01 a 2026-05. São 352 000 pontos de decisão a 3 min e 211 000 a 5 min.
+
+| Variante | Décimos do R previsto: pior → melhor | Política (limiar 0) | IC 99,5% | Trimestres + |
+|---|---|---|---|---|
+| 3 min, tudo | −0,32 … −0,09 | −0,144 R (1 765 trades) | [−0,21; −0,08] | 1/10 |
+| 3 min, sem OI, fluxo e livro | −0,29 … −0,13 | −0,136 R | [−0,21; −0,07] | 1/10 |
+| 3 min, **níveis falsos** | −0,29 … −0,10 | **−0,123 R** | [−0,19; −0,06] | — |
+| 5 min, tudo | −0,32 … −0,06 | −0,130 R (1 611 trades) | [−0,21; −0,05] | 0/10 |
+
+**Leitura:**
+1. **O modelo ordena bem** (o R sobe de décimo em décimo), e o OI, o fluxo e o livro acrescentam ≈ 0,05 R ao melhor décimo. **Mas o melhor décimo continua negativo** depois de custos.
+2. **Os níveis falsos dão o mesmo ou melhor** que os reais. O nível, como sítio, não acrescenta nada no BTC.
+3. **Decomposição** das entradas escolhidas a 3 min: bruto **+0,025 R** (+0,01% do preço por trade); custos −0,17 R. Com ordem limite à entrada (seleção adversa incluída): −0,12 R.
+4. **Autópsia das entradas escolhidas**, como o utilizador pediu:
+   - 56% bateram no stop (mediana 0,65%);
+   - **38% desses chegaram a +2 R depois** (o stop era curto para o ruído);
+   - nos que ganharam, o recuo mediano foi −0,8 R antes de seguir.
+5. **Alargar o stop, com a mesma entrada e o mesmo risco em euros** (menos alavancagem):
+
+   | Stop | Líquido | Bruto |
+   |---|---|---|
+   | ×1 | −0,13 R | +0,04 R |
+   | ×1,5 | −0,08 R | +0,04 R |
+   | ×2 | −0,05 R | +0,05 R |
+   | ×3 (≈ 2%) | −0,02 R | +0,05 R |
+
+   O bruto fica **constante em ≈ +0,05 R** qualquer que seja o stop: não há vantagem de preço que o stop apertado capture. Alargar só dilui os custos, e mesmo assim não chega a zero.
+6. **Os erros típicos nos gráficos** (`docs/casos-v4-2026-12-23.png`):
+   - shorts contra rompimentos de resistência com OI a subir e fluxo comprador (longs novos);
+   - shorts contra squeezes, com OI a cair e o preço a subir;
+   - longs num suporte já furado, com o OI a cair (flush que continuou).
+
+**Veredicto:** rejeitado nas duas variantes (3 e 5 min). Os critérios 2, 3 e 4 falham.
