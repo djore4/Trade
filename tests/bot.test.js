@@ -358,3 +358,18 @@ test('studyRows: estudos intradiários aparecem como rejeitados', () => {
   const r = B.studyRows(an);
   assert.equal(r.length, 1); assert.match(r[0], /entrada com confirmação/); assert.match(r[0], /Rejeitada/);
 });
+
+test('zonesCard: mostra as iterações, o veredicto e as regras da estratégia em curso', () => {
+  const m = { version: 'zonas-v6', title: 'Zonas e liquidez (v6)', status: 'em iteração', period: '2022-01 a 2026-05',
+    verdict: 'Sem edge ao fim de 2 iterações.', next: 'Decidir.', flow: ['Viés', 'Zonas'], gates: ['≥ 300 trades'], prereg: 'docs/x.md',
+    iterations: [{ v: 'v6.0', change: 'Regras em 1 h', lesson: 'Zonas não preveem.', best_net: -0.12, best_ci: [-0.32, 0.11], best_q: '7/18', main_net: -0.23 },
+      { v: 'v6.1', change: 'Gatilho em 4H', lesson: 'Custos caíram.', best_net: 0.06, best_ci: [-0.14, 0.33], best_q: '9/18', main_net: -0.04 }] };
+  const h = B.zonesCard([{ at: '2026-12-24T12:00:00Z', metrics: m }]);
+  assert.match(h, /Estratégia em curso/); assert.match(h, /Em iteração · sem edge/); assert.match(h, /v6\.1/);
+  assert.match(h, /Gatilho em 4H/); assert.match(h, /\+0,06/); assert.match(h, /Sem edge ao fim/); assert.match(h, /≥ 300 trades/);
+  assert.equal(B.zonesCard([]), '');
+  // aparece no render do Lab
+  const d = base(); d.analyses = [...(d.analyses || []), { at: '2026-12-24T12:00:00Z', status: 'feita', metrics: m }];
+  d.hypotheses = [{ id: 'x', ord: 1, name: 'X', family: 'f', status: 'rejeitada', gate: 0 }];
+  assert.match(B.render(d, NOW), /Estratégia em curso/);
+});

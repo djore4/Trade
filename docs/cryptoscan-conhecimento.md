@@ -296,3 +296,11 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - v5: correlações de ordem estáveis em 7/7 semestres (reversão 1–4 h, desequilíbrio do livro +0,05, OI a 24 h −0,04), mas a diferença média é de poucos bps. O modelo fica entre −0,06 e −0,09 R, e as variáveis novas pioram face ao só preço.
   - Sazonalidade: 22–23 h UTC rejeitada no teste independente 2020–2022 (t = 0,96). 21–23 h fica como candidato só para paper (t = 2,65 fora da amostra, mas era secundário).
   - Saldo: 13 hipóteses intradiárias no BTC, bruto ≈ 0 com toda a informação pública a 1 min/5 min/30 s. O que falta testar tem outra natureza: dados de negócio a negócio (`aggTrades`), dados próprios da Bybit, ou horizontes mais longos.
+
+### 24/12/2026 — Estratégia v6, zonas e liquidez (conhecimento Litterio), 167 moedas
+- **v6.0, 1 h:** −0,23 R. As zonas não preveem a direção: o retorno a 24 h depois do gatilho é zero.
+- **v6.1, 4H:** −0,11 R. Os custos caíram, mas o bruto continua ≈ 0.
+- **v6.2, mais confirmação:** a melhor variante dá +0,06 R, com IC a cruzar zero.
+- **Teste da deriva:** um short numa hora ao acaso dá o mesmo que a estratégia. O ganho é a queda das altcoins, não as zonas.
+- **Lição:** comparar sempre com o mesmo lado numa hora ao acaso, não só com a direção sorteada. Num mercado com deriva, a direção sorteada favorece qualquer estratégia que shorte mais.
+- Detalhe em `docs/estrategia-zonas-v6.md`.
