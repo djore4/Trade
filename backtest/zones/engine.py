@@ -147,6 +147,7 @@ def _candidates(o, h, l, c, zlo, zhi, zk, ztf, zcap, life, retest, cool):
     cap = 200000
     I = np.empty(cap, np.int64); S = np.empty(cap, np.int64); T = np.empty(cap, np.int64); ZZ = np.empty(cap, np.int64)
     X = np.empty(cap); nc = 0
+    TG = np.zeros(cap); ED = np.zeros(cap); TFS = np.zeros(cap, np.int64); ZL = np.zeros(cap); ZH = np.zeros(cap)
     for i in range(1, n):
         while nxt < Z and zk[nxt] <= i:
             a, b = zlo[nxt], zhi[nxt]
@@ -172,6 +173,7 @@ def _candidates(o, h, l, c, zlo, zhi, zk, ztf, zcap, life, retest, cool):
             na = m
         if c[i] != c[i] or c[i - 1] != c[i - 1]:
             continue
+        nb0 = nc
         for k in range(na):
             q = act[k]
             if exp[q] <= i or dead[q]:
@@ -203,25 +205,25 @@ def _candidates(o, h, l, c, zlo, zhi, zk, ztf, zcap, life, retest, cool):
                 brk_dn[q] = -1
             if nc > n0:
                 quiet[q] = i + cool
-    return I[:nc], S[:nc], T[:nc], ZZ[:nc], X[:nc], lo, hi, tf, exp
-
-
-@njit(cache=True)
-def _targets(c_i, side, idx_i, zlo, zhi, zk, exp, z_self):
-    """Borda mais próxima de uma zona ativa (já conhecida) do lado do trade."""
-    best = 0.0; bd = 1e18
-    for q in range(len(zlo)):
-        if q == z_self or zk[q] > idx_i or exp[q] <= idx_i:
-            continue
-        if side == 1:
-            e = zlo[q]
-            if e > c_i and e - c_i < bd:
-                bd = e - c_i; best = e
-        else:
-            e = zhi[q]
-            if e < c_i and c_i - e < bd:
-                bd = c_i - e; best = e
-    return best
+        # fotografia no momento do gatilho: borda, TF e limites da zona; alvo = borda mais próxima de outra zona ativa
+        for j in range(nb0, nc):
+            q = ZZ[j]; sd = S[j]
+            ZL[j] = lo[q]; ZH[j] = hi[q]; TFS[j] = tf[q]
+            if T[j] == 0:
+                ED[j] = lo[q] if sd == 1 else hi[q]
+            else:
+                ED[j] = hi[q] if sd == 1 else lo[q]
+            best = 0.0; bd = 1e18
+            for k in range(na):
+                r = act[k]
+                if r == q or dead[r] or exp[r] <= i:
+                    continue
+                e = lo[r] if sd == 1 else hi[r]
+                dd = sd * (e - c[i])
+                if dd > 0 and dd < bd:
+                    bd = dd; best = e
+            TG[j] = best
+    return I[:nc], S[:nc], T[:nc], ZZ[:nc], X[:nc], TG[:nc], ED[:nc], TFS[:nc], ZL[:nc], ZH[:nc]
 
 
 @njit(cache=True)
@@ -273,10 +275,10 @@ def candidates(sym, d=None):
     if len(z) == 0:
         return None, None
     o, h, l, c = (d[k].to_numpy() for k in 'ohlc')
-    I, S, T, ZZ, X, zl, zh, ztf, zexp = _candidates(o, h, l, c, z.lo.to_numpy(), z.hi.to_numpy(), z.known.to_numpy(np.int64),
+    I, S, T, ZZ, X, TG, ED, TFS, ZLs, ZHs = _candidates(o, h, l, c, z.lo.to_numpy(), z.hi.to_numpy(), z.known.to_numpy(np.int64),
                                                    z.tf.to_numpy(np.int64), z.cap.to_numpy(), nb(LIFE), nb(RETEST), nb(COOL))
     atr, dn, q20, q80, bias, liq = features(d)
-    C = pd.DataFrame({'i': I, 'side': S, 'trig': T, 'zone': ZZ, 'ext': X})
+    C = pd.DataFrame({'i': I, 'side': S, 'trig': T, 'zone': ZZ, 'ext': X, 'tgt': TG, 'edge': ED, 'ztf': TFS, 'zlo': ZLs, 'zhi': ZHs})
     C = C[C.i < len(d) - 3].reset_index(drop=True)
     if CONFIRM:
         # v6.2: a vela seguinte tem de fechar a favor; o extremo passa a ser o das duas velas
@@ -292,10 +294,6 @@ def candidates(sym, d=None):
     rng = h[C.i] - l[C.i]
     pos = np.where(rng > 0, (c[C.i] - l[C.i]) / np.where(rng > 0, rng, 1), 0.5)
     C['absorb'] = np.where(C.side > 0, (dn[C.i] <= q20[C.i]) & (pos >= 0.5), (dn[C.i] >= q80[C.i]) & (pos <= 0.5))
-    C['ztf'] = ztf[C.zone]
-    C['zlo'] = zl[C.zone]; C['zhi'] = zh[C.zone]
-    zk = z.known.to_numpy(np.int64)
-    C['tgt'] = [_targets(e, s, i, zl, zh, zk, zexp, q) for e, s, i, q in zip(C.entry, C.side, C.i, C.zone)]
     C = C[np.isfinite(C.entry) & np.isfinite(C.atr) & (C.tgt > 0)].reset_index(drop=True)
     return C, d
 
