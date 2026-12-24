@@ -41,6 +41,16 @@ def test_sweep_trigger():
     assert list(I) == [3] and S[0] == 1 and T[0] == 0 and X[0] == 94.5
 
 
+def test_target_snapshot():
+    # sweep na zona [95, 96]; alvo = borda de baixo da zona [104, 105], ativa no momento
+    o = np.array([100, 99, 97, 96.5, 97.0]); c = np.array([99, 97, 96.5, 96.2, 97.5])
+    h = np.array([100.5, 99.2, 97.3, 96.8, 97.8]); l = np.array([98.8, 96.8, 96.1, 94.5, 96.9])
+    I, S, T, ZZ, X, TG, ED, *_ = Z._candidates(o, h, l, c, np.array([95.0, 104.0]), np.array([96.0, 105.0]), np.array([1, 1]),
+                                               np.array([2, 2]), np.array([3.0, 3.0]), 100, 48, 24)
+    k = [j for j in range(len(I)) if S[j] == 1 and T[j] == 0]
+    assert len(k) == 1 and TG[k[0]] == 104.0 and ED[k[0]] == 95.0
+
+
 def test_break_retest():
     # zona [100, 101]; vela 2 fecha acima (quebra), vela 4 toca 100.8 e fecha acima (reteste)
     c = np.array([99.0, 99.5, 102.0, 102.5, 101.6]); o = np.array([98.5, 99.0, 99.6, 102.0, 102.4])

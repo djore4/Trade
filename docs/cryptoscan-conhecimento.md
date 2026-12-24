@@ -304,3 +304,10 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
 - **Teste da deriva:** um short numa hora ao acaso dá o mesmo que a estratégia. O ganho é a queda das altcoins, não as zonas.
 - **Lição:** comparar sempre com o mesmo lado numa hora ao acaso, não só com a direção sorteada. Num mercado com deriva, a direção sorteada favorece qualquer estratégia que shorte mais.
 - Detalhe em `docs/estrategia-zonas-v6.md`.
+- **Continuação, 24/12:**
+  - **Ouro:** PAXG, validado contra o perpétuo XAU (correlação 0,988). Perde −0,4 a −0,6 R por trade.
+  - **Order flow real:** velas de 1 min com volume agressor, ou seja, CVD exato por minuto. Absorção, CVD, retoma e queda do OI não separam nada: os decis são planos.
+  - **Comparação por regime:** a estratégia perde para a hora ao acaso com as altcoins a subir e a descer.
+  - **Família «reação a níveis» fechada:** seis estudos, v2 a v6.
+  - **Correção no motor:** o alvo e os limites da zona passam a ser fotografados no momento do gatilho.
+  - **Regra nova:** comparar sempre com o mesmo trade numa hora ao acaso e separar por regime.

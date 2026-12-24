@@ -71,9 +71,15 @@ A variante principal, fixada antes de correr, é: viés obrigatório, os dois ga
 
 | Iteração | Mudança | Principal (R) [IC 99%] · trim. + | Melhor das 72 (R) [IC] · trim. + |
 |---|---|---|---|
-| v6.0 | regras em 1 h | −0,23 [−0,33; −0,13] · 1/18 | −0,12 [−0,32; +0,11] · 7/18 |
-| v6.1 | gatilho 4H, zonas D/W | −0,11 [−0,24; +0,02] · 6/18 | −0,05 [−0,21; +0,12] · 8/18 |
-| v6.2 | + vela de confirmação | −0,04 [−0,21; +0,16] · 6/18 | +0,06 [−0,14; +0,33] · 9/18 |
+| v6.0 | regras em 1 h | −0,19 [−0,29; −0,09] · 1/18 | +0,01 [−0,27; +0,32] · 10/18 |
+| v6.1 | gatilho 4H, zonas D/W | −0,09 [−0,23; +0,04] · 6/18 | −0,01 [−0,19; +0,19] · 7/18 |
+| v6.2 | + vela de confirmação | +0,02 [−0,15; +0,24] · 8/18 | +0,09 [−0,12; +0,32] · 9/18 |
+
+**Correção de 24/12:** os números acima já vêm de um motor corrigido.
+- **O defeito:** o alvo e os limites da zona eram lidos no estado final da zona, depois de fusões que podiam acontecer mais tarde, ou seja, um pequeno olhar para o futuro.
+- **A correção:** passaram a ser fotografados no momento do gatilho (teste `test_target_snapshot`).
+- **Efeito:** os resultados melhoraram ligeiramente, mas nenhuma conclusão mudou.
+- O texto abaixo mantém os números da primeira corrida. Por exemplo, v6.0: −0,23 → −0,19; v6.2, principal: −0,04 → +0,02.
 
 ### v6.0, regras do documento em 1 h: rejeitada
 - **Volume:** 50 720 candidatos (folga 0,25) e cerca de 3 200 trades depois das regras de carteira.
@@ -117,3 +123,74 @@ A variante principal, fixada antes de correr, é: viés obrigatório, os dois ga
   - o viés macro e os cenários escritos antes;
   - o order flow real (footprint e CVD por nível de preço);
   - o mercado original do método, forex e ouro.
+
+## 5. Resposta ao utilizador (24/12): ouro, teste fidedigno, estratégia dinâmica
+
+### 5.1 Teste fidedigno (fixado a partir de agora para todas as iterações)
+- **Comparador principal:** cada trade é comparado com o mesmo lado, o mesmo stop e o mesmo alvo (em %), numa hora ao acaso da mesma moeda (±15 dias, 20 sorteios). Assim, a deriva do mercado deixa de contar como mérito (`fair.py`).
+- **Estratégia dinâmica:** os resultados são separados por regime, conhecido no dia anterior:
+  - amplitude das altcoins: % das moedas líquidas acima da EMA de 50 dias, com > 50% a contar como subida;
+  - BTC acima ou abaixo da média de 200 dias.
+- **Gate novo:** a estratégia tem de bater a hora ao acaso nos dois regimes. Não chega ganhar só quando o mercado cai.
+- **v6.2 vista assim** (motor corrigido):
+  - a variante principal fica −0,14 R ± 0,09 abaixo do acaso, significativamente **pior**;
+  - a melhor variante fica −0,02 R ± 0,13;
+  - com as altcoins em queda, os shorts da principal ficam −0,07 R face ao acaso;
+  - com as altcoins em subida, os longs ficam −0,30 R ± 0,17 face ao acaso. **As zonas falham nos dois sentidos.**
+
+### 5.2 Ouro (`gold.py`)
+- **Dados:**
+  - PAXGUSDT, spot da Binance, um token 1:1 com ouro físico, de 2021 a 2026-05, só dias úteis;
+  - proxy validado contra o perpétuo XAUUSDT (2025-12 a 2026-11): correlação horária de 0,988, amplitude e pavios iguais (0,43% vs 0,46%; 0,21% vs 0,24%).
+- **Custos:** de ouro, 0,03% por lado; sensibilidade com custos de cripto.
+- **Dukascopy** (XAUUSD e forex com ticks) recusa a ligação a partir deste ambiente; não foi contornado.
+- **Resultado:**
+
+| Iteração | Principal (custos de ouro) | Melhor variante | Face à hora ao acaso |
+|---|---|---|---|
+| v6.0 | −0,42 R (116 trades) | −0,23 R | −0,22 R ± 0,26 |
+| v6.1 | −0,58 R | −0,43 R | −0,14 R ± 0,36 |
+| v6.2 | −0,51 R (15 trades) | — | — |
+
+- Longs e shorts perdem. **Rejeitada também no ouro.**
+
+### 5.3 v6.3, adaptação a cripto com order flow real (pré-registo, escrito antes de calcular)
+- **Dados:** velas de 1 min dos futuros (arquivo público da Binance). O `taker_buy_volume` dá o CVD exato minuto a minuto: são os mesmos negócios do aggTrades, agregados.
+- **Eventos:** os gatilhos de sweep da v6.0 (1H, zonas 4H/D/W).
+- **Medidas dentro da vela do sweep** (para um long; espelhado para shorts):
+  - `agg`: volume agressor vendedor nos minutos em que o preço esteve para lá da borda da zona, a dividir pela mediana do volume horário dos 30 dias anteriores;
+  - `desl`: até onde o preço foi para lá da borda, em ATR(1 h);
+  - `absorção` = agg / max(desl, 0,05): muita agressão, pouco deslocamento (definição do documento);
+  - `div`: o CVD da vela desce e o fecho fica na metade de cima (o CVD cai e o preço aguenta, como no documento);
+  - `retoma`: CVD desde o minuto do extremo até ao fecho, a dividir pelo volume da vela (os compradores entram depois do sweep).
+- **Regra v6.3 (fixa):** sweep com viés a favor, **absorção no terço de cima** (quantil calculado só com os eventos dos 90 dias anteriores, em todas as moedas), **div verdadeiro** e **retoma > 0**.
+  - Stop atrás do extremo com folga de 0,25 ATR; alvo na zona oposta ≥ 3R.
+  - Sem outras variantes.
+- **Diagnóstico** (não decide nada): decis de absorção e de retoma contra o retorno a 24 h e contra a hora ao acaso.
+- **Passa se:** bate a hora ao acaso com o limite inferior > 0, nos dois regimes de altcoins e com ≥ 300 trades.
+
+### 5.4 Resultado da v6.3 (`of.py`): rejeitada
+- **Volume:** 37 259 sweeps com ≥ 3R em 167 moedas, com order flow de 1 min (4,1 GB de velas de 1 min).
+- **Diagnóstico:**
+  - os 10 decis de absorção dão todos o mesmo face à hora ao acaso, entre −0,07 e +0,03 R, sempre dentro do erro (±0,07);
+  - a retoma e o CVD divergente também não separam;
+  - a queda do OI durante o sweep (23 moedas, quintis) também não.
+- **Regra pré-registada:** 500 trades, −0,06 R por trade, −0,17 R ± 0,20 face à hora ao acaso.
+  - Altcoins em queda: −0,24 R face ao acaso; em subida: −0,03 R.
+  - Em carteira: −0,06 R, IC [−0,34; +0,23], 7/18 trimestres.
+- **Uma leitura interessante, mas não negociável:**
+  - os sweeps contra a tendência batem a hora ao acaso (+0,08 R ± 0,03), e os sweeps a favor perdem para ela (−0,12 R ± 0,03);
+  - o sweep tem um pequeno efeito de reversão; o viés que o documento manda seguir apanha-o no sentido errado;
+  - mesmo assim, em valor absoluto, os dois perdem (−0,15 e −0,16 R).
+
+### 5.5 Estratégia dinâmica: o que já existe
+- **Momentum entre moedas (xsm-w), em paper:** long nas 20% mais fortes e short nas 20% mais fracas, neutro ao mercado.
+- **Na descoberta (2020-07 a 2026-05):**
+  - o ganho vem da **perna long** (bruta +38%/ano; a short −4%/ano);
+  - anos positivos: 2021 (+66%), 2022 (+22%), 2024 (+26%), 2025 (+33%) e 2026 até maio (+13%); negativo em 2023 (−22%).
+- Ou seja, já muda de direção sozinha conforme o mercado. Não depende de o mercado cair.
+
+### Conclusão (24/12)
+Estratégia v6 rejeitada em cripto, no ouro e com order flow real. Com seis estudos de reação a níveis (v2 a v6) a dar o mesmo resultado, a família fica fechada. Daqui em diante, todos os testes passam a ter:
+- a comparação com uma hora ao acaso;
+- a separação por regime.
