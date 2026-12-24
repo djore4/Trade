@@ -91,7 +91,14 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
         const held = new Map([...pos].map(([k, p]) => [k, p.v]));
         const tgt = dirSig ? directionalWeights(syms, directions(rows, cfg.signal, R), sig, cfg.weighting)
           : targetWeights(syms, scores(rows, cfg.signal, R), sig, cfg, held);
-        if (tgt.size || dirSig) {                       // direcional: alvo vazio = tudo em dinheiro
+        // auditoria (backtest/audit): só uma das pernas, a 1× bruto (longOnly / shortOnly)
+        const leg = (cfg as PortConfig & { leg?: 'long' | 'short' }).leg;
+        if (leg) {
+          for (const [k, w] of [...tgt]) if ((leg === 'long') !== (w > 0)) tgt.delete(k);
+          const tot = [...tgt.values()].reduce((x, w) => x + Math.abs(w), 0);
+          if (tot > 0) for (const [k, w] of tgt) tgt.set(k, w / tot);
+        }
+        if (tgt.size || dirSig || leg) {                // direcional (ou uma perna): alvo vazio = tudo em dinheiro
           for (const [sym, p] of pos) if (!tgt.has(sym)) { turnover += Math.abs(p.v); pos.delete(sym); }
           for (const [sym, w] of tgt) {
             const cur = pos.get(sym)?.v ?? 0; turnover += Math.abs(w - cur);
