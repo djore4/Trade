@@ -5,7 +5,7 @@
 // Sinais direcionais (cada moeda pela sua própria tendência; ver docs/preregisto-tendencia-regime.md):
 //   tsmom = long se tsmom_vn > 0, short se < 0 · tsmom-long = só a parte long (o resto fica em dinheiro)
 //   hold = sempre long (referência: o mercado) · random-ts = direção aleatória (controlo)
-export type Signal = 'lowvol' | 'reversal' | 'combo' | 'random' | 'xsmom' | 'tsmom' | 'tsmom-long' | 'hold' | 'random-ts';
+export type Signal = 'lowvol' | 'reversal' | 'combo' | 'random' | 'xsmom' | 'tsmom' | 'tsmom-long' | 'hold' | 'random-ts' | 'carry' | 'xsm-carry';
 export const DIRECTIONAL: ReadonlySet<Signal> = new Set<Signal>(['tsmom', 'tsmom-long', 'hold', 'random-ts']);
 export type Weighting = 'ivol' | 'equal';
 
@@ -20,11 +20,13 @@ export interface PortConfig {
   seed?: number;          // só para 'random' e 'random-ts'
   symbols?: string[];     // restringe o universo (ex.: só BTCUSDT)
   minN?: number;          // mínimo de moedas elegíveis para rebalancear (10 por omissão)
+  leg?: 'long' | 'short'; // investigação: só uma perna, a 1× bruto (o resto em dinheiro)
+  breadth?: number;       // investigação: com leg 'long', fica em dinheiro se a fração de moedas com tendência > 0 for < breadth
 }
 
-export interface Row { atr: number; ret24: number; tsm: number }
+export interface Row { atr: number; ret24: number; tsm: number; fund?: number }   // fund = funding médio por liquidação nos últimos 7 dias
 
-export function scores(rows: Row[] | { atr: number; ret24: number; tsm?: number }[], signal: Signal, R?: () => number): number[] {
+export function scores(rows: Row[] | { atr: number; ret24: number; tsm?: number; fund?: number }[], signal: Signal, R?: () => number): number[] {
   const n = rows.length;
   const pct = (v: number[]) => {           // percentil 0..1 (empates pela média)
     const idx = v.map((x, k) => [x, k] as const).sort((a, b) => a[0] - b[0]), out = new Array(n);
@@ -34,6 +36,9 @@ export function scores(rows: Row[] | { atr: number; ret24: number; tsm?: number 
   };
   if (signal === 'random') return rows.map(() => (R ?? Math.random)());
   if (signal === 'xsmom') return pct(rows.map((r) => r.tsm ?? 0));
+  // carry: long nas moedas com funding mais baixo (recebe ou paga menos), short nas de funding mais alto
+  if (signal === 'carry') return pct(rows.map((r) => -(r.fund ?? 0)));
+  if (signal === 'xsm-carry') { const a = pct(rows.map((r) => r.tsm ?? 0)), b = pct(rows.map((r) => -(r.fund ?? 0))); return a.map((x, k) => (x + b[k]) / 2); }
   const lv = pct(rows.map((r) => -r.atr)), rv = pct(rows.map((r) => -r.ret24));
   if (signal === 'lowvol') return lv;
   if (signal === 'reversal') return rv;

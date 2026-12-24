@@ -42,7 +42,7 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
   const step = cfg.stepH * H1;
   const only = cfg.symbols ? new Set(cfg.symbols) : null;
   const S = new Map<string, SymIdx>(series.filter((s) => !only || only.has(s.symbol)).map((s) => [s.symbol, { s, byT: new Map(s.k60.map((b, k) => [b.t, k])), fk: 0 }]));
-  const dirSig = DIRECTIONAL.has(cfg.signal), trend = dirSig || cfg.signal === 'xsmom';
+  const dirSig = DIRECTIONAL.has(cfg.signal), trend = dirSig || ['xsmom', 'carry', 'xsm-carry'].includes(cfg.signal);
   const feats = trend ? TREND_FEATURES : SIG_FEATURES;
   const R = rng(cfg.seed ?? 1);
   const price = (x: SymIdx, t: number): number | null => { const k = x.byT.get(t); return k == null ? null : x.s.k60[k].o; };
@@ -85,14 +85,21 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
         if (typeof atr !== 'number' || typeof ret24 !== 'number' || typeof tsm !== 'number') continue;
         const i = x.byT.get(t - H1); if (i == null) continue;
         const sg = volPerHour(x.s.k60, i, 168); if (!sg) continue;
-        syms.push(x.s.symbol); rows.push({ atr, ret24, tsm }); sig.push(sg);
+        let fund: number | undefined;
+        if (cfg.signal === 'carry' || cfg.signal === 'xsm-carry') {
+          const f = x.s.funding.filter((z) => z.t > t - 7 * 24 * H1 && z.t <= t);
+          if (!f.length) continue;
+          fund = f.reduce((a, z) => a + z.r, 0) / f.length;
+        }
+        syms.push(x.s.symbol); rows.push({ atr, ret24, tsm, fund }); sig.push(sg);
       }
       if (syms.length >= (cfg.minN ?? 10)) {
         const held = new Map([...pos].map(([k, p]) => [k, p.v]));
         const tgt = dirSig ? directionalWeights(syms, directions(rows, cfg.signal, R), sig, cfg.weighting)
           : targetWeights(syms, scores(rows, cfg.signal, R), sig, cfg, held);
         // auditoria (backtest/audit): só uma das pernas, a 1× bruto (longOnly / shortOnly)
-        const leg = (cfg as PortConfig & { leg?: 'long' | 'short' }).leg;
+        const leg = cfg.leg;
+        if (leg && cfg.breadth != null && rows.filter((r) => r.tsm > 0).length / rows.length < cfg.breadth) tgt.clear();
         if (leg) {
           for (const [k, w] of [...tgt]) if ((leg === 'long') !== (w > 0)) tgt.delete(k);
           const tot = [...tgt.values()].reduce((x, w) => x + Math.abs(w), 0);
