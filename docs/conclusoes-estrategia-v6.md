@@ -79,6 +79,8 @@ O momentum entre moedas (`xsm-w`) já está em paper trading:
 - Foi positivo em 2021 (+66%, mercado em alta), 2022 (+22%, em queda), 2024 (+26%), 2025 (+33%) e 2026 até maio (+13%). Perdeu em 2023 (−22%).
 - Muda de lado sozinho conforme o mercado. O «edge no short» que apareceu na v6 é a deriva do mercado, não a estratégia.
 
+> **Correção (24/12/2026, `docs/auditoria-xsm.md`):** no período trancado (jun–nov/2026) a perna long **perdeu** (−9,4%) e a short ganhou (+15%). A frase «o ganho vem da perna long» vale para a descoberta, não para o semestre mais recente. A auditoria mostrou depois que o efeito se confirma num teste independente em 2018–2020 (Sharpe +1,00, percentil 97 face ao acaso), e que o semestre trancado era curto demais para decidir.
+
 ## 6. Limitações
 
 - **O que não foi testado:** forex e ouro com ticks reais (a Dukascopy recusa a ligação a partir deste ambiente; não foi contornado).

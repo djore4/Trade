@@ -67,6 +67,47 @@ A afirmação da minha nota de conclusões v6 (§5.5: "o que está em paper já 
 
 **Corre-se uma vez.** Se o código tiver um erro, corrige-se, regista-se aqui e volta a correr-se, sem mudar a regra.
 
-## 5. Resultado
+## 5. Resultado (corrido uma vez, 2026-12-24, depois do commit af67643 do pré-registo)
 
-(preenchido depois de correr)
+`backtest/audit/spot.ts` · `backtest/out/auditoria-xsm-spot-2018-2020.json`
+
+**Veredicto pela regra: CONFIRMA.** Sharpe líquido +1,00 (≥ 0,5) e percentil 97 face às 100 carteiras aleatórias (≥ 90%).
+
+| 2018-01 → 2020-06, custos 0,30% | Líquido/ano | Sharpe [IC 95%] | Pior queda (15% vol) | Face ao acaso |
+|---|---:|---:|---:|---:|
+| **xsm-w (L/S)** | **+29,0%** | **+1,00** [−0,47; +2,38] | 18% | percentil 97 (aleatórias: mediana −0,53, p95 +0,86) |
+| xsm-w só long (1×, executável) | +44,8% | +0,53 | 19% | percentil 99 (aleatórias: mediana −0,03, p95 +0,29) |
+| xsm-w só short (1×, teórica) | −5,1% | −0,06 | 21% | — |
+| top do universo sempre long (hold-w) | +3,9% | +0,05 | 19% | — |
+
+- **Por ano (L/S):** 2018 +4,0% (só desde julho) · 2019 +39,4% · 2020 S1 +29,1%.
+- **Por trimestre:** 2018-T3 −32%, 2018-T4 +36%, depois 6 de 7 trimestres positivos.
+- Com custos de 0,17%: +34%/ano. Com 0,50%: +22%/ano.
+- **Horizontes (descritivo, Sharpe a 0,30%):** diário 1,02 · 3 dias 1,38 · 7 dias 1,00 · 14 dias 0,81 · 28 dias 1,19. Todos positivos, como na descoberta.
+- No bear de 2018-T4 a perna long perdeu (−32%), mas a perna short ganhou mais (+52%). Em 2019-T3 aconteceu o contrário. É o que se espera de uma carteira neutra ao mercado.
+
+**Limitações (honestas):**
+- O universo era pequeno: mediana de 15 moedas por semana, 49 diferentes no total. Até julho de 2018 havia menos de 10 moedas elegíveis e a carteira ficou em dinheiro. Estes 6 meses a zero estão no Sharpe e puxam-no ligeiramente para baixo, não para cima.
+- Com 15 moedas, cada perna tem ~3 moedas: muito concentrado. O IC 95% ainda inclui zero.
+- A perna short em spot não era executável em 2018.
+- É spot, não perpétuos: o funding (que na descoberta deu +5%/ano à carteira) não entra.
+
+**Leitura do conjunto (três amostras independentes):**
+
+| Período | Duração | Sharpe | Percentil face ao acaso |
+|---|---:|---:|---:|
+| 2018-01 → 2020-06 (spot, independente) | 2,5 anos (2 efetivos) | +1,00 | 97 |
+| 2020-07 → 2026-05 (descoberta) | 6 anos | +1,09 | 100 |
+| 2026-06 → 2026-11 (trancado, gasto) | 6 meses | +0,13 | 66 |
+
+O momentum entre moedas a 3–28 dias é o **único efeito deste projeto que sobreviveu a um teste independente pré-registado**. O semestre fraco de 2026 é compatível com ruído (−0,7 erros-padrão). Continua a não haver prova de que o efeito se mantém em 2026–27: é para isso que serve o paper trading em curso.
+
+## 6. O que isto muda
+
+1. **A regra de passagem a dinheiro real está mal desenhada, pelo mesmo motivo da secção 3.** "6 meses de paper com retorno positivo": com Sharpe verdadeiro 1,09 passa em 78% dos casos; sem edge nenhum passa em 50%. Quase não separa as duas coisas. Proposta: decidir pelo conjunto das três amostras mais o paper, com tamanho pequeno e crescente, e com uma regra de paragem escrita antes (por exemplo, pior queda acima de 2× a esperada ou percentil face ao acaso abaixo de 50 em 12 meses).
+2. **Escala:** com Sharpe ~1 e 15% de volatilidade, o retorno esperado é ~15%/ano, e a pior queda histórica ~16–18%. Com 1 000 € de margem isto dá ~150 €/ano. O objetivo de 1 500–2 500 €/mês exige ~120–200 k€ a 15% de volatilidade, ou alavancagem que leva as quedas para 40–50%. O xsm-w é um motor de base, não chega sozinho ao objetivo.
+3. **Próximos testes (desenvolvidos na descoberta, sem amostra limpa nova; o paper é a única validação limpa que resta):**
+   - Custos: zona de tolerância no ranking (só troca a moeda quando sai bem do top/bottom) para baixar a rotação de 69×/ano.
+   - Funding como segundo sinal: a perna short vive do funding. Combinar momentum com carry de funding.
+   - Long + dinheiro com filtro de mercado (do documento externo): só comparável com o L/S pelo Sharpe e pela queda.
+   - Momentum intradiário entre moedas (prioridade 4 do documento): prior baixo. O rebalanceamento diário já paga 16–23%/ano de custos; a 1 h a rotação seria ~24× maior. Só com ordens limite e um teste de custos primeiro.

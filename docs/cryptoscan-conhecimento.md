@@ -311,3 +311,13 @@ Num teste sintético do backtester (passeio aleatório com tendência lenta), a 
   - **Família «reação a níveis» fechada:** seis estudos, v2 a v6.
   - **Correção no motor:** o alvo e os limites da zona passam a ser fotografados no momento do gatilho.
   - **Regra nova:** comparar sempre com o mesmo trade numa hora ao acaso e separar por regime.
+
+### 24/12/2026 — Auditoria do momentum entre moedas (xsm-w) e teste independente 2018–2020
+
+Detalhe em `docs/auditoria-xsm.md`.
+- **O controlo aleatório antigo enganava:** `random-ts-w` era uma única semente com outra construção. Com 100 carteiras aleatórias da mesma construção, o xsm-w (Sharpe 1,09) bate todas (máximo 0,72). A perna long sozinha bate as 100 long aleatórias.
+- **A perna short não seleciona:** vive do funding recebido (+11,6%/ano).
+- **O período trancado de 6 meses não tinha poder:** com Sharpe verdadeiro 1,09, o gate «IC acima de zero» passava em 12% dos casos. A rejeição foi correta pela regra, mas não informa.
+- **Teste independente pré-registado (Binance spot 2018-01 → 2020-06, custos 0,30%):** Sharpe +1,00, +29%/ano, percentil 97 face ao acaso. **Veredicto: confirma.** Todos os horizontes de 1 a 28 dias deram positivo. Limitações: universo pequeno (mediana de 15 moedas), short teórico, sem funding.
+- **Regra nova:** antes de fixar um gate, calcular a probabilidade de passar com o edge esperado. Um teste com menos de ~40% de poder não decide nada.
+- A regra «6 meses de paper positivo» separa mal: passa em 78% dos casos com edge e em 50% sem edge.

@@ -11,7 +11,7 @@ const S3 = 'https://s3-ap-northeast-1.amazonaws.com/data.binance.vision';
 const BASE = 'https://data.binance.vision';
 const DAY = 86_400_000;
 
-async function listPrefixes(prefix: string, kind: 'dirs' | 'keys'): Promise<string[]> {
+export async function listPrefixes(prefix: string, kind: 'dirs' | 'keys'): Promise<string[]> {
   const out: string[] = []; let marker = '';
   for (let guard = 0; guard < 50; guard++) {
     const r = await fetch(`${S3}?delimiter=/&prefix=${encodeURIComponent(prefix)}${marker ? `&marker=${encodeURIComponent(marker)}` : ''}`);
