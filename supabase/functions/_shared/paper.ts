@@ -1,4 +1,4 @@
-// _shared/paper.ts — paper trading das carteiras semanais (xsm-w, tsm-w). Puro: sem rede nem base de dados.
+// _shared/paper.ts — paper trading das carteiras xsm-w, tsm-w (semanais) e tsm-3d (a cada 3 dias). Puro: sem rede nem base de dados.
 //
 // Mesma mecânica do backtest (backtest/portfolio/core.ts): marcação diária às 00:00 UTC ao preço de abertura da
 // vela de 1 h que começa nesse instante; funding liquidado no intervalo; custo sobre o nocional transacionado;
@@ -6,10 +6,12 @@
 import { logRet, rets, std, type Bar } from './features/math.ts';
 import { directionalWeights, directions, scores, targetWeights, type PortConfig } from './portfolio.ts';
 
-export const PAPER_VERSION = 'paper-2026.12.21-v2';
+export const PAPER_VERSION = 'paper-2026.12.24-v3';   // v3: + tsm-3d (passou no reteste de 24/12: descoberta e spot 2018–2020)
 export const COST_RT = 0.17;              // % ida e volta (cenário base do backtest)
 export const DAY = 86_400_000;
 export const REBAL_DAYS = 7;
+// Dias entre rebalanceamentos de uma estratégia (marcação diária: stepH 24).
+export const rebalDays = (cfg: PortConfig) => Math.max(1, Math.round(cfg.rebalEvery * cfg.stepH / 24));
 // Piso de 10 M$/dia na Bybit (≈ 20–25 M$ na Binance, que tem 2–2,5× o volume). No backtest o que limitava era o
 // top 50; com 20 M$ na Bybit o universo caía para ~23 moedas (v1, só o primeiro dia).
 export const UNIVERSE = { topN: 50, floorUsd: 10e6, windowDays: 30, prefilter: 100 };
@@ -18,6 +20,7 @@ const w = { stepH: 24, rebalEvery: 7, weighting: 'ivol', q: 0.2 } as const;
 export const PAPER: PortConfig[] = [
   { id: 'xsm-w', signal: 'xsmom', ...w },
   { id: 'tsm-w', signal: 'tsmom', ...w },
+  { id: 'tsm-3d', signal: 'tsmom', ...w, rebalEvery: 3 },
 ];
 
 export interface PPos { symbol: string; v: number; px: number }

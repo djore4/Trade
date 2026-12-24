@@ -1,15 +1,15 @@
-// cs-paper — paper trading das carteiras semanais xsm-w e tsm-w (sem dinheiro, sem ordens).
+// cs-paper — paper trading das carteiras xsm-w, tsm-w (semanais) e tsm-3d (a cada 3 dias), sem dinheiro nem ordens.
 // Disparado por pg_cron todos os dias às 00:07 UTC. Em cada corrida, para cada estratégia:
 //  1. marca as posições ao preço de abertura da vela de 1 h das 00:00 UTC e soma o funding liquidado desde a
 //     última marcação;
-//  2. se passaram ≥ 7 dias desde o último rebalanceamento (ou ainda não há carteira), recalcula o universo e
+//  2. se passaram ≥ N dias (7 ou 3, conforme a estratégia) desde o último rebalanceamento (ou ainda não há carteira), recalcula o universo e
 //     os pesos com a regra do backtest e troca para a carteira-alvo, pagando 0,17% ida e volta sobre o nocional;
 //  3. grava a marcação (cs_paper_marks) e as posições (cs_paper_positions).
 // Só dados públicos da Bybit. Não toca em ordens, no cs-bot nem no cs-exec. Idempotente por dia.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { guard } from '../_shared/auth.ts';
 import type { Bar } from '../_shared/features/math.ts';
-import { applyMark, applyRebalance, DAY, netOf, PAPER, PAPER_VERSION, pickUniverse, REBAL_DAYS, targetFor, trendAt, UNIVERSE, type Cand, type PPos } from '../_shared/paper.ts';
+import { applyMark, applyRebalance, DAY, netOf, PAPER, PAPER_VERSION, pickUniverse, rebalDays, targetFor, trendAt, UNIVERSE, type Cand, type PPos } from '../_shared/paper.ts';
 
 const H1 = 3_600_000;
 
@@ -59,11 +59,11 @@ Deno.serve(async (req) => {
   const url = new URL(req.url), force = url.searchParams.get('force') === '1';
   try {
     const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const { data: marks } = await supa.from('cs_paper_marks').select('strategy,t,equity,turnover').order('t', { ascending: false }).limit(200);
+    const { data: marks } = await supa.from('cs_paper_marks').select('strategy,t,equity,turnover,detail').order('t', { ascending: false }).limit(200);
     const { data: posRows } = await supa.from('cs_paper_positions').select('strategy,symbol,weight,px');
     const state = PAPER.map((cfg) => {
       const ms = (marks ?? []).filter((m: any) => m.strategy === cfg.id);
-      const last = ms[0] ?? null, lastRebal = ms.find((m: any) => +m.turnover > 0) ?? null;
+      const last = ms[0] ?? null, lastRebal = ms.find((m: any) => m.detail?.rebalanced || +m.turnover > 0) ?? null;
       const pos: PPos[] = (posRows ?? []).filter((p: any) => p.strategy === cfg.id).map((p: any) => ({ symbol: p.symbol, v: +p.weight, px: +p.px }));
       return { cfg, last, lastT: last ? Date.parse(last.t) : null, equity: last ? +last.equity : 1, lastRebalT: lastRebal ? Date.parse(lastRebal.t) : null, pos };
     });
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     }
 
     // 2) universo e sinais, se alguma estratégia rebalanceia hoje
-    const due = state.filter((s) => s.lastRebalT == null || t - s.lastRebalT >= REBAL_DAYS * DAY);
+    const due = state.filter((s) => s.lastRebalT == null || t - s.lastRebalT >= rebalDays(s.cfg) * DAY);
     let cands: Cand[] = [], universe: string[] = [];
     if (due.length) {
       const { data: cat } = await supa.from('cs_instrument_catalog').select('symbol').eq('state', 'ativo').eq('is_crypto', true).eq('quote_coin', 'USDT').eq('contract_type', 'LinearPerpetual');
