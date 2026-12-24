@@ -321,3 +321,12 @@ Detalhe em `docs/auditoria-xsm.md`.
 - **Teste independente pré-registado (Binance spot 2018-01 → 2020-06, custos 0,30%):** Sharpe +1,00, +29%/ano, percentil 97 face ao acaso. **Veredicto: confirma.** Todos os horizontes de 1 a 28 dias deram positivo. Limitações: universo pequeno (mediana de 15 moedas), short teórico, sem funding.
 - **Regra nova:** antes de fixar um gate, calcular a probabilidade de passar com o edge esperado. Um teste com menos de ~40% de poder não decide nada.
 - A regra «6 meses de paper positivo» separa mal: passa em 78% dos casos com edge e em 50% sem edge.
+
+### 24/12/2026 — Reteste: deixámos edge para trás? (`docs/reteste-2026-12-24.md`)
+- **Erros que podiam puxar para baixo:**
+  - o controlo com uma só semente: revisto;
+  - o período trancado curto: revisto;
+  - a regra «stop primeiro»: afeta só 0,2–0,5% dos stops, sem efeito.
+- **Nenhuma estratégia rejeitada tinha edge escondido.** A baixa volatilidade (percentil 98 na descoberta) dá negativo em 2018–2020.
+- **Só dois sinais passam nas duas amostras face ao acaso:** momentum entre moedas (`xsm-w`) e tendência a 3 dias (`tsm-3d`). A correlação entre eles é de 0,2.
+- A zona de tolerância baixa a rotação sem perder Sharpe. O carry de funding sozinho não seleciona (bruto zero).

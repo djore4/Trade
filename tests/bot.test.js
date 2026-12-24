@@ -282,7 +282,8 @@ test('paper trading: resposta do edge, cartão com curva e posições, escape', 
     { id: 'trend2', ord: 5, name: 'Tendência 3–7 dias', family: 'tendencia', thesis: 't', status: 'paper', gate: 1, metrics: { sharpe: 0.56 } }];
   d.paper = { marks: [
     { strategy: 'xsm-w', t: '2026-12-21T00:00:00+00:00', equity: 0.99915 }, { strategy: 'xsm-w', t: '2026-12-22T00:00:00+00:00', equity: 1.004 },
-    { strategy: 'tsm-w', t: '2026-12-21T00:00:00+00:00', equity: 0.99915 }, { strategy: 'tsm-w', t: '2026-12-22T00:00:00+00:00', equity: 0.995 }],
+    { strategy: 'tsm-w', t: '2026-12-21T00:00:00+00:00', equity: 0.99915 }, { strategy: 'tsm-w', t: '2026-12-22T00:00:00+00:00', equity: 0.995 },
+    { strategy: 'tsm-3d', t: '2026-12-22T00:00:00+00:00', equity: 0.99915 }],
     positions: [{ strategy: 'xsm-w', symbol: '<b>USDT', weight: 0.1 }, { strategy: 'xsm-w', symbol: 'ETHUSDT', weight: -0.08 }, { strategy: 'tsm-w', symbol: 'BTCUSDT', weight: -0.05 }] };
   const q1 = B.researchAnswers(d, NOW)[0];
   assert.equal(q1.c, 'amber');
@@ -292,6 +293,7 @@ test('paper trading: resposta do edge, cartão com curva e posições, escape', 
   const c = B.paperCard(d.paper, Date.parse('2026-12-22T12:00:00Z'));
   assert.match(c, /desde 21\/12\/2026/); assert.match(c, /\+0,40%/); assert.match(c, /−0,50%/);
   assert.equal((c.match(/<polyline/g) || []).length, 2);
+  assert.match(c, /Tendência 3 dias/); assert.ok(c.indexOf('Tendência 3 dias') < c.indexOf('Tendência semanal'));
   assert.match(c, /1 long · 1 short/); assert.match(c, /&lt;b&gt;/); assert.doesNotMatch(c, /<b>USDT/);
   assert.doesNotMatch(c, /pode estar parado/);
   assert.match(B.paperCard(d.paper, Date.parse('2026-12-26T00:00:00Z')), /pode estar parado/);
