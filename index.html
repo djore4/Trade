@@ -490,6 +490,26 @@ body.ai-open{overflow:hidden}
 }
 .view[hidden]{display:none}
 /* Laboratório (CryptoScan) */
+/* Simulador de entradas */
+.exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+.exbar input,.exbar select,.exgrid input,.exnotes{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;min-width:0}
+.exbar input#exSym{width:130px;text-transform:uppercase}.exbar input[type=date]{width:150px}
+.exhd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 6px;font-size:13px}
+#exChart{height:340px;width:100%;cursor:crosshair}#exRsi{height:92px;width:100%;margin-top:2px}
+@media (min-width:900px){#exChart{height:470px}}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:10px 0 4px}
+.exgrid label{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.exgrid input{width:100%}
+.exmark{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.exmark .pill.on,.extags .pill.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card2))}
+.extags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.exnotes{width:100%;min-height:56px;resize:vertical;box-sizing:border-box}
+.exinfo{font-size:12.5px;line-height:1.55;margin:6px 0}.exinfo b{font-weight:700}
+.exout{border-radius:12px;padding:10px 12px;background:var(--card2);margin:10px 0;font-size:13px;line-height:1.55}
+.exact{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.exlist .hrow{grid-template-columns:minmax(0,1fr) auto auto}
+.exrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
+.exrow .x{color:var(--mut);font-size:16px;padding:0 4px}
 .bbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;font-size:12px}
 .bhl{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.45}
 .bhl li{padding-left:14px;position:relative}.bhl li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -787,6 +807,22 @@ body.ai-open{overflow:hidden}
   <!-- ══ LABORATÓRIO (CryptoScan: investigação de estratégias e o bot) ══ -->
   <main class="view" id="v-bot" hidden>
     <div class="bbar"><span class="mut" id="botAt"></span><button class="pill" id="botRef">Atualizar</button></div>
+    <details class="bdet" id="botEx"><summary><b>Simulador de entradas</b><span class="mut">mostra-me como entras: o futuro fica escondido até revelares</span></summary>
+      <section class="card" id="exBody">
+        <div class="exbar">
+          <button class="btn" id="exRnd" title="Moeda e momento ao acaso (até maio de 2026)">🎲 Gráfico ao acaso</button>
+          <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBlind" checked> às cegas</label>
+          <span id="exManual" hidden><input id="exSym" placeholder="BTCUSDT" list="exCoins" aria-label="Moeda"><input id="exDate" type="datetime-local" aria-label="Momento" min="2021-01-01T00:00" max="2026-05-24T00:00"> <button class="pill" id="exLoad">Carregar</button></span>
+          <datalist id="exCoins"></datalist>
+        </div>
+        <div class="exhd"><span id="exTitle" class="mut">Carrega um gráfico para começar.</span><span class="seg" id="exTf"><button data-tf="D">1D</button><button data-tf="240" class="on">4h</button><button data-tf="60">1h</button><button data-tf="15">15m</button><button data-tf="5">5m</button><button data-tf="3">3m</button></span></div>
+        <div id="exChart"></div><div id="exRsi"></div>
+        <div class="exbar" style="margin-top:8px"><span class="mut" style="font-size:12px">Avançar:</span><button class="pill" data-step="1">+1 vela</button><button class="pill" data-step="5">+5</button><button class="pill" data-step="20">+20</button><button class="pill" id="exPlay">▶</button></div>
+        <div id="exPlan"></div>
+        <div id="exOut"></div>
+      </section>
+      <section class="card exlist" id="exList"><div class="empty">Sem exemplos guardados.</div></section>
+    </details>
     <div id="botRisk"></div>
     <details class="bdet" id="botCalc" hidden><summary><b>Calculadora de posição</b><span class="mut">quanto abrir para arriscar 1 R com o teu stop</span></summary>
       <section class="card" id="botCalcBody"></section></details>
@@ -834,6 +870,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
 <script src="lib/bot.js?v=2026-12-22c"></script>
+<script src="lib/sim.js?v=2026-12-25"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -900,7 +937,7 @@ function askSecret(msg) {
 // já permite; um header novo seria bloqueado pelo browser nas funções ainda não redeployadas). As funções novas aceitam também
 // `x-am-secret`. Sem código guardado: só as funções novas o pedem logo; as outras tentam sem ele e, se o servidor responder 401,
 // pede-se uma vez e repete-se. Chamadas `quiet` (segundo plano) nunca abrem o ecrã do código.
-const GUARDED = new Set(['am-data', 'am-brief', 'am-diary', 'cs-dash']);
+const GUARDED = new Set(['am-data', 'am-brief', 'am-diary', 'cs-dash', 'cs-examples']);
 async function call(name, opts = {}, retried = false) {
   const { timeout = 25000, quiet = false, raw = false, ...o } = opts;   // raw: devolve a Response (para streaming)
   const guardedNew = GUARDED.has(String(name).split('?')[0]);
@@ -3623,6 +3660,246 @@ $('botSimBody').addEventListener('click', e => {
   if (t.id === 'simReset') { bsim.k = { ...AMB.simDefaults(bsim.d) }; simPaint(true); }
   else if (t.dataset.scope) { bsim.scope = t.dataset.scope; simPaint(true); }
   else if (t.dataset.h) { bsim.h = +t.dataset.h; bsim.d = null; $('botSimBody').querySelectorAll('[data-h]').forEach(x => x.classList.toggle('on', x === t)); simLoad(); }
+});
+/* ── Simulador de entradas (Lab) ─────────────────────────────────────────────
+   Gráfico histórico com o futuro escondido: o utilizador avança vela a vela, marca entrada/stop/alvos e o porquê, e revela.
+   A resolução usa velas de 5 min (3 min se a entrada for em 3m) depois do momento da decisão; regras e custos em lib/sim.js.
+   Os momentos ao acaso ficam antes de junho de 2026: o período jun–nov/2026 fica limpo para testar a regra que sair daqui. */
+const EX_COINS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVAXUSDT', 'LINKUSDT', 'LTCUSDT', 'BNBUSDT', 'DOTUSDT',
+  'NEARUSDT', 'APTUSDT', 'ARBUSDT', 'OPUSDT', 'SUIUSDT', 'INJUSDT', '1000PEPEUSDT', 'WIFUSDT', 'TIAUSDT', 'SEIUSDT', 'FILUSDT', 'ATOMUSDT',
+  'TRXUSDT', 'AAVEUSDT', 'UNIUSDT', 'ENAUSDT', 'ONDOUSDT', 'TONUSDT', 'ETCUSDT'];
+const EX_MIN = Date.UTC(2021, 0, 1) / 1000, EX_MAX = Date.UTC(2026, 4, 24) / 1000;   // + 7 dias de futuro < 1 jun 2026
+const EX_TAGS = ['divergência RSI', 'volume alto', 'suporte', 'resistência', 'quebra de estrutura', 'rejeição (pavio)', 'reteste',
+  'tendência', 'sobrevenda/sobrecompra', 'open interest', 'liquidações', 'outro'];
+const ex = { sym: '', tf: '240', now: 0, past: [], fut: [], blind: true, seen: new Set(), lev: 10, tags: new Set(), notes: '',
+  plan: { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false },
+  mark: null, out: null, list: null, busy: false, play: null, chart: null, lines: [] };
+const exTfS = tf => AMX.TF[tf];
+const exNum = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
+async function exFetch(sym, tf, start, end, limit) {
+  const d = await call(`get-candles?source=bybit&symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=${limit}${start ? '&start=' + start : ''}${end ? '&end=' + end : ''}`, { timeout: 20000 });
+  return (d.candles || []).filter(c => c.c > 0);
+}
+// passado: velas FECHADAS até ao momento da decisão; futuro: a partir da vela seguinte (escondido)
+async function exLoadTf(tf) {
+  const S = exTfS(tf);
+  const past = await exFetch(ex.sym, tf, 0, (ex.now - S) * 1000, 400);
+  if (past.length < 60) throw new Error('histórico curto nesta moeda/momento');
+  const from = past[past.length - 1].t + S;
+  const fut = await exFetch(ex.sym, tf, from * 1000, (from + 499 * S) * 1000, 500);   // a Bybit devolve as `limit` mais recentes do intervalo
+  ex.tf = tf; ex.past = past; ex.fut = fut.filter(c => c.t >= from); ex.seen.add(tf);
+}
+async function exStart(sym, now) {
+  ex.sym = sym; ex.now = now; ex.seen = new Set(); ex.out = null; ex.mark = null; ex.tags = new Set(); ex.notes = '';
+  ex.plan = { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false };
+  await exLoadTf(ex.tf);
+  exPaint(true); exPlanPaint();
+}
+async function exRandom() {
+  if (ex.busy) return; ex.busy = true; exStop(); $('exTitle').textContent = 'A procurar um gráfico…';
+  try {
+    for (let i = 0; i < 6; i++) {
+      const sym = EX_COINS[Math.floor(Math.random() * EX_COINS.length)];
+      const now = AMX.randomTime(EX_MIN, EX_MAX, '240');
+      try { await exStart(sym, now); return; } catch (e) { if (i === 5) throw e; }
+    }
+  } catch (e) { $('exTitle').textContent = 'Não foi possível carregar: ' + e.message; }
+  finally { ex.busy = false; }
+}
+function exChartInit() {
+  if (ex.chart) return;
+  const L = LightweightCharts;
+  const base = () => ({
+    autoSize: true,
+    layout: { background: { type: L.ColorType.Solid, color: 'transparent' }, textColor: cv('--mut'), fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif', fontSize: 11 },
+    grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } },
+    rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70 },
+    crosshair: { mode: L.CrosshairMode.Normal }, handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
+  });
+  ex.chart = L.createChart($('exChart'), { ...base(), rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70, scaleMargins: { top: 0.06, bottom: 0.22 } } });
+  ex.candle = ex.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+  ex.vol = ex.chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
+  ex.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+  ex.rchart = L.createChart($('exRsi'), { ...base(), rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70, scaleMargins: { top: 0.1, bottom: 0.1 } } });
+  ex.rsi = ex.rchart.addLineSeries({ color: '#a78bfa', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
+  [30, 70].forEach(v => ex.rsi.createPriceLine({ price: v, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: false }));
+  let sync = false;   // as duas escalas de tempo andam juntas
+  const link = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => { if (sync || !r) return; sync = true; b.timeScale().setVisibleLogicalRange(r); sync = false; });
+  link(ex.chart, ex.rchart); link(ex.rchart, ex.chart);
+  ex.chart.subscribeClick(p => {
+    if (!ex.mark || !p || !p.point || ex.out) return;
+    const px = ex.candle.coordinateToPrice(p.point.y); if (px == null) return;
+    const v = +px.toPrecision(6);
+    if (ex.mark === 'entry') { ex.plan.entry = v; ex.plan.type = 'limite'; } else ex.plan[ex.mark] = v;
+    ex.mark = null; exPlanPaint();
+  });
+  exAxis();
+}
+function exAxis() {
+  const blind = ex.blind && !ex.out;
+  const tick = (t, type) => { if (blind) return ''; const d = new Date(t * 1000); return type <= 1 ? d.toLocaleDateString('pt-PT', { month: 'short', year: '2-digit' }) : type === 2 ? d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) : d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }); };
+  const tf = t => blind ? '' : new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  [ex.chart, ex.rchart].forEach(c => c && c.applyOptions({ timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 7, tickMarkFormatter: tick }, localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: tf } }));
+}
+function exPaint(fit) {
+  exChartInit(); exAxis();
+  const bars = ex.out ? ex.past.concat(ex.fut.filter(c => c.t <= ex.out.showTo)) : ex.past;
+  const vr = AMX.volRatio(bars.map(c => c.v)), rs = AMX.rsi(bars.map(c => c.c));
+  ex.candle.setData(bars.map(c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })));
+  ex.vol.setData(bars.map((c, i) => ({ time: c.t, value: c.v, color: vr[i] >= 2 ? cv('--amber') + 'cc' : (c.c >= c.o ? cv('--green') : cv('--red')) + '55' })));
+  ex.rsi.setData(bars.map((c, i) => rs[i] == null ? { time: c.t } : { time: c.t, value: rs[i] }));
+  ex.candle.setMarkers(ex.out ? exMarkers() : []);
+  if (fit) { const n = bars.length; ex.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 120), to: n + 8 }); }
+  const S = exTfS(ex.tf), last = ex.past[ex.past.length - 1];
+  const who = ex.blind && !ex.out ? 'Moeda escondida' : ex.sym.replace(/USDT$/, '');
+  const when = ex.blind && !ex.out ? '' : ' · ' + new Date(ex.now * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' UTC';
+  $('exTitle').innerHTML = `<b>${esc(who)}</b>${esc(when)} <span class="mut">· último fecho ${last ? pxFmt(last.c) : '—'}${ex.out ? '' : ` · ${ex.fut.length} velas escondidas à frente`}</span>`;
+  document.querySelectorAll('#exTf button').forEach(b => b.classList.toggle('on', b.dataset.tf === ex.tf));
+  void S;
+}
+function exMarkers() {
+  const o = ex.out, m = [], up = ex.plan.side === 'long', snap = t => { const S = exTfS(ex.tf); return Math.floor(t / S) * S; };
+  if (o.fillT) m.push({ time: snap(o.fillT), position: up ? 'belowBar' : 'aboveBar', color: cv('--blue'), shape: up ? 'arrowUp' : 'arrowDown', text: 'entrada' });
+  (o.legs || []).forEach(l => m.push({ time: snap(l.t), position: up ? 'aboveBar' : 'belowBar', color: /stop/.test(l.kind) ? cv('--red') : /alvo/.test(l.kind) ? cv('--green') : cv('--mut'), shape: 'circle', text: l.kind }));
+  return m.sort((a, b) => a.time - b.time);
+}
+function exStep(n) {
+  if (!ex.past.length || ex.out) return;
+  const take = ex.fut.splice(0, n); if (!take.length) { exStop(); return; }
+  ex.past.push(...take); ex.now = take[take.length - 1].t + exTfS(ex.tf);
+  if (ex.fut.length < 30) exLoadTf(ex.tf).then(() => exPaint(false)).catch(() => {});
+  exPaint(false); exPlanPaint();
+  const n2 = ex.past.length, r = ex.chart.timeScale().getVisibleLogicalRange();
+  if (r && r.to < n2 + 2) ex.chart.timeScale().setVisibleLogicalRange({ from: r.from + take.length, to: r.to + take.length });
+}
+function exStop() { if (ex.play) { clearInterval(ex.play); ex.play = null; $('exPlay').textContent = '▶'; } }
+function exPlanObj() {
+  const p = ex.plan, tps = [p.tp1, p.tp2].filter(v => v != null);
+  return { side: p.side, type: p.type, entry: p.type === 'limite' ? p.entry : null, stop: p.stop, be: p.be,
+    tps: tps.map(px => ({ px, frac: 1 / tps.length })) };
+}
+function exPlanPaint() {
+  const p = ex.plan, ref = ex.past.length ? ex.past[ex.past.length - 1].c : null, lock = !!ex.out, dis = lock ? ' disabled' : '';
+  const plan = exPlanObj(), err = ref != null ? AMX.checkPlan(plan, ref) : 'Carrega um gráfico.';
+  const m = !err ? AMX.margin(plan, ref, ex.lev) : null;
+  const inp = (id, label, v, ph) => `<div><label for="${id}">${label}</label><input id="${id}" inputmode="decimal" value="${v != null ? esc(String(v).replace('.', ',')) : ''}" placeholder="${ph}"${dis}></div>`;
+  const mk = (k, t) => `<button class="pill${ex.mark === k ? ' on' : ''}" data-mark="${k}"${dis}>${t}</button>`;
+  $('exPlan').innerHTML = `
+    <div class="exbar" style="margin-top:6px"><span class="seg" id="exSide"><button data-side="long" class="${p.side === 'long' ? 'on' : ''}"${dis}>Long</button><button data-side="short" class="${p.side === 'short' ? 'on' : ''}"${dis}>Short</button></span>
+      <span class="seg" id="exType"><button data-type="mercado" class="${p.type === 'mercado' ? 'on' : ''}"${dis}>A mercado</button><button data-type="limite" class="${p.type === 'limite' ? 'on' : ''}"${dis}>Limite</button></span></div>
+    <div class="exmark"><span class="mut" style="font-size:12px;align-self:center">Toca e depois toca no gráfico:</span>${p.type === 'limite' ? mk('entry', 'Entrada') : ''}${mk('stop', 'Stop')}${mk('tp1', 'Alvo 1')}${mk('tp2', 'Alvo 2')}</div>
+    <div class="exgrid">${p.type === 'limite' ? inp('exE', 'Entrada limite', p.entry, '') : `<div><label>Entrada</label><input value="próxima abertura" disabled></div>`}
+      ${inp('exS', 'Stop', p.stop, '')}${inp('exT1', 'Alvo 1', p.tp1, '')}${inp('exT2', 'Alvo 2 (opcional)', p.tp2, '')}
+      <div><label for="exLev">Alavancagem</label><input id="exLev" inputmode="decimal" value="${ex.lev}"${dis}></div></div>
+    <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBe"${p.be ? ' checked' : ''}${dis}> stop para a entrada depois do 1.º alvo${p.tp2 != null ? ' (metade em cada alvo)' : ''}</label>
+    <div class="exinfo">${err ? `<span class="mut">${esc(err)}</span>` : `Stop a <b>${fmt(m.stopPct, 2)}%</b> · alvo 1 a <b>${fmt(m.rr, 1)}R</b> · a ${fmt(ex.lev, 0)}×: stop = <b class="neg">${fmt(m.lossMargin, 1)}%</b> da margem, alvo 1 = <b class="pos">+${fmt(m.gainMargin, 1)}%</b>${m.liqBeforeStop ? ` · <b class="neg">liquidação (~${fmt(m.liqPct, 1)}%) antes do stop</b>` : ''}`}</div>
+    <div class="extags">${EX_TAGS.map(t => `<button class="pill${ex.tags.has(t) ? ' on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <textarea class="exnotes" id="exNotes" placeholder="Porquê aqui? O que te faz entrar, onde está a invalidação, o que esperas que aconteça…">${esc(ex.notes)}</textarea>
+    <div class="exact">${lock ? `<button class="btn" id="exSave"${ex.out.saved ? ' disabled' : ''}>${ex.out.saved ? 'Guardado ✓' : 'Guardar exemplo'}</button><button class="pill" id="exNext">Outro gráfico</button>`
+      : `<button class="btn" id="exReveal"${err ? ' disabled' : ''}>Entrar e revelar</button>`}</div>`;
+  ex.lines.forEach(l => { try { ex.candle.removePriceLine(l); } catch (e) {} }); ex.lines = [];
+  if (ex.candle) {
+    const add = (v, c, t) => { if (v != null) ex.lines.push(ex.candle.createPriceLine({ price: v, color: c, lineWidth: 1.5, lineStyle: 0, axisLabelVisible: true, title: t })); };
+    if (p.type === 'limite') add(p.entry, cv('--blue'), 'entrada'); else if (ex.out && ex.out.fill) add(ex.out.fill, cv('--blue'), 'entrada');
+    add(p.stop, cv('--red'), 'stop'); add(p.tp1, cv('--green'), 'alvo 1'); add(p.tp2, cv('--green'), 'alvo 2');
+  }
+}
+async function exReveal() {
+  const ref = ex.past[ex.past.length - 1].c, plan = exPlanObj();
+  if (AMX.checkPlan(plan, ref)) return;
+  const btn = $('exReveal'); if (btn) { btn.disabled = true; btn.textContent = 'A revelar…'; }
+  try {
+    const rtf = ex.tf === '3' ? '3' : '5', S = exTfS(rtf), bars = [];
+    let from = ex.now;
+    for (let i = 0; i < 3; i++) {   // até ~10 dias em velas de 5 min (3 páginas de 1000)
+      const b = await exFetch(ex.sym, rtf, from * 1000, (from + 999 * S) * 1000, 1000);
+      const nb = b.filter(c => c.t >= from); if (!nb.length) break;
+      bars.push(...nb); from = nb[nb.length - 1].t + S; if (nb.length < 990) break;
+    }
+    const o = AMX.resolve(bars, plan, { fillBars: Math.round(86400 / S), maxBars: Math.round(5 * 86400 / S) });
+    o.showTo = (o.exitT || ex.now) + 15 * exTfS(ex.tf); o.rtf = rtf;
+    ex.out = o; ex.mark = null; exStop();
+    if (ex.fut.length && ex.fut[ex.fut.length - 1].t < o.showTo) { try { await exLoadTf(ex.tf); } catch (e) {} }
+    exPaint(false); exPlanPaint(); exOutPaint();
+    const n = ex.past.length + ex.fut.filter(c => c.t <= o.showTo).length;   // mostra o que aconteceu a seguir
+    ex.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 140), to: n + 6 });
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Entrar e revelar'; } $('exOut').innerHTML = `<div class="exout neg">Falhou: ${esc(e.message)}</div>`; }
+}
+function exOutPaint() {
+  const o = ex.out; if (!o) { $('exOut').innerHTML = ''; return; }
+  const R = o.R, cls = R == null ? '' : R > 0 ? 'pos' : 'neg';
+  const h = o.fillT && o.exitT ? (o.exitT - o.fillT) / 3600 : null;
+  $('exOut').innerHTML = `<div class="exout"><b class="${cls}">${esc(o.status)}${R != null ? ' · ' + (R >= 0 ? '+' : '−') + fmt(Math.abs(R), 2) + ' R' : ''}</b>
+    ${R != null && o.riskPct ? ` · ${(R * o.riskPct * ex.lev * 100 >= 0 ? '+' : '')}${fmt(R * o.riskPct * ex.lev * 100, 1)}% da margem a ${fmt(ex.lev, 0)}×` : ''}<br>
+    <span class="mut">${o.fill ? `Entrada ${pxFmt(o.fill)}` : 'Sem execução'}${h != null ? ` · ${h < 48 ? fmt(h, 1) + ' h' : fmt(h / 24, 1) + ' dias'}` : ''} · foi a favor até ${fmt(o.mfeR, 2)}R e contra até ${fmt(o.maeR, 2)}R${o.ambig ? ' · a mesma vela tocou o stop e o alvo (contou o stop)' : ''} · resolvido em velas de ${o.rtf} min</span></div>`;
+}
+async function exSave() {
+  const p = ex.plan, o = ex.out; if (!o || o.saved) return;
+  const b = $('exSave'); b.disabled = true; b.textContent = 'A guardar…';
+  try {
+    const plan = exPlanObj(), out = { ...o }; delete out.showTo;
+    await amPost('cs-examples', { action: 'save', ex: {
+      symbol: ex.sym, tf: ex.tf, tfs_seen: [...ex.seen], t_dec: ex.now * 1000, ref_px: ex.past[ex.past.length - 1].c,
+      side: p.side, order_type: p.type, entry: p.type === 'limite' ? p.entry : o.fill, stop: p.stop, tps: plan.tps, be: p.be, lev: ex.lev,
+      tags: [...ex.tags], notes: ex.notes, blind: ex.blind, outcome: out } }, 15000);
+    o.saved = true; exPlanPaint(); exListLoad();
+  } catch (e) { b.disabled = false; b.textContent = 'Guardar exemplo'; $('exOut').insertAdjacentHTML('beforeend', `<div class="exout neg">Não guardou: ${esc(e.message)}</div>`); }
+}
+async function exListLoad() {
+  try { const d = await amPost('cs-examples', { action: 'list' }, 15000); ex.list = d.examples || []; exListPaint(); }
+  catch (e) { $('exList').innerHTML = `<div class="empty">Não foi possível carregar os exemplos: ${esc(e.message)}</div>`; }
+}
+function exListPaint() {
+  const L = ex.list || [];
+  if (!L.length) { $('exList').innerHTML = '<div class="empty">Sem exemplos guardados. Cada exemplo ajuda a escrever a regra; a regra é depois testada em todo o histórico.</div>'; return; }
+  const s = AMX.summary(L), fR = v => v == null ? '—' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2) + ' R';
+  $('exList').innerHTML = `<div class="exhd"><b>Os teus exemplos</b><span class="mut">${s.n} guardados · ${s.closed} fechados${s.noFill ? ` · ${s.noFill} sem execução` : ''}</span></div>
+    <div class="exinfo">R médio <b class="${s.meanR > 0 ? 'pos' : s.meanR < 0 ? 'neg' : ''}">${fR(s.meanR)}</b>${s.se != null ? ` ± ${fmt(2 * s.se, 2)}` : ''} · ${s.win != null ? fmt(s.win * 100, 0) + '% positivos' : ''}
+    <br><span class="mut">Poucos exemplos não provam nada: servem para descobrir a regra. A prova é a regra correr sozinha em milhares de casos.</span></div>
+    ${L.map(x => { const o = x.outcome || {}; return `<div class="exrow"><div><b>${esc(x.symbol.replace(/USDT$/, ''))}</b> <span class="mut">${esc(AMX.TF_LABEL[x.tf] || x.tf)} · ${esc(x.side)} · ${new Date(x.t_dec).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })}</span>${(x.tags || []).length ? `<div class="mut" style="font-size:11px">${esc(x.tags.join(' · '))}</div>` : ''}</div>
+      <div class="mut">${esc(o.status || '—')}</div><div class="num ${o.R > 0 ? 'pos' : o.R < 0 ? 'neg' : ''}"><b>${o.R != null ? fR(o.R) : '—'}</b></div><button class="x" data-exdel="${x.id}" aria-label="Apagar exemplo" title="Apagar">×</button></div>`; }).join('')}`;
+}
+$('exCoins').innerHTML = EX_COINS.map(c => `<option value="${c}">`).join('');
+$('botEx').addEventListener('toggle', () => { if (!$('botEx').open) { exStop(); return; } if (!ex.list) exListLoad(); if (!ex.past.length) exRandom(); else exPaint(false); });
+$('exRnd').onclick = () => exRandom();
+$('exBlind').onchange = e => { ex.blind = e.target.checked; $('exManual').hidden = ex.blind; if (ex.past.length) exPaint(false); };
+$('exLoad').onclick = async () => {
+  const sym = ($('exSym').value || '').trim().toUpperCase(), d = $('exDate').value;
+  if (!/^[A-Z0-9]{2,20}USDT$/.test(sym) || !d) { $('exTitle').textContent = 'Escreve a moeda (ex.: BTCUSDT) e o momento.'; return; }
+  const now = Math.floor(Date.parse(d + ':00Z') / 1000 / 14400) * 14400;
+  if (ex.busy) return; ex.busy = true; exStop();
+  try { await exStart(sym, now); } catch (e) { $('exTitle').textContent = 'Não foi possível carregar: ' + e.message; } finally { ex.busy = false; }
+};
+$('exTf').onclick = async e => {
+  const b = e.target.closest('[data-tf]'); if (!b || !ex.sym || ex.busy || b.dataset.tf === ex.tf) return;
+  ex.busy = true; exStop();
+  try { await exLoadTf(b.dataset.tf); exPaint(true); exPlanPaint(); } catch (er) { $('exTitle').textContent = 'Não foi possível carregar: ' + er.message; }
+  finally { ex.busy = false; }
+};
+$('exBody').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || t.disabled) return;
+  if (t.dataset.step) { exStop(); exStep(+t.dataset.step); }
+  else if (t.id === 'exPlay') { if (ex.play) exStop(); else { ex.play = setInterval(() => exStep(1), 600); t.textContent = '⏸'; } }
+  else if (t.dataset.side) { ex.plan.side = t.dataset.side; exPlanPaint(); }
+  else if (t.dataset.type) { ex.plan.type = t.dataset.type; if (t.dataset.type === 'mercado') ex.plan.entry = null; exPlanPaint(); }
+  else if (t.dataset.mark) { ex.mark = ex.mark === t.dataset.mark ? null : t.dataset.mark; exPlanPaint(); }
+  else if (t.dataset.tag) { const g = t.dataset.tag; ex.tags.has(g) ? ex.tags.delete(g) : ex.tags.add(g); t.classList.toggle('on', ex.tags.has(g)); }
+  else if (t.id === 'exReveal') exReveal();
+  else if (t.id === 'exSave') exSave();
+  else if (t.id === 'exNext') exRandom();
+});
+$('exBody').addEventListener('change', e => {
+  const id = e.target.id, k = { exE: 'entry', exS: 'stop', exT1: 'tp1', exT2: 'tp2' }[id];
+  if (k) { ex.plan[k] = exNum(e.target.value); exPlanPaint(); }
+  else if (id === 'exLev') { const v = exNum(e.target.value); ex.lev = v && v > 0 && v <= 100 ? v : 10; exPlanPaint(); }
+  else if (id === 'exBe') { ex.plan.be = e.target.checked; }
+});
+$('exBody').addEventListener('input', e => { if (e.target.id === 'exNotes') ex.notes = e.target.value.slice(0, 2000); });
+$('exList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-exdel]'); if (!b) return;
+  if (!(await dialog({ title: 'Apagar exemplo?', text: 'Este exemplo deixa de contar para a análise.', ok: 'Apagar', danger: true }))) return;
+  try { await amPost('cs-examples', { action: 'delete', id: +b.dataset.exdel }, 15000); exListLoad(); }
+  catch (er) { b.textContent = '!'; }
 });
 $('botRef').onclick = () => loadBot(true);
 setInterval(() => { if (!document.hidden && !$('v-bot').hidden) loadBot(true); }, 120000);
