@@ -72,3 +72,62 @@ São 192 variantes. A **principal** está a negrito. A melhor variante é report
 - **A que passar** corre uma vez em jun–nov/2026 (velas de 1 min descarregadas só nessa altura), com a regra congelada.
   - **Confirma:** R médio > 0 e acima do acaso justo.
   - **Antes de correr,** calcula-se o poder com o número de trades esperado. Se for menor que 40%, o resultado conta como inconclusivo, não como rejeição.
+
+---
+
+## 7. Resultado (corrido a 2026-12-25, depois do commit 6806de6 deste pré-registo)
+
+Código: `backtest/div/` (signals.py, sim.py, run.py, report.py, test_div.py com 7 testes). Resultado completo em `backtest/out/divergencia-4h.json` (fora do git).
+
+**Veredicto: a principal FALHA o critério 1. Nenhuma das 192 variantes tem IC acima de zero. Não segue para o período fora da amostra.**
+
+### Principal (confirmação, RSI(P1) ≤ 35, volume ≥ 2×, entrada 5 min, stop 0,1% abaixo do fundo, alvo 3R)
+
+| Métrica | Valor |
+|---|---|
+| Sinais (após 24 h sem nova entrada) | 2 059 |
+| Trades (entrada 5 min feita, stop ≤ 4%) | 877 |
+| R médio líquido | **−0,06** [−0,32; +0,27] |
+| R médio bruto | +0,01 |
+| Custos em R | 0,07 |
+| Alvos / stops / tempo | 22% / 71% / 7% |
+| Stop mediano | **2,6%** da entrada |
+| Trimestres positivos | 39% (7 de 18) |
+| Acaso justo (mesmo stop e alvo, hora ao acaso) | −0,33 R |
+| Sinal − acaso | **+0,27** [+0,02; +0,57] |
+
+- **O sinal tem informação, mas não chega para lucro.** Comprar depois destas divergências é 0,27R melhor do que comprar numa hora qualquer, e essa diferença é estatisticamente real. Mas, no período, comprar numa hora qualquer perdia 0,33R; o sinal só reduz a perda para perto de zero.
+- **Melhor variante:** saída na estrutura, entrada 5 min: +0,12R [−0,54; +1,31] com IC 99,5%; 576 trades. Não passa.
+- **Grelha:** só 3 de 192 variantes têm R médio positivo; nenhuma tem IC acima de zero.
+
+### O stop não é curto, e quando é curto é pior
+
+- O sinal só existe depois da confirmação, 8 h depois do fundo de 4h. Nessa altura o preço já subiu: o stop mediano fica a **2,6%** da entrada, não a 0,1%.
+- A 10×, um stop custa ~28% da margem; a 15×, ~42%. Com 71% de stops, isto é uma sequência de perdas grandes. Nenhum stop ficou para lá da liquidação.
+
+| Distância do stop | Trades | R médio | Acaso |
+|---|---:|---:|---:|
+| ≤ 1% | 33 | −0,35 | −0,47 |
+| 1–2% | 198 | −0,19 | −0,24 |
+| 2–3% | 336 | −0,22 | −0,34 |
+| 3–4% | 310 | **+0,23** | −0,36 |
+
+- A entrada com limite perto do fundo dá stops de ~1%, e é a pior entrada (mediana das variantes −0,22R). As ordens que executam são as dos fundos que falham, ou seja, seleção adversa.
+- Stops mais largos (0,25 / 0,5 / 1 ATR abaixo do fundo) também não salvam: −0,20 / −0,20 / −0,03 R.
+
+### Diagnóstico por trade (exploratório: não entra no veredicto)
+
+- **Stops que antes andaram a favor:** 42% passaram 0,5R e 22% passaram 1R antes de bater no stop.
+  - Contrafactual otimista com o stop à entrada a 1R: +0,09R médio.
+- **Divergência mais forte é pior:** RSI(L2) − RSI(P1) > 10 dá −0,59R (86 trades); até 5 pontos, +0,06 a +0,13R.
+- **Fundos mais afastados no tempo:** entre P1 e L2 há > 10 velas (> 40 h).
+  - No total, +0,30R contra −0,38R com 5–7 velas.
+  - Por ano: 2022 +1,62R; 2023 +0,15; 2024 −0,31; 2025 −0,32; 2026 −0,26.
+  - É um efeito de 2022, não uma regra.
+- **Regime:** com BTC abaixo da média de 200 dias, +0,06R; acima, −0,22R. Nenhum dos dois é significativo.
+
+### Conclusão
+
+- **A divergência bullish com volume em 4h, como gatilho de long com stop no fundo, não tem edge nestes dados.** Tem algum conteúdo informativo (bate o acaso), mas não o suficiente para pagar a geometria do trade.
+- **"Divergência confirmada em 4h" e "stop curto" contradizem-se.** A invalidação natural (o fundo) fica longe quando o sinal fica conhecido; e as entradas perto do fundo são as piores.
+- **A ideia não é rejeitada como informação,** só como estratégia isolada. Isto é coerente com o resultado das zones v6: o stop curto colado à estrutura perde, porque o preço testa o fundo outra vez antes de inverter.
