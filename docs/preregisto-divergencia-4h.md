@@ -147,3 +147,41 @@ Pedido do utilizador: simular em 15 min em vez de 1 min. Os dados de descoberta 
 - **Saídas:** 3R, estrutura e parcial, como antes. Stop de tempo de 5 dias.
 - **Simulação:** o percurso do preço em 1 min (principal). Para comparar, a variante com stop de 4h corre também com o percurso em velas de 15 min, contando o stop primeiro quando a mesma vela toca stop e alvo. Reporta-se quantas vezes isso acontece.
 - **Principal:** confirmação, RSI(P1) ≤ 35, volume ≥ 2×, stop 15m, alvo 3R. Critérios da secção 6. Como os dados já foram vistos, a melhor das 48 variantes novas só conta com IC 99,5%.
+
+## 9. Resultado do adendo de 15 min (corrido a 2026-12-25, depois do commit 789b8e3)
+
+Código: `backtest/div/run15.py`, `report15.py`. Resultado completo em `backtest/out/divergencia-4h-15m.json`.
+
+**Veredicto: falha. Nenhuma das 48 variantes novas tem IC acima de zero. Não segue para o período fora da amostra.**
+
+| Métrica | Principal (gatilho 15 min, stop 15m, 3R) |
+|---|---|
+| Trades | 1 673 |
+| R médio líquido | **+0,03** [−0,19; +0,26] |
+| R bruto | +0,15 |
+| Alvos / stops | 29% / 71% |
+| Stop mediano | **1,17%** |
+| Trimestres positivos | 33% |
+| Acaso justo | −0,27 R |
+| Sinal − acaso | **+0,30** [+0,07; +0,53] |
+| A 10×: perda num stop / média por trade | −13% / +2,2% da margem |
+| A 15× | −20% / +3,3% da margem |
+
+- **Melhor variante:** saída na estrutura, +0,22R, com IC 99,5% [−0,34; +0,99]. Não passa.
+- **Simular em 15 min ou em 1 min dá o mesmo:** −0,020 contra −0,021 R (stop de 4h, 671 trades). Nenhuma vela de 15 min tocou ao mesmo tempo stop e alvo. A resolução da simulação não é o problema.
+- **Outra vez, quanto mais curto o stop, pior:**
+
+| Distância do stop | Trades | R médio |
+|---|---:|---:|
+| ≤ 0,5% | 81 | −0,41 [−0,66; −0,09] |
+| 0,5–1% | 548 | −0,24 [−0,44; −0,03] |
+| 1–2% | 785 | +0,08 |
+| 2–4% | 259 | +0,57 [−0,12; +1,08] |
+
+- **Por ano, alterna:** 2022 +0,45; 2023 −0,27; 2024 +0,30; 2025 −0,24; 2026 −0,49.
+- **Stops que antes andaram a favor:** 54% passaram 0,5R e 32% passaram 1R antes de bater no stop.
+
+### Leitura
+
+- **O padrão repete-se nos dois testes:** a divergência bate o acaso em ~0,3R, de forma consistente. Mas um long com stop curto e alvo fixo perde ~0,3R numa hora qualquer, por isso o sinal fica perto de zero.
+- **O stop curto é o que estraga.** Com stops < 1% o resultado é negativo e significativo; acima de 2% é o melhor grupo, embora exploratório.

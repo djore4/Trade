@@ -11,7 +11,7 @@ GAP = 60 * 60 * 1000     # buraco nos dados que invalida o trade (ms)
 
 
 @njit(cache=True)
-def enter(t, o, h, l, c, k0, mode, stop, lim, tf):
+def enter(t, o, h, l, c, k0, mode, stop, lim, tf, win=WIN):
     """Devolve (índice da vela de entrada, preço, taxa de entrada) ou (-1, 0, 0) se não entrou / stop antes / buraco.
     mode 0 mercado, 1 quebra de estrutura em blocos de tf min, 2 limite em lim."""
     n = len(t)
@@ -19,7 +19,7 @@ def enter(t, o, h, l, c, k0, mode, stop, lim, tf):
     if mode == 0:
         if o[k0] <= stop: return -1, 0.0, 0.0
         return k0, o[k0], FEE_MKT
-    end = min(n - 1, k0 + WIN)
+    end = min(n - 1, k0 + win)
     if mode == 2:
         for k in range(k0, end + 1):
             if k > k0 and t[k] - t[k - 1] > GAP: return -1, 0.0, 0.0
@@ -70,12 +70,12 @@ def leg(t, o, h, l, c, ke, e, stop, tgt, be_at, k_end):
 
 
 @njit(cache=True)
-def trade(t, o, h, l, c, ke, e, fee_in, stop, exit_mode, swing_hi):
+def trade(t, o, h, l, c, ke, e, fee_in, stop, exit_mode, swing_hi, hold=HOLD):
     """Devolve (R líquido, R bruto, código, minutos, mfe_R, mae_R, pnl líquido em fração do nocional).
     exit_mode 0: 3R · 1: estrutura (≥ 2R) · 2: parcial (½ a 2R, stop à entrada, ½ a 5R)."""
     d = e - stop
     risk = d / e + fee_in + FEE_MKT
-    k_end = min(len(t) - 1, ke + HOLD)
+    k_end = min(len(t) - 1, ke + hold)
     if exit_mode == 1:
         if swing_hi - e < 2 * d: return np.nan, np.nan, -2, 0, 0.0, 0.0, np.nan
         tg = swing_hi
