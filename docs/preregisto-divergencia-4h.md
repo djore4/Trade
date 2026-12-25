@@ -131,3 +131,19 @@ Código: `backtest/div/` (signals.py, sim.py, run.py, report.py, test_div.py com
 - **A divergência bullish com volume em 4h, como gatilho de long com stop no fundo, não tem edge nestes dados.** Tem algum conteúdo informativo (bate o acaso), mas não o suficiente para pagar a geometria do trade.
 - **"Divergência confirmada em 4h" e "stop curto" contradizem-se.** A invalidação natural (o fundo) fica longe quando o sinal fica conhecido; e as entradas perto do fundo são as piores.
 - **A ideia não é rejeitada como informação,** só como estratégia isolada. Isto é coerente com o resultado das zones v6: o stop curto colado à estrutura perde, porque o preço testa o fundo outra vez antes de inverter.
+
+---
+
+## 8. Adendo: entrada em 15 min (escrito a 2026-12-25, antes de correr)
+
+Pedido do utilizador: simular em 15 min em vez de 1 min. Os dados de descoberta já foram vistos (secção 7), por isso qualquer variante que passe aqui vai obrigatoriamente ao período fora da amostra (jun–nov/2026) antes de contar.
+
+- **Sinais:** os mesmos 8 conjuntos de deteção da secção 4, já com as 24 h sem nova entrada.
+- **Gatilho de 15 min:** primeiro fecho de 15 min acima do máximo das 3 velas de 15 min anteriores, nas 24 h depois do sinal. Entra na abertura seguinte. Se o fundo de 4h (−0,1%) for tocado antes, o trade não se faz.
+- **Stops:**
+  - **4h:** 0,1% abaixo do fundo L2, como antes;
+  - **15m (nova):** 0,1% abaixo do mínimo das 3 velas de 15 min antes da entrada. É a invalidação da quebra de estrutura de 15 min.
+  - Em ambos, o trade não se faz se o stop ficar a mais de 4%.
+- **Saídas:** 3R, estrutura e parcial, como antes. Stop de tempo de 5 dias.
+- **Simulação:** o percurso do preço em 1 min (principal). Para comparar, a variante com stop de 4h corre também com o percurso em velas de 15 min, contando o stop primeiro quando a mesma vela toca stop e alvo. Reporta-se quantas vezes isso acontece.
+- **Principal:** confirmação, RSI(P1) ≤ 35, volume ≥ 2×, stop 15m, alvo 3R. Critérios da secção 6. Como os dados já foram vistos, a melhor das 48 variantes novas só conta com IC 99,5%.
