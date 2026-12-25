@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 // Velas (OHLCV) para o grafico do separador Trade. Dados publicos, sem chaves.
-//   ?source=bybit&symbol=APTUSDT&interval=15&limit=500
+//   ?source=bybit&symbol=APTUSDT&interval=15&limit=500[&start=ms][&end=ms]   (start/end: velas históricas, simulador do Lab)
 //        interval: 1 3 5 15 30 60 120 240 360 720 D W M   (categoria linear/inverse deduzida do simbolo)
 //   ?source=yahoo&symbol=MSTR&interval=5m&range=5d
 //        interval: 1m 2m 5m 15m 30m 60m 1d 1wk 1mo ; range: 1d 5d 1mo 3mo 6mo 1y 2y 5y 10y max
@@ -22,9 +22,10 @@ const BYBIT_INTERVALS = new Set(['1', '3', '5', '15', '30', '60', '120', '240', 
 const YAHOO_INTERVALS = new Set(['1m', '2m', '5m', '15m', '30m', '60m', '90m', '1h', '1d', '5d', '1wk', '1mo']);
 const YAHOO_RANGES = new Set(['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y', 'ytd', 'max']);
 
-async function bybit(symbol: string, interval: string, limit: number) {
+async function bybit(symbol: string, interval: string, limit: number, start = 0, end = 0) {
   const category = /(USDT|USDC|PERP)$/.test(symbol) ? 'linear' : 'inverse';
-  const url = `https://api.bybit.com/v5/market/kline?category=${category}&symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}`;
+  const range = (start > 0 ? `&start=${start}` : '') + (end > 0 ? `&end=${end}` : '');
+  const url = `https://api.bybit.com/v5/market/kline?category=${category}&symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=${limit}${range}`;
   const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
   const d = await r.json();
   if (d?.retCode !== 0) throw new Error(`Bybit ${d?.retCode}: ${d?.retMsg}`);
@@ -67,7 +68,8 @@ Deno.serve(async (req: Request) => {
       const interval = q.get('interval') || '15';
       if (!BYBIT_INTERVALS.has(interval)) return json({ error: 'interval invalido' }, 400);
       const limit = Math.min(1000, Math.max(1, Number(q.get('limit')) || 500));
-      return json({ source, symbol, ...(await bybit(symbol, interval, limit)) });
+      const ms = (k: string) => { const v = Number(q.get(k)); return Number.isFinite(v) && v > 1e12 && v < 4e12 ? Math.floor(v) : 0; };
+      return json({ source, symbol, ...(await bybit(symbol, interval, limit, ms('start'), ms('end'))) });
     }
     if (source === 'yahoo') {
       const interval = q.get('interval') || '15m';
