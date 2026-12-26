@@ -9,16 +9,16 @@ A primeira versão punha todas as ferramentas à vista ao mesmo tempo, e o ecrã
 
 1. **Ler.** Aparecem o gráfico, os níveis automáticos e uma linha com a taxa de base dos momentos parecidos. Podes esperar velas ou pedir a leitura da IA. A leitura é opcional porque custa dinheiro e porque, se a vires, o duelo deixa de fazer sentido.
 2. **Marcar.** Tocas no gráfico duas vezes: primeiro no stop, depois no alvo. O lado sai do stop: abaixo do preço é long, acima é short. A alavancagem está à vista por baixo do gráfico (ver "Alavancagem"). Os preços exatos, a ordem limite, as etiquetas e as notas ficam em "Detalhes".
-3. **Jogar.** Escolhes entre vela a vela, resultado já e contra a IA.
+3. **Simular** (antes "Jogar"). Escolhes entre vela a vela, resultado já e contra a IA.
 
 Pormenores:
-- O resto (níveis desenhados, perfil de volume, OI e funding, zona com zoom para 3m, ao vivo, imagem externa, às cegas) está em "Mais ferramentas", fechado por defeito.
+- O resto (níveis desenhados, perfil de volume, OI e funding, zona de entrada, ao vivo, imagem externa, às cegas) está em "Mais ferramentas", fechado por defeito.
 - Quando o trade acaba, o resultado **fica guardado sozinho**. Se só se guardassem os trades bons, as estatísticas ficavam enviesadas. Um exemplo errado apaga-se na lista.
 - Corrigido: na gestão vela a vela, o exemplo guardava como momento da decisão o fim da gestão, e não o início.
 
 ## 1. Gestão vela a vela
 
-O botão é **Entrar e gerir vela a vela**. O trade abre com o plano marcado e tu avanças as velas. Podes trocar para 15m, 5m ou 3m para ter mais detalhe.
+O botão é **Entrar e gerir vela a vela**. O trade abre com o plano marcado e tu avanças as velas. O gráfico é sempre o de 15m.
 
 O que podes fazer durante o trade:
 - **Mover stop**: tocas no botão e depois no gráfico. O stop não pode passar para o outro lado do preço atual.
@@ -30,19 +30,19 @@ O que podes fazer durante o trade:
 Antes de cada decisão escolhes o porquê: exaustão, volume, rejeição, divergência, nível atingido, proteger lucro ou outro.
 
 Regras:
-- Cada decisão vale a partir da abertura da vela de 5 min seguinte (3 min se o gráfico estiver em 3m). Não há decisões com o preço já visto.
+- Cada decisão vale a partir da abertura da vela de 5 min seguinte . Não há decisões com o preço já visto.
 - Ao fim de 5 dias o trade fecha por tempo.
 - O resultado é calculado por `AMX.resolve(..., { actions })` em `lib/sim.js`. Na mesma vela, o stop conta primeiro; os custos são os de sempre e uma saída manual é a mercado.
 - No fim aparece o contrafactual: o mesmo plano sem gestão. Também aparece quanto a gestão valeu ou custou, em R.
 - Guarda-se em `cs_examples.extra.mgmt`: as decisões com hora e porquê, e o resultado do plano sem gestão.
 
-## 2. Zona de entrada com zoom para 3m
+## 2. Zona de entrada
 
-Marcas uma zona no gráfico de contexto (4h ou 1h) com **Limite 1** e **Limite 2**. Depois carregas em **⏩ Avançar até à zona (3m)**.
+Marcas uma zona no gráfico de contexto (4h ou 1h) com **Limite 1** e **Limite 2**. Depois carregas em **⏩ Avançar até à zona**.
 
 O que acontece:
 - O simulador percorre as velas de 3 min até ao primeiro toque na zona, até cerca de 8 dias.
-- O gráfico passa para 3m nesse momento, com o futuro ainda escondido.
+- O gráfico de 15m avança até ao fecho da vela em que o preço tocou na zona (o toque procura-se em velas de 3 min), com o futuro ainda escondido. Até 27 dez 2026 passava para 3m.
 - Se o preço não chegar à zona, aparece uma mensagem. Isso revela um pouco do futuro (que uma limite ali não executava).
 - Guarda-se em `extra.zoom`: o tempo gráfico de origem, o momento da marcação, a zona, o momento do toque e as horas de espera.
 
@@ -178,6 +178,13 @@ Fica gravado em `tags` (o vocabulário antigo: tendência, suporte, resistência
 ## A app atualiza-se sozinha (desde 27 dez 2026)
 
 Uma app aberta antes de uma publicação continuava a correr a versão antiga: foi assim que os primeiros "obrigada a entrar" ficaram por mostrar e por pontuar. Agora, ao passar para o gráfico seguinte, a app compara o seu código com o publicado (no máximo de 5 em 5 minutos) e, se mudou, recarrega (no máximo uma vez a cada 10 minutos). Os "obrigada a entrar" gravados mas não pontuados são pontuados pela lista (ação `forced` do `cs-vision`, que só acrescenta a pontuação a uma análise que disse "sem trade", tem o plano forçado gravado e ainda não o tem pontuado).
+
+## Sempre 15m, mais histórico, gestão mais limpa (desde 27 dez 2026)
+
+- **O gráfico é sempre de 15 minutos.** O seletor 1D/4h/1h/15m/5m/3m saiu. As IAs continuam a receber as velas de 4h, 1h, 15m e 5m em números. As análises antigas (feitas em 1h ou 4h) reabrem em 15m.
+- **Histórico.** Cada gráfico traz cerca de 10 dias de 15m (1000 velas, antes 400). Ao chegar à esquerda, carrega mais 1000 velas para trás, até cerca de 200 dias. Um gráfico com menos de 3 dias de histórico é recusado e sorteia-se outro: era o que acontecia com moedas sorteadas pouco depois de começarem a negociar.
+- **Gestão vela a vela.** Saíram o "Porquê? (opcional)" das decisões e o texto de ajuda. Com entrada a mercado, o bloco só aparece quando o trade abre; antes disso não há nada a decidir. Numa ordem limite fica só "Cancelar a ordem".
+- **"Jogar" passou a "Simular".**
 
 ## O que mudou no backend
 
