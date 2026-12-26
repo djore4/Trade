@@ -555,7 +555,7 @@ export function encodePair(c: Candidate, isCore: boolean): SimPair {
 export function simKnobs(cfg: CsConfig): SimKnobs {
   return { score: cfg.scoreThreshold, conf: cfg.minConfidence, stop: cfg.maxStopPct, liq: cfg.requireHealthyLiq };
 }
-// Mesma regra que o filtro de sinais do cs-bot (dir ≠ 0 && isSuggestion). lib/bot.js tem uma cópia: manter iguais.
+// Mesma regra que o filtro de sinais do cs-bot (dir ≠ 0 && isSuggestion). (A cópia em lib/bot.js saiu com a limpeza do Lab.)
 export function simPass(r: SimPair, k: SimKnobs): boolean {
   const [, , dir, score, conf, stop, f] = r;
   return dir !== 0 && score >= k.score && (f & 1) === 1 && (f & 6) === 0 && conf >= k.conf

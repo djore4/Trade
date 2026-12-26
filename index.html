@@ -489,8 +489,8 @@ body.ai-open{overflow:hidden}
   .tabbar button.on::before{top:4px;border-radius:4px}
 }
 .view[hidden]{display:none}
-/* Laboratório (CryptoScan) */
-/* Simulador de entradas */
+/* Laboratório: simulador de entradas */
+.labhd{display:flex;flex-direction:column;gap:2px;margin:0 2px 12px}.labhd h2{margin:0;font-size:20px}.labhd span{font-size:12.5px}
 .exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
 .exbar input,.exbar select,.exgrid input,.exnotes{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;min-width:0}
 .exbar input#exSym{width:130px;text-transform:uppercase}.exbar input[type=date]{width:150px}
@@ -530,76 +530,6 @@ body.ai-open{overflow:hidden}
 .aibar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.6}
 .exrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
 .exrow .x{color:var(--mut);font-size:16px;padding:0 4px}
-.bbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 10px;font-size:12px}
-.bhl{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.45}
-.bhl li{padding-left:14px;position:relative}.bhl li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:currentColor}
-.bhl li.mut::before{background:var(--mut)}
-.bkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.bk{background:var(--card2);border-radius:12px;padding:10px 12px;min-width:0}
-.bv{font-size:19px;font-weight:700;margin-top:3px;overflow-wrap:anywhere;line-height:1.25}
-.bs{font-size:11px;line-height:1.45;margin-top:3px}
-.bprog{position:relative;height:8px;border-radius:6px;background:var(--card2);margin:14px 0 6px;overflow:visible}
-.bprog i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--accent)}
-.bprog b{position:absolute;top:-3px;width:2px;height:14px;background:var(--mut)}
-.btw{overflow-x:auto;margin-top:12px;-webkit-overflow-scrolling:touch}
-.bt{width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap}
-.bt th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:600;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
-.bt th:first-child,.bt td:first-child{text-align:left;padding-left:0}
-.bt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
-.bt tr:last-child td{border-bottom:0}
-.btl{display:flex;flex-direction:column;gap:10px}
-.bti{border-left:3px solid var(--line);padding:4px 0 4px 12px}
-.bti.k-decisao{border-color:var(--accent)}.bti.k-analise{border-color:var(--blue)}.bti.pend{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 7%,transparent);border-radius:0 10px 10px 0;padding:8px 10px 8px 12px}
-.btm{font-size:11px;color:var(--mut)}.btt{font-weight:650;margin:2px 0}
-.btq,.btr,.btd{font-size:13px;line-height:1.5;margin-top:3px}.btd .lbl{font-size:10px;margin-right:4px}
-.buni{display:flex;flex-wrap:wrap;gap:6px}
-.bchip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:650;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
-.bchip.man{background:transparent;border:1px solid var(--line);color:var(--text)}
-.bchip i{font-style:normal;font-weight:500;font-size:10.5px;color:var(--mut)}
-.bq{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.bq:last-child{border-bottom:0;padding-bottom:0}
-.bdot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;background:var(--mut)}
-.bdot.pos{background:var(--green)}.bdot.amber{background:var(--amber)}.bdot.neg{background:var(--red)}
-.bqq{font-weight:650;font-size:14px}.bqa{font-size:14px;line-height:1.5;margin-top:2px}
-.bfun{display:flex;flex-direction:column}
-.bfr{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:8px}.bfr b{font-size:14px}
-.bfb{height:8px;border-radius:5px;background:var(--card2);margin-top:4px;overflow:hidden}.bfb i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .4s}
-.bfo{font-size:11px;margin-top:2px;text-align:right}
-.bfend{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-weight:650}
-.bgates{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
-.bgate{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card2)}.bgate>b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line)}
-.bgate>div{flex:1;min-width:0}.bgt{font-size:13px;font-weight:650}.bgn{font-size:11.5px;color:var(--accent);font-weight:650;white-space:nowrap}
-.bhyps{display:flex;flex-direction:column}.bhyp{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}.bhyp.off{opacity:.75}
-.bhh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.bhh b{font-size:14px}.bht{font-size:13px;line-height:1.5}
-.bst{flex:none;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--mut)}.bst.pos{color:var(--green)}.bst.neg{color:var(--red)}.bst.amber{color:var(--amber)}.bst.acc{color:var(--accent)}
-.bchips{display:flex;flex-wrap:wrap;gap:6px}
-.bmc{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;font-size:12px;background:var(--card2);color:var(--mut)}
-.bmc b{font-weight:600;color:var(--text)}.bmc i{font-style:normal;font-size:11px;opacity:.8}
-.bmc.neg{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}.bmc.pos{background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--green)}
-.bxs{border-top:1px solid var(--line)}.bxs:last-child{border-bottom:1px solid var(--line)}
-.bxs>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 2px}
-.bxs>summary::-webkit-details-marker{display:none}
-.bxs>summary::after{content:"›";font-size:20px;color:var(--mut);transition:transform .2s;flex:none}
-.bxs[open]>summary::after{transform:rotate(90deg)}
-.bxn{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.bxn>b{font-size:14.5px}
-.bxm{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px}.bxm .bst{margin-right:3px}
-.bxb{padding:2px 2px 14px}
-.bsub{margin-top:12px}.bsub>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);padding:4px 0}
-.bdet{margin-bottom:12px}
-.bdet>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
-.bdet>summary::-webkit-details-marker{display:none}
-.bdet>summary::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--mut);transition:transform .2s}
-.bdet[open]>summary{margin-bottom:12px}.bdet[open]>summary::after{transform:translateY(-50%) rotate(90deg)}
-.bdet>summary span{font-size:12px}
-.bsimc{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
-.bsl{display:flex;flex-direction:column;gap:4px;font-size:13px}.bsl>span{display:flex;justify-content:space-between}.bsl input{width:100%;accent-color:var(--accent)}
-.bchk{display:flex;gap:8px;align-items:center;font-size:13px}.bchk input{accent-color:var(--accent);width:18px;height:18px}
-.bcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.bcin span{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
-.bcin input{width:100%;min-width:0;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-variant-numeric:tabular-nums}
-.bcin input:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:0;border-color:transparent}
-.bseg{display:flex;gap:6px}.bseg button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}.bseg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.bsimreset{align-self:flex-start;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
-.bsimf{margin-top:10px;display:flex;flex-direction:column;gap:2px}.bsimfr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 8px;border-radius:8px}.bsimfr.blk{background:color-mix(in srgb,var(--accent) 14%,transparent)}.bsimfr i{font-style:normal;color:var(--accent);font-weight:650}
-.bsimr{padding:12px 0;border-top:1px solid var(--line);margin-bottom:8px}.bsimn{display:flex;align-items:baseline;gap:8px}.bsimn b{font-size:30px}.bsimn span{font-size:13px;color:var(--mut)}
 .view{animation:viewin .28s ease-out}
 @keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .prform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0 4px}
@@ -824,10 +754,9 @@ body.ai-open{overflow:hidden}
     </div>
   </main>
 
-  <!-- ══ LABORATÓRIO (CryptoScan: investigação de estratégias e o bot) ══ -->
+  <!-- ══ LABORATÓRIO (simulador de entradas e analista IA) ══ -->
   <main class="view" id="v-bot" hidden>
-    <div class="bbar"><span class="mut" id="botAt"></span><button class="pill" id="botRef">Atualizar</button></div>
-    <details class="bdet" id="botEx"><summary><b>Simulador de entradas</b><span class="mut">mostra-me como entras: o futuro fica escondido até revelares</span></summary>
+    <div class="labhd"><h2>Simulador de entradas</h2><span class="mut">Gráfico histórico com o futuro escondido: marca a tua entrada (ou pede a leitura da IA) e revela o que aconteceu.</span></div>
       <section class="card" id="exBody">
         <div class="exbar">
           <button class="btn" id="exRnd" title="Moeda e momento ao acaso (até maio de 2026)">🎲 Gráfico ao acaso</button>
@@ -852,14 +781,6 @@ body.ai-open{overflow:hidden}
       </section>
       <section class="card exlist" id="exAiList"><div class="empty">A carregar as análises da IA…</div></section>
       <section class="card exlist" id="exList"><div class="empty">Sem exemplos guardados.</div></section>
-    </details>
-    <div id="botRisk"></div>
-    <details class="bdet" id="botCalc" hidden><summary><b>Calculadora de posição</b><span class="mut">quanto abrir para arriscar 1 R com o teu stop</span></summary>
-      <section class="card" id="botCalcBody"></section></details>
-    <div id="botBody"><div class="card"><div class="empty">A carregar…</div></div></div>
-    <details class="bdet" id="botSim" hidden><summary><b>Motor f2c · simulador “e se…”</b><span class="mut">referência congelada: quantos sinais haveria com outros limites · só leitura</span></summary>
-      <section class="card" id="botSimBody"><div class="empty">A carregar…</div></section></details>
-    <div id="botFoot"></div>
   </main>
 </div>
 
@@ -899,7 +820,6 @@ body.ai-open{overflow:hidden}
 <script src="lib/markets.js?v=2026-12-09"></script>
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
-<script src="lib/bot.js?v=2026-12-22c"></script>
 <script src="lib/sim.js?v=2026-12-26"></script>
 <script>
 'use strict';
@@ -967,7 +887,7 @@ function askSecret(msg) {
 // já permite; um header novo seria bloqueado pelo browser nas funções ainda não redeployadas). As funções novas aceitam também
 // `x-am-secret`. Sem código guardado: só as funções novas o pedem logo; as outras tentam sem ele e, se o servidor responder 401,
 // pede-se uma vez e repete-se. Chamadas `quiet` (segundo plano) nunca abrem o ecrã do código.
-const GUARDED = new Set(['am-data', 'am-brief', 'am-diary', 'cs-dash', 'cs-examples', 'cs-vision']);
+const GUARDED = new Set(['am-data', 'am-brief', 'am-diary', 'cs-examples', 'cs-vision']);
 async function call(name, opts = {}, retried = false) {
   const { timeout = 25000, quiet = false, raw = false, ...o } = opts;   // raw: devolve a Response (para streaming)
   const guardedNew = GUARDED.has(String(name).split('?')[0]);
@@ -3619,78 +3539,6 @@ setInterval(() => { if (!document.hidden && !$('v-watch').hidden && !wls.det) { 
 wlPull();   // ao abrir a app: envia as listas deste dispositivo (1.ª vez) ou recebe as do servidor
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - wsy.at > 15000) wlPull(); });
 
-/* ── Laboratório (CryptoScan) ────────────────────────────────────────────────── */
-const bot = { d: null, at: 0, busy: false };
-async function loadBot(force = false) {
-  if (bot.busy || (!force && bot.d && Date.now() - bot.at < 60000)) { if (bot.d) botPaint(); return; }
-  bot.busy = true; $('botRef').disabled = true; $('botAt').textContent = 'A atualizar…';
-  try {
-    bot.d = await call('cs-dash', { timeout: 20000 }); bot.at = Date.now();
-    botPaint();
-    $('botAt').textContent = 'Atualizado ' + ago(bot.at);
-  } catch (e) {
-    $('botAt').textContent = '';
-    if (!bot.d) $('botBody').innerHTML = `<div class="card"><div class="empty">Não foi possível carregar: ${esc(e.message)}</div></div>`;
-    else $('botAt').textContent = 'Falhou a atualização: ' + e.message;
-  } finally { bot.busy = false; $('botRef').disabled = false; }
-}
-// Repinta sem fechar as secções que o utilizador abriu (o refresh automático corre a cada 2 min).
-function botPaint() {
-  const open = [...$('botBody').querySelectorAll('details')].map(x => x.open);
-  $('botBody').innerHTML = AMB.render(bot.d, Date.now(), { foot: false });
-  $('botBody').querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
-  $('botFoot').innerHTML = AMB.foot(bot.d);
-  $('botSim').hidden = false;
-  $('botRisk').innerHTML = AMB.riskCard(bot.d.risk, Date.now());
-  $('botCalc').hidden = false;
-  if (!$('botCalcBody').querySelector('#calcE')) calcPaint(true); else calcPaint(false);
-}
-/* Calculadora de posição: o tamanho sai do stop (1 R com custos). Só cálculo local; nada é enviado à Bybit. */
-const bcalc = { side: 'long', entry: '', stop: '', target: '' };
-const calcNum = v => String(v || '').replace(/\s/g, '').replace(',', '.');
-function calcPaint(full) {
-  if (full) $('botCalcBody').innerHTML = AMB.calcControls(bcalc);
-  const rules = bot.d && bot.d.risk && bot.d.risk.rules, last = bot.d && bot.d.risk && (bot.d.risk.checks || []).find(c => c.status !== 'erro');
-  $('calcOut').innerHTML = AMB.calcResult(rules, { side: bcalc.side, entry: calcNum(bcalc.entry), stop: calcNum(bcalc.stop), target: calcNum(bcalc.target) }, last && last.status);
-}
-$('botCalcBody').addEventListener('input', e => {
-  const k = { calcE: 'entry', calcS: 'stop', calcT: 'target' }[e.target.id]; if (!k) return;
-  bcalc[k] = e.target.value; calcPaint(false);
-});
-$('botCalcBody').addEventListener('click', e => {
-  const b = e.target.closest('[data-cside]'); if (!b) return;
-  bcalc.side = b.dataset.cside; $('botCalcBody').querySelectorAll('[data-cside]').forEach(x => x.classList.toggle('on', x === b)); calcPaint(false);
-});
-/* Simulador "e se…": pedido à parte (cs-dash?sim=1) só quando se abre; os controlos não mexem no bot. */
-const bsim = { d: null, h: 24, scope: 'core', k: null, busy: false };
-async function simLoad() {
-  if (bsim.busy) return; bsim.busy = true;
-  try {
-    bsim.d = await call(`cs-dash?sim=1&h=${bsim.h}`, { timeout: 25000 });
-    if (!bsim.k) bsim.k = { ...AMB.simDefaults(bsim.d) };
-    simPaint(true);
-  } catch (e) { $('botSimBody').innerHTML = `<div class="empty">Não foi possível carregar: ${esc(e.message)}</div>`; }
-  finally { bsim.busy = false; }
-}
-function simPaint(full) {
-  const b = $('botSimBody');
-  if (full || !b.querySelector('.bsimc')) b.innerHTML = AMB.simControls(bsim.k, bsim.scope, bsim.h) + '<div id="simOut"></div>';
-  $('simOut').innerHTML = AMB.simResult(bsim.d, bsim.k, bsim.scope);
-}
-$('botSim').addEventListener('toggle', () => { if ($('botSim').open && !bsim.d) simLoad(); });
-$('botSimBody').addEventListener('input', e => {
-  const t = e.target, k = bsim.k; if (!k) return;
-  if (t.id === 'simScore') k.score = +t.value; else if (t.id === 'simConf') k.conf = +t.value;
-  else if (t.id === 'simStop') k.stop = +t.value; else if (t.id === 'simLiq') k.liq = t.checked; else return;
-  const v = $(t.id + 'V'); if (v) v.textContent = t.id === 'simStop' ? (+t.value).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + '%' : t.id === 'simConf' ? (+t.value).toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t.value;
-  simPaint(false);
-});
-$('botSimBody').addEventListener('click', e => {
-  const t = e.target.closest('button'); if (!t) return;
-  if (t.id === 'simReset') { bsim.k = { ...AMB.simDefaults(bsim.d) }; simPaint(true); }
-  else if (t.dataset.scope) { bsim.scope = t.dataset.scope; simPaint(true); }
-  else if (t.dataset.h) { bsim.h = +t.dataset.h; bsim.d = null; $('botSimBody').querySelectorAll('[data-h]').forEach(x => x.classList.toggle('on', x === t)); simLoad(); }
-});
 /* ── Simulador de entradas (Lab) ─────────────────────────────────────────────
    Gráfico histórico com o futuro escondido: o utilizador avança vela a vela, marca entrada/stop/alvos e o porquê, e revela.
    A resolução usa velas de 5 min (3 min se a entrada for em 3m) depois do momento da decisão; regras e custos em lib/sim.js.
@@ -3892,7 +3740,8 @@ function exListPaint() {
       <div class="mut">${esc(o.status || '—')}</div><div class="num ${o.R > 0 ? 'pos' : o.R < 0 ? 'neg' : ''}"><b>${o.R != null ? fR(o.R) : '—'}</b></div><button class="x" data-exdel="${x.id}" aria-label="Apagar exemplo" title="Apagar">×</button></div>`; }).join('')}`;
 }
 $('exCoins').innerHTML = EX_COINS.map(c => `<option value="${c}">`).join('');
-$('botEx').addEventListener('toggle', () => { if (!$('botEx').open) { exStop(); return; } if (!ex.list) exListLoad(); if (!ex.aiList) aiListLoad(); if (!ex.past.length) exRandom(); else exPaint(false); });
+// Ao abrir o separador Lab: carrega as listas e um gráfico (só da primeira vez).
+function exEnsure() { if (!ex.list) exListLoad(); if (!ex.aiList) aiListLoad(); if (!ex.past.length) exRandom(); else exPaint(false); }
 $('exRnd').onclick = () => exRandom();
 $('exBlind').onchange = e => { ex.blind = e.target.checked; $('exManual').hidden = ex.blind; if (ex.past.length) exPaint(false); };
 $('exLoad').onclick = async () => {
@@ -4199,8 +4048,6 @@ $('exLive').onclick = () => exLive();
 $('exAiFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) exAiExt(f); };
 $('exAiOut').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id === 'exAiRev') exAiReveal(); });
 $('exAiList').addEventListener('click', e => { const r = e.target.closest('[data-aiopen]'); if (r) aiOpen(+r.dataset.aiopen); });
-$('botRef').onclick = () => loadBot(true);
-setInterval(() => { if (!document.hidden && !$('v-bot').hidden) loadBot(true); }, 120000);
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif', 'bot'];
 function go(t) {
@@ -4213,7 +4060,7 @@ function go(t) {
   if (t === 'news') loadNews();
   if (t === 'whatif') { renderWhatIf(); rkLoad(); }
   if (t === 'watch') openWatch();
-  if (t === 'bot') loadBot();
+  if (t === 'bot') exEnsure(); else exStop();
   window.scrollTo({ top: 0 });
 }
 $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
