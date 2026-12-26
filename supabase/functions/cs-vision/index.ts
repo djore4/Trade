@@ -4,6 +4,7 @@
 // POST { action }:
 //   analyze { model, mode, image: { media_type, data }, symbol?, tf?, t_dec?, blind?, scale?, ref_px?, thr?, series?, feats?, note?, user_plan? }
 //           user_plan: num duelo, o plano do utilizador fica registado com a análise (antes de se saber o resultado)
+//           analysis.forcado: o trade que a IA faria se fosse obrigada a entrar (= trade quando há trade); pontuado à parte
 //           -> { id, analysis, usage, cost_usd, model_served, thr }   (thr = limiares usados: ref ± 0,6·ATR, h = 4)
 //           mode 'hist' | 'live': velas e limiares obrigatórios; 'ext': só a imagem (não é pontuada automaticamente).
 //           Os preços em series/feats já vêm na escala mostrada ao modelo (preço real × scale); thr e ref_px vêm em preço real.
@@ -55,6 +56,7 @@ Regras do trade:
 - Até 3 alvos em níveis estruturais; as frações somam 1. stop_para_entrada = true move o stop para a entrada depois do 1.º alvo.
 - O trade fecha à força ${H} h depois da decisão: escolhe alvos que se possam atingir nesse tempo. Depois de um stop não se volta a entrar.
 - Com "sem_trade": tipo "mercado", entrada, stop = null, alvos vazios, validade_h 0, confianca 0.
+- "se_forcado": o trade que farias se fosses OBRIGADO a entrar agora (long ou short, nunca sem trade), com as mesmas regras. Serve para recolher dados quando dizes "sem_trade": é registado e pontuado à parte, e não conta na avaliação principal, por isso a tua decisão principal não deve mudar por causa dele. Se propuseste um trade, repete-o aqui.
 
 Leitura:
 - Os números são a verdade dos preços; a imagem serve para ler padrões, zonas, volume e o RSI. Não inventes níveis que os dados não mostram. Dá todos os preços na escala em que os recebes.
@@ -65,7 +67,7 @@ Leitura:
 
 const SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['resumo', 'estrutura', 'pontos', 'niveis', 'cenarios', 'trade', 'riscos'],
+  required: ['resumo', 'estrutura', 'pontos', 'niveis', 'cenarios', 'trade', 'riscos', 'se_forcado'],
   properties: {
     resumo: { type: 'string' },
     estrutura: { type: 'string' },
@@ -91,6 +93,19 @@ const SCHEMA = {
         confianca: { type: 'integer' },
       } },
     riscos: { type: 'array', items: { type: 'string' } },
+    se_forcado: { type: 'object', additionalProperties: false,
+      required: ['acao', 'tipo', 'entrada', 'stop', 'alvos', 'stop_para_entrada', 'validade_h', 'setup', 'porque'],
+      properties: {
+        acao: { type: 'string', enum: ['long', 'short'] },
+        tipo: { type: 'string', enum: ['limite', 'mercado'] },
+        entrada: { type: ['number', 'null'] },
+        stop: { type: 'number' },
+        alvos: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['preco', 'fracao'], properties: { preco: { type: 'number' }, fracao: { type: 'number' } } } },
+        stop_para_entrada: { type: 'boolean' },
+        validade_h: { type: 'number' },
+        setup: { type: 'string' },
+        porque: { type: 'string' },
+      } },
   },
 };
 
@@ -154,24 +169,30 @@ function tidy(a: any, scale: number) {
   const cen = (['alta', 'lateral', 'baixa'] as const).map(n => ({ nome: n, prob: Math.max(0, Math.min(100, fin(sc[n]?.prob) ? sc[n].prob : BASE[n])), caminho: str(sc[n]?.caminho, 600), gatilho: str(sc[n]?.gatilho, 400) }));
   const tot = cen.reduce((s, c) => s + c.prob, 0) || 1;
   cen.forEach(c => { c.prob = Math.round((c.prob * 1000) / tot) / 10; });
-  const t = a.trade || {};
-  let acao = ['long', 'short'].includes(t.acao) ? t.acao : 'sem_trade';
-  const alvos = (Array.isArray(t.alvos) ? t.alvos : []).filter((x: any) => px(x?.preco) != null && fin(x?.fracao) && x.fracao > 0).slice(0, 3);
-  const ft = alvos.reduce((s: number, x: any) => s + x.fracao, 0);
-  const stop = px(t.stop);
-  if (acao !== 'sem_trade' && (stop == null || !alvos.length)) acao = 'sem_trade';
-  const trade = acao === 'sem_trade'
-    ? { acao, tipo: 'mercado', entrada: null, stop: null, alvos: [], stop_para_entrada: false, validade_h: 0, setup: str(t.setup, 120), invalidacao: str(t.invalidacao, 400), porque: str(t.porque, 1200), confianca: 0 }
-    : { acao, tipo: t.tipo === 'limite' ? 'limite' : 'mercado', entrada: t.tipo === 'limite' ? px(t.entrada) : null, stop,
-        alvos: alvos.map((x: any) => ({ preco: px(x.preco), fracao: Math.round((x.fracao / ft) * 1000) / 1000 })),
-        stop_para_entrada: !!t.stop_para_entrada, validade_h: Math.max(0.25, Math.min(VALID_MAX, fin(t.validade_h) ? t.validade_h : 2)),
-        setup: str(t.setup, 120), invalidacao: str(t.invalidacao, 400), porque: str(t.porque, 1200), confianca: Math.max(0, Math.min(100, fin(t.confianca) ? Math.round(t.confianca) : 50)) };
-  if (trade.tipo === 'limite' && trade.entrada == null) trade.tipo = 'mercado';
+  const norm = (t: any) => {
+    let acao = ['long', 'short'].includes(t.acao) ? t.acao : 'sem_trade';
+    const alvos = (Array.isArray(t.alvos) ? t.alvos : []).filter((x: any) => px(x?.preco) != null && fin(x?.fracao) && x.fracao > 0).slice(0, 3);
+    const ft = alvos.reduce((s: number, x: any) => s + x.fracao, 0);
+    const stop = px(t.stop);
+    if (acao !== 'sem_trade' && (stop == null || !alvos.length)) acao = 'sem_trade';
+    const tr = acao === 'sem_trade'
+      ? { acao, tipo: 'mercado', entrada: null, stop: null, alvos: [], stop_para_entrada: false, validade_h: 0, setup: str(t.setup, 120), invalidacao: str(t.invalidacao, 400), porque: str(t.porque, 1200), confianca: 0 }
+      : { acao, tipo: t.tipo === 'limite' ? 'limite' : 'mercado', entrada: t.tipo === 'limite' ? px(t.entrada) : null, stop,
+          alvos: alvos.map((x: any) => ({ preco: px(x.preco), fracao: Math.round((x.fracao / ft) * 1000) / 1000 })),
+          stop_para_entrada: !!t.stop_para_entrada, validade_h: Math.max(0.25, Math.min(VALID_MAX, fin(t.validade_h) ? t.validade_h : 2)),
+          setup: str(t.setup, 120), invalidacao: str(t.invalidacao, 400), porque: str(t.porque, 1200), confianca: Math.max(0, Math.min(100, fin(t.confianca) ? Math.round(t.confianca) : 50)) };
+    if (tr.tipo === 'limite' && tr.entrada == null) tr.tipo = 'mercado';
+    return tr;
+  };
+  const trade = norm(a.trade || {});
+  // o trade que faria se fosse obrigada a entrar: igual ao principal quando há trade; null se vier inválido
+  const f = trade.acao !== 'sem_trade' ? trade : norm({ ...(a.se_forcado || {}), confianca: 0 });
+  const forcado = f.acao === 'sem_trade' ? null : f;
   return {
     resumo: str(a.resumo, 1200), estrutura: str(a.estrutura, 1200),
     pontos: (Array.isArray(a.pontos) ? a.pontos : []).slice(0, 8).map((p: any) => ({ titulo: str(p?.titulo, 120), texto: str(p?.texto, 600), peso: ['alto', 'medio', 'baixo'].includes(p?.peso) ? p.peso : 'medio' })),
     niveis: (Array.isArray(a.niveis) ? a.niveis : []).filter((n: any) => px(n?.preco) != null).slice(0, 8).map((n: any) => ({ preco: px(n.preco), tipo: ['suporte', 'resistencia', 'liquidez', 'invalidacao'].includes(n.tipo) ? n.tipo : 'suporte', nota: str(n.nota, 200) })),
-    cenarios: cen, trade,
+    cenarios: cen, trade, forcado,
     riscos: (Array.isArray(a.riscos) ? a.riscos : []).slice(0, 6).map((r: unknown) => str(r, 300)),
   };
 }

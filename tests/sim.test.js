@@ -205,3 +205,17 @@ test('trioSummary: comparação emparelhada tu vs cada modelo, sem os gráficos 
   assert.equal(S.trioSummary([old], null, 12).charts, 1);
   assert.equal(S.aiSummary([old], 4).n, 0); assert.equal(S.aiSummary([old], 12).n, 1);
 });
+
+test('trioSummary: "obrigada a entrar" conta o trade forçado só nos sem trade', () => {
+  const mk = (id, key, trade, forced, uR) => ({ id, model: 'claude-haiku-5-5', user_plan: { trio_key: key },
+    outcome: { brier: 0.6, brierBase: 0.64, horizon_h: 4, trade, ...(forced ? { forced } : {}), user_h: { status: 'stop', R: uR, rnd: 0 } } });
+  const calls = [mk(1, 'a', { status: 'sem trade', R: 0 }, { status: 'alvo', R: 2 }, -1),
+    mk(2, 'b', { status: 'stop', R: -1 }, null, 1),
+    mk(3, 'c', { status: 'sem trade', R: 0 }, { status: 'sem entrada', R: null }, 0)];
+  const h = S.trioSummary(calls).models.haiku;
+  assert.equal(h.n, 3); assert.equal(h.noTrade, 2); assert.equal(h.forcedN, 2);
+  assert.ok(Math.abs(h.aiR - (-1 / 3)) < 1e-12);            // sem trade = 0
+  assert.ok(Math.abs(h.aiRf - (1 / 3)) < 1e-12);            // 2 + (−1) + 0 (não entrou)
+  assert.ok(Math.abs(h.diffF - ((2 + 1) + (-1 - 1) + 0) / 3) < 1e-12);
+  assert.deepEqual(S.trioSummary(calls).keys.sort(), ['a', 'b', 'c']);
+});
