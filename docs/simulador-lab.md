@@ -8,7 +8,7 @@ Esta fase acrescenta seis ferramentas. Antes de revelar, todas usam só dados at
 A primeira versão punha todas as ferramentas à vista ao mesmo tempo, e o ecrã ficava difícil de usar. Agora é um fluxo guiado:
 
 1. **Ler.** Aparecem o gráfico, os níveis automáticos e uma linha com a taxa de base dos momentos parecidos. Podes esperar velas ou pedir a leitura da IA. A leitura é opcional porque custa dinheiro e porque, se a vires, o duelo deixa de fazer sentido.
-2. **Marcar.** Tocas no gráfico duas vezes: primeiro no stop, depois no alvo. O lado sai do stop: abaixo do preço é long, acima é short. Os preços exatos, a ordem limite, a alavancagem, as etiquetas e as notas ficam em "Detalhes".
+2. **Marcar.** Tocas no gráfico duas vezes: primeiro no stop, depois no alvo. O lado sai do stop: abaixo do preço é long, acima é short. A alavancagem está à vista por baixo do gráfico (ver "Alavancagem"). Os preços exatos, a ordem limite, as etiquetas e as notas ficam em "Detalhes".
 3. **Jogar.** Escolhes entre vela a vela, resultado já e contra a IA.
 
 Pormenores:
@@ -137,11 +137,31 @@ Cada trade que jogas (resultado já ou vela a vela) manda o mesmo gráfico ao So
 
 - **O que recebem:** a imagem do gráfico e as velas de 4h, 1h, 15m e 5m no momento da tua decisão, às cegas (moeda, data e escala escondidas). A imagem é tirada antes de o futuro aparecer. Os modelos **não veem o teu plano**; ele fica registado com cada análise (`user_plan`, com `trio_key`) antes de se saber o resultado.
 - **Mesmo horizonte:** cada IA é avaliada nas 4 h seguintes (fecho a mercado às 4 h). O teu plano também é resolvido nessas mesmas 4 h (`outcome.user_h`; `user12` nas antigas), e o acaso com a tua geometria serve de base. Se a app fechar antes de a comparação pontuar, a lista pontua-a depois, também com o teu plano. O teu resultado real (até 5 dias, com a tua gestão) aparece à parte.
+- **O trade só abre depois de as IAs responderem** (desde 27 dez 2026). Com a comparação ligada, "Ver o resultado já" e "Vela a vela" ficam à espera das leituras (30 a 90 s; o Opus pode levar até 2 min), com o estado de cada modelo e os segundos. Se um modelo falhar, o trade abre na mesma. Antes, se avançasses depressa, o pedido podia não chegar e o gráfico ficava sem comparação.
 - **Sem influência na gestão:** as respostas só aparecem quando o teu trade acaba. Durante o vela a vela vês só o estado ("a ler", ✓, falhou).
 - **Comparação limpa:** se pediste a leitura de uma IA no passo 1, o gráfico é comparado na mesma, mas fica fora do resumo (`seen_ai`), porque já não decidiste sozinho.
-- **Resumo** (na calibração do analista IA): por modelo, o R médio, a diferença emparelhada **IA − tu** nos mesmos gráficos (± 2 erros-padrão; `*` quando a diferença é maior do que o erro) e o skill dos cenários. "Sem trade" conta 0 R. A conta está em `AMX.trioSummary` (lib/sim.js), com teste.
+- **"Se fosse obrigada a entrar"** (desde 27 dez 2026). Quando uma IA diz "sem trade", o registo oficial continua a ser esse (0 R). Mas o `cs-vision` pede também o trade que faria se tivesse de entrar (`se_forcado` no esquema, `analysis.forcado` gravado; é o próprio trade quando há trade). É pontuado à parte (`outcome.forced`) e aparece no cartão e no resumo ("obrigada a entrar"). Serve para ter dados quando a IA se abstém, sem contaminar a métrica principal. Limite: um trade forçado mede a leitura da IA num gráfico que ela própria achou mau. Não é a mesma coisa que um trade escolhido, e não se mistura com ele.
+- **Resumo** (em "Os teus exemplos", desde 27 dez 2026): o teu resultado real, o teu plano fechado às 4 h e, por modelo, o R médio, a diferença emparelhada **IA − tu** nos mesmos gráficos (± 2 erros-padrão; `*` quando a diferença é maior do que o erro) e o skill dos cenários. "Sem trade" conta 0 R. A conta está em `AMX.trioSummary` (lib/sim.js), com teste.
 - **Custo:** ≈ 0,07 $ por trade com o Sonnet e o Haiku (≈ 0,06 + 0,004), mais ≈ 0,13 $ quando pedes o Opus. Desliga-se no passo 3, com "comparar com as IAs"; a escolha fica guardada.
 - O botão "⚔️ Contra a IA" (duelo com 1 modelo) saiu: a comparação com as IAs substitui-o. Os duelos antigos continuam a aparecer nos exemplos.
+
+Cada exemplo da lista mostra também, na mesma linha, o R de cada IA nesse gráfico (e o "obrigada" quando disse sem trade), a alavancagem e a % da margem.
+
+## Alavancagem (desde 27 dez 2026)
+
+Está à vista no passo 2, com botões 5×, 10×, 20× e 25× e um campo para outra (1 a 100). A escolha fica guardada e aparece no passo 3, no resultado e em cada exemplo. Com o stop para lá do preço de liquidação, o plano não avança.
+
+- **"Ao calhas":** a ferramenta sorteia 5, 10, 20 ou 25× em cada gráfico e não deixa mudar (`extra.lev_mode = 'calhas'`). Serve para a alavancagem ser a única coisa que varia. Se a escolheres tu, a alavancagem fica misturada com a tua confiança no gráfico e a comparação não diz nada.
+- **O que se mede:** em R a alavancagem não muda nada (o R é o resultado a dividir pelo risco até ao stop). Muda a % da margem e a distância à liquidação. A pergunta útil é se marcas o stop de outra maneira quando a alavancagem sobe. Por isso, "Os teus exemplos" mostra, por alavancagem, o n.º de trades, o stop médio (% do preço), o R médio e a % da margem.
+- Precisa de umas dezenas de trades em cada nível para se ler alguma coisa.
+
+## As IAs acertam? (antes "Calibração do analista IA")
+
+Cada leitura dá três probabilidades para as 4 h seguintes: alta (fecho acima de preço + 0,6 ATR do 1h), baixa (abaixo de preço − 0,6 ATR) e lateral (entre os dois). Também propõe um trade, ou nenhum. A secção mostra, por modelo:
+
+- **Acertou:** em quantas leituras o cenário mais provável foi o que aconteceu, contra 44% de dizer sempre "lateral".
+- **Probabilidades:** quanto o erro das probabilidades (índice de Brier) é menor do que o de repetir sempre as médias 28/44/28. +10% = 10% menos erro; 0% = não sabe mais do que as médias. O ± é a margem de erro: com o intervalo a apanhar o 0, não há prova de que saiba alguma coisa. Ao lado, um veredicto em palavras.
+- **Trades:** o R médio dos trades que propôs e entraram, com custos, fechados às 4 h.
 
 **Quanto é preciso para concluir:** a diferença entre modelos, ou entre ti e um modelo, só se lê com uns 50 gráficos ou mais. O Opus só é comparado nos gráficos em que o pediste, por isso vai ter menos. Com 3 modelos há 3 comparações; uma delas pode parecer significativa por acaso. Uma diferença só conta se se mantiver nos 50 gráficos seguintes.
 
