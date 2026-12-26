@@ -501,7 +501,30 @@ body.ai-open{overflow:hidden}
 .exlv span button{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;padding:0 4px;cursor:pointer}
 .exmg{border:1px solid var(--blue);border-radius:12px;padding:10px;margin:10px 0}.exmg .exbar{margin:6px 0 0}
 .exlog{font-size:12px;line-height:1.6;margin-top:6px}.exduel{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,auto);gap:4px 12px;font-size:13px;margin:6px 0}
+#exBody [hidden]{display:none!important}
 .exsimb{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:4px 0}.exsimb i{display:block;height:100%}
+.exsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+.exsteps button{display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 6px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--mut);font:inherit;font-size:13.5px;font-weight:650;cursor:pointer}
+.exsteps button i{font-style:normal;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;border:1.5px solid currentColor;font-size:11.5px}
+.exsteps button.on{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card2))}
+.exsteps button.on i{background:var(--accent);border-color:var(--accent);color:#fff}
+.exsteps button.done{color:var(--text)}.exsteps button:disabled{opacity:.45;cursor:default}
+.exhdr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.exadv{margin-top:8px}.exadv[hidden]{display:none}
+.exguide{border-radius:12px;padding:12px;background:var(--card2);margin:10px 0;font-size:13.5px;line-height:1.55}
+.exguide p{margin:0 0 8px}.exguide .exact{margin-top:8px}
+.exguide .btn.big{font-size:14.5px;padding:10px 16px}
+.exchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.exchips .pill.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card2))}
+.exchips .pill b{font-weight:700}
+.exhint{font-size:12px;color:var(--mut);margin:4px 0}
+.exmore,.exdet{border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.exmore>summary,.exdet>summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:650;list-style:none}
+.exmore>summary::-webkit-details-marker,.exdet>summary::-webkit-details-marker{display:none}
+.exmore>summary::before,.exdet>summary::before{content:"▸ ";color:var(--mut)}.exmore[open]>summary::before,.exdet[open]>summary::before{content:"▾ "}
+.exmore>summary .mut,.exdet>summary .mut{font-weight:400;font-size:12px}
+.exmore>div,.exdet>div{padding:0 12px}.exmore[open],.exdet[open]{padding-bottom:6px}
+.exsim1{font-size:13px;margin:6px 0;line-height:1.5}.exsim1 button{border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;padding:0 2px}
 @media (min-width:900px){#exChart{height:470px}}
 .exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:10px 0 4px}
 .exgrid label{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
@@ -515,6 +538,7 @@ body.ai-open{overflow:hidden}
 .exact{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .exlist .hrow{grid-template-columns:minmax(0,1fr) auto auto}
 .aibox{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 4px}
+.aibox:has(#exAiOut:empty){border:0;padding:0}
 .aibox select{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font:inherit;font-size:12.5px;max-width:100%}
 .aicard{border-radius:12px;background:var(--card2);padding:12px;margin-top:8px;font-size:13px;line-height:1.5}
 .aihd2{display:flex;gap:10px;align-items:center;margin-bottom:8px}
@@ -760,37 +784,39 @@ body.ai-open{overflow:hidden}
     </div>
   </main>
 
-  <!-- ══ LABORATÓRIO (simulador de entradas e analista IA) ══ -->
+  <!-- ══ LABORATÓRIO (simulador de entradas em 3 passos: ler, marcar, jogar) ══ -->
   <main class="view" id="v-bot" hidden>
-    <div class="labhd"><h2>Simulador de entradas</h2><span class="mut">Gráfico histórico com o futuro escondido: marca a tua entrada (ou pede a leitura da IA) e revela o que aconteceu.</span></div>
+    <div class="labhd"><h2>Simulador de entradas</h2><span class="mut">Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.</span></div>
       <section class="card" id="exBody">
-        <div class="exbar">
-          <button class="btn" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲 Gráfico ao acaso</button>
-          <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBlind" checked> às cegas</label>
-          <span id="exManual" hidden><input id="exSym" placeholder="BTCUSDT" list="exCoins" aria-label="Moeda"><input id="exDate" type="datetime-local" aria-label="Momento" min="2021-01-01T00:00" max="2026-05-10T00:00"> <button class="pill" id="exLoad">Carregar</button></span>
-          <datalist id="exCoins"></datalist>
-        </div>
-        <div class="exhd"><span id="exTitle" class="mut">Carrega um gráfico para começar.</span><span class="seg" id="exTf"><button data-tf="D">1D</button><button data-tf="240" class="on">4h</button><button data-tf="60">1h</button><button data-tf="15">15m</button><button data-tf="5">5m</button><button data-tf="3">3m</button></span></div>
+        <div class="exsteps" id="exSteps"><button data-go="1"><i>1</i>Ler</button><button data-go="2"><i>2</i>Marcar</button><button data-go="3"><i>3</i>Jogar</button></div>
+        <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="seg" id="exTf"><button data-tf="D">1D</button><button data-tf="240" class="on">4h</button><button data-tf="60">1h</button><button data-tf="15">15m</button><button data-tf="5">5m</button><button data-tf="3">3m</button></span><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲 Outro</button></span></div>
         <div class="exwrap"><div id="exChart"></div><canvas id="exVp" aria-hidden="true"></canvas></div><div id="exRsi"></div>
         <div id="exOiBox" hidden><div class="exhd" style="margin:4px 0 0"><span class="mut" style="font-size:12px" id="exOiInfo">Open interest</span></div><div id="exOi"></div></div>
-        <div class="exbar" style="margin-top:8px"><span class="mut" style="font-size:12px">Avançar:</span><button class="pill" data-step="1">+1 vela</button><button class="pill" data-step="5">+5</button><button class="pill" data-step="20">+20</button><button class="pill" id="exPlay">▶</button></div>
-        <div id="exTools"></div>
+        <div class="exbar exadv" id="exAdv"><span class="mut" id="exAdvL">Esperar:</span><button class="pill" data-step="1">+1 vela</button><button class="pill" data-step="5">+5</button><button class="pill" data-step="20">+20</button><button class="pill" id="exPlay" aria-label="Avançar sozinho">▶</button></div>
+        <div id="exOut"></div>
+        <div id="exGuide"></div>
         <div id="exSim"></div>
         <div class="aibox" id="exAi">
-          <div class="exbar"><b style="font-size:13px">🧠 Analista IA</b>
-            <select id="exAiModel" aria-label="Modelo"><option value="opus">Opus 5.6 · mais capaz (≈0,11 $)</option><option value="sonnet">Sonnet 5.6 · intermédio (≈0,05 $)</option><option value="haiku">Haiku 5.5 · económico (≈0,003 $)</option></select>
-            <input id="exAiNote" placeholder="Foco ou pergunta para a IA (opcional)" maxlength="1000" style="flex:1;min-width:160px"></div>
-          <div class="exbar"><button class="btn" id="exAiGo" title="Snapshot deste gráfico + velas de 4h, 1h, 15m e 5m">🧠 Analisar este gráfico</button>
-            <button class="pill" id="exLive" title="Carrega o mercado de agora; o resultado sai 12 h depois">📡 Ao vivo</button>
-            <label class="pill" for="exAiFile" style="cursor:pointer" title="Print de outra aplicação: só análise, não é pontuada">📷 Imagem externa</label><input type="file" id="exAiFile" accept="image/*" hidden></div>
+          <div class="exbar" id="exAiBar"><button class="pill" id="exAiGo" title="A IA lê este gráfico (às cegas) e propõe um trade ou nenhum">🧠 Pedir a leitura da IA</button>
+            <select id="exAiModel" aria-label="Modelo"><option value="opus">Opus 5.6 · ≈0,11 $</option><option value="sonnet">Sonnet 5.6 · ≈0,05 $</option><option value="haiku">Haiku 5.5 · ≈0,003 $</option></select></div>
           <div id="exAiOut"></div>
         </div>
         <div id="exPlan"></div>
         <div id="exMg"></div>
-        <div id="exOut"></div>
+        <details class="exmore" id="exMore"><summary>Mais ferramentas <span class="mut">níveis, volume, open interest, zona de entrada, opções</span></summary>
+          <div id="exTools"></div>
+          <div class="exbar"><span class="mut" style="font-size:12px">Gráfico:</span>
+            <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBlind" checked> às cegas (moeda e data escondidas)</label>
+            <span id="exManual" hidden><input id="exSym" placeholder="BTCUSDT" list="exCoins" aria-label="Moeda"><input id="exDate" type="datetime-local" aria-label="Momento" min="2021-01-01T00:00" max="2026-05-10T00:00"> <button class="pill" id="exLoad">Carregar</button></span>
+            <datalist id="exCoins"></datalist></div>
+          <div class="exbar"><span class="mut" style="font-size:12px">IA:</span>
+            <input id="exAiNote" placeholder="Pergunta ou foco para a IA (opcional)" maxlength="1000" style="flex:1;min-width:160px">
+            <button class="pill" id="exLive" title="Mercado de agora; o resultado sai 12 h depois">📡 Ao vivo</button>
+            <label class="pill" for="exAiFile" style="cursor:pointer" title="Print de outra aplicação: só leitura, não é pontuada">📷 Imagem externa</label><input type="file" id="exAiFile" accept="image/*" hidden></div>
+        </details>
       </section>
-      <section class="card exlist" id="exAiList"><div class="empty">A carregar as análises da IA…</div></section>
       <section class="card exlist" id="exList"><div class="empty">Sem exemplos guardados.</div></section>
+      <section class="card exlist" id="exAiList"><div class="empty">A carregar as análises da IA…</div></section>
   </main>
 </div>
 
@@ -3562,7 +3588,8 @@ const EX_TAGS = ['divergência RSI', 'volume alto', 'suporte', 'resistência', '
 const ex = { sym: '', tf: '240', now: 0, past: [], fut: [], blind: true, seen: new Set(), lev: 10, tags: new Set(), notes: '',
   plan: { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false },
   mark: null, out: null, list: null, busy: false, play: null, chart: null, lines: [],
-  levels: [], zone: {}, zoom: null, mg: null, duel: null, sim: null, vp: false, autoLv: false, oiOn: false, oi: null, lvLines: [] };
+  levels: [], zone: {}, zoom: null, mg: null, duel: null, sim: null, vp: false, autoLv: store.get('ex_autolv', true), oiOn: false, oi: null, lvLines: [],
+  step: 1, detOpen: false, simOpen: false, duelErr: '' };
 const exTfS = tf => AMX.TF[tf];
 const exNum = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
 async function exFetch(sym, tf, start, end, limit) {
@@ -3580,11 +3607,13 @@ async function exLoadTf(tf) {
 }
 async function exStart(sym, now) {
   ex.sym = sym; ex.now = now; ex.seen = new Set(); ex.out = null; ex.mark = null; ex.tags = new Set(); ex.notes = '';
-  ex.levels = []; ex.zone = {}; ex.zoom = null; ex.mg = null; ex.duel = null; ex.sim = null; ex.oi = null; $('exSim').innerHTML = ''; $('exMg').innerHTML = '';
+  ex.levels = []; ex.zone = {}; ex.zoom = null; ex.mg = null; ex.duel = null; ex.sim = null; ex.oi = null; $('exSim').innerHTML = ''; $('exMg').innerHTML = ''; $('exOut').innerHTML = '';
+  ex.step = 1; ex.duelErr = ''; ex.zoneMsg = ''; ex.gen = (ex.gen || 0) + 1; ex.simBusy = null;
   ex.live = false; if (ex.ai) { ex.ai = null; aiLinesClear(); $('exAiOut').innerHTML = ''; }
   ex.plan = { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false };
   await exLoadTf(ex.tf);
   exPaint(true); exPlanPaint(); toolsPaint();
+  simGo();   // taxa de base de momentos parecidos, numa linha (não custa nada: é local)
 }
 async function exRandom() {
   if (ex.busy) return; ex.busy = true; exStop(); $('exTitle').textContent = 'A procurar um gráfico…';
@@ -3621,11 +3650,14 @@ function exChartInit() {
     if (!ex.mark || !p || !p.point) return;
     const px = ex.candle.coordinateToPrice(p.point.y); if (px == null) return;
     const v = +px.toPrecision(6), mk = ex.mark; ex.mark = null;
-    if (mk === 'lvl') { const c = ex.past[ex.past.length - 1].c; ex.levels.push({ px: v, kind: v < c ? 'suporte' : 'resistencia' }); toolsPaint(); return; }
-    if (mk === 'z1' || mk === 'z2') { ex.zone[mk] = v; toolsPaint(); return; }
+    const resume = () => { if (ex.step === 2 && !ex.out && !ex.mg) ex.mark = exNextMark(); exPlanPaint(); };
+    if (mk === 'lvl') { const c = ex.past[ex.past.length - 1].c; ex.levels.push({ px: v, kind: v < c ? 'suporte' : 'resistencia' }); toolsPaint(); resume(); return; }
+    if (mk === 'z1' || mk === 'z2') { ex.zone[mk] = v; toolsPaint(); resume(); return; }
     if (mk === 'mstop') { mgAct({ kind: 'stop', px: v }); return; }
-    if (ex.out || ex.mg) { exPlanPaint(); return; }
+    if (ex.out || ex.mg || ex.step !== 2) { exPlanPaint(); return; }
     if (mk === 'entry') { ex.plan.entry = v; ex.plan.type = 'limite'; } else ex.plan[mk] = v;
+    if (mk === 'stop' || mk === 'entry') exInferSide();
+    ex.mark = exNextMark();   // passa sozinho ao próximo preço por marcar
     exPlanPaint();
   });
   ex.chart.timeScale().subscribeVisibleLogicalRangeChange(() => vpDraw());
@@ -3668,7 +3700,7 @@ function exStep(n) {
   ex.past.push(...take); ex.now = take[take.length - 1].t + exTfS(ex.tf);
   if (ex.fut.length < 30) exLoadTf(ex.tf).then(() => exPaint(false)).catch(() => {});
   if (ex.mg) mgEval();
-  exPaint(false); exPlanPaint();
+  exPaint(false); exPlanPaint(); if (ex.sim && !ex.mg) simPaint();
   const n2 = ex.past.length, r = ex.chart.timeScale().getVisibleLogicalRange();
   if (r && r.to < n2 + 2) ex.chart.timeScale().setVisibleLogicalRange({ from: r.from + take.length, to: r.to + take.length });
 }
@@ -3684,20 +3716,21 @@ function exPlanPaint() {
   const plan = exPlanObj(), err0 = ref0 != null ? AMX.checkPlan(plan, ref0) : 'Carrega um gráfico.', err = lock && ref0 != null ? null : err0;
   const m = !err0 ? AMX.margin(plan, ref0, ex.lev) : null;
   const inp = (id, label, v, ph) => `<div><label for="${id}">${label}</label><input id="${id}" inputmode="decimal" value="${v != null ? esc(String(v).replace('.', ',')) : ''}" placeholder="${ph}"${dis}></div>`;
-  const mk = (k, t) => `<button class="pill${ex.mark === k ? ' on' : ''}" data-mark="${k}"${dis}>${t}</button>`;
+  const chip = (k, lab, v) => `<button class="pill${ex.mark === k ? ' on' : ''}" data-mark="${k}"${dis}>${lab}${v != null ? ' <b>' + pxFmt(v) + '</b>' : ''}</button>`;
+  const info = m ? `Arriscas <b>${fmt(m.stopPct, 2)}%</b> do preço até ao stop e o alvo paga <b>${fmt(m.rr, 1)}×</b> esse risco. A ${fmt(ex.lev, 0)}×: no stop perdes <b class="neg">${fmt(Math.abs(m.lossMargin), 1)}%</b> da margem, no alvo ganhas <b class="pos">+${fmt(m.gainMargin, 1)}%</b>${m.stopPct < 0.3 ? ' · <span class="neg">stop muito curto: os custos e o ruído comem-no</span>' : ''}${m.liqBeforeStop ? ` · <b class="neg">a ${fmt(ex.lev, 0)}× eras liquidado (~${fmt(m.liqPct, 1)}%) antes do stop</b>` : ''}`
+    : err && p.stop != null ? `<span class="neg">${esc(err)}</span>` : '';
   $('exPlan').innerHTML = `
-    <div class="exbar" style="margin-top:6px"><span class="seg" id="exSide"><button data-side="long" class="${p.side === 'long' ? 'on' : ''}"${dis}>Long</button><button data-side="short" class="${p.side === 'short' ? 'on' : ''}"${dis}>Short</button></span>
-      <span class="seg" id="exType"><button data-type="mercado" class="${p.type === 'mercado' ? 'on' : ''}"${dis}>A mercado</button><button data-type="limite" class="${p.type === 'limite' ? 'on' : ''}"${dis}>Limite</button></span></div>
-    <div class="exmark"><span class="mut" style="font-size:12px;align-self:center">Toca e depois toca no gráfico:</span>${p.type === 'limite' ? mk('entry', 'Entrada') : ''}${mk('stop', 'Stop')}${mk('tp1', 'Alvo 1')}${mk('tp2', 'Alvo 2')}</div>
-    <div class="exgrid">${p.type === 'limite' ? inp('exE', 'Entrada limite', p.entry, '') : `<div><label>Entrada</label><input value="próxima abertura" disabled></div>`}
-      ${inp('exS', 'Stop', p.stop, '')}${inp('exT1', 'Alvo 1', p.tp1, '')}${inp('exT2', 'Alvo 2 (opcional)', p.tp2, '')}
-      <div><label for="exLev">Alavancagem</label><input id="exLev" inputmode="decimal" value="${ex.lev}"${dis}></div></div>
-    <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBe"${p.be ? ' checked' : ''}${dis}> stop para a entrada depois do 1.º alvo${p.tp2 != null ? ' (metade em cada alvo)' : ''}</label>
-    <div class="exinfo">${err || !m ? `<span class="mut">${esc(err || '')}</span>` : `Stop a <b>${fmt(m.stopPct, 2)}%</b> · alvo 1 a <b>${fmt(m.rr, 1)}R</b> · a ${fmt(ex.lev, 0)}×: stop = <b class="neg">${fmt(m.lossMargin, 1)}%</b> da margem, alvo 1 = <b class="pos">+${fmt(m.gainMargin, 1)}%</b>${m.liqBeforeStop ? ` · <b class="neg">liquidação (~${fmt(m.liqPct, 1)}%) antes do stop</b>` : ''}`}</div>
-    <div class="extags">${EX_TAGS.map(t => `<button class="pill${ex.tags.has(t) ? ' on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    <textarea class="exnotes" id="exNotes" placeholder="Porquê aqui? O que te faz entrar, onde está a invalidação, o que esperas que aconteça…">${esc(ex.notes)}</textarea>
-    <div class="exact">${ex.mg && !ex.out ? '<span class="mut" style="font-size:12px;align-self:center">Trade em gestão: usa o painel abaixo e avança as velas.</span>' : lock ? `${ex.out.ai && !ex.out.duel ? '<span class="mut" style="font-size:12px;align-self:center">Trade da IA (já registado)</span>' : `<button class="btn" id="exSave"${ex.out.saved ? ' disabled' : ''}>${ex.out.saved ? 'Guardado ✓' : 'Guardar exemplo'}</button>`}<button class="pill" id="exNext">Outro gráfico</button>`
-      : `<button class="btn" id="exReveal"${err ? ' disabled' : ''}>Entrar e revelar</button><button class="btn" id="exMgGo"${err ? ' disabled' : ''} title="Abre o trade e avanças tu as velas: mover o stop, fechar parte, sair">Entrar e gerir vela a vela</button><button class="pill" id="exDuel"${err ? ' disabled' : ''} title="A IA analisa o mesmo gráfico às cegas; tu, a IA e uma entrada ao acaso, todos a 12 h">⚔️ Duelo com a IA</button>`}</div>`;
+    <div class="exchips">${p.type === 'limite' ? chip('entry', 'Entrada', p.entry) : ''}${chip('stop', 'Stop', p.stop)}${chip('tp1', 'Alvo', p.tp1)}${p.tp1 != null || p.tp2 != null ? chip('tp2', p.tp2 != null ? 'Alvo 2' : '+ Alvo 2', p.tp2) : ''}${p.stop != null ? `<span class="pill" style="cursor:default">${p.side === 'long' ? '↗ Long' : '↘ Short'}</span>` : ''}</div>
+    ${info ? `<div class="exinfo">${info}</div>` : ''}
+    <details class="exdet" id="exDet"${ex.detOpen ? ' open' : ''}><summary>Detalhes <span class="mut">preços exatos, ordem limite, alavancagem, porquê</span></summary><div>
+      <div class="exbar" style="margin-top:4px"><span class="mut" style="font-size:12px">Entrada:</span><span class="seg" id="exType"><button data-type="mercado" class="${p.type === 'mercado' ? 'on' : ''}"${dis}>A mercado (já)</button><button data-type="limite" class="${p.type === 'limite' ? 'on' : ''}"${dis}>Ordem limite</button></span></div>
+      <div class="exgrid">${p.type === 'limite' ? inp('exE', 'Entrada limite', p.entry, '') : ''}${inp('exS', 'Stop', p.stop, '')}${inp('exT1', 'Alvo 1', p.tp1, '')}${inp('exT2', 'Alvo 2 (opcional)', p.tp2, '')}
+        <div><label for="exLev">Alavancagem</label><input id="exLev" inputmode="decimal" value="${ex.lev}"${dis}></div></div>
+      <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBe"${p.be ? ' checked' : ''}${dis}> stop para a entrada depois do 1.º alvo${p.tp2 != null ? ' (metade sai em cada alvo)' : ''}</label>
+      <div class="exhint">O lado (long ou short) sai do stop: abaixo do preço é long, acima é short.</div>
+      <div class="extags">${EX_TAGS.map(t => `<button class="pill${ex.tags.has(t) ? ' on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <textarea class="exnotes" id="exNotes" placeholder="Porquê aqui? (opcional)">${esc(ex.notes)}</textarea></div></details>`;
+  const det = $('exDet'); if (det) det.ontoggle = () => { ex.detOpen = det.open; };
   ex.lines.forEach(l => { try { ex.candle.removePriceLine(l); } catch (e) {} }); ex.lines = [];
   if (ex.candle) {
     const add = (v, c, t) => { if (v != null) ex.lines.push(ex.candle.createPriceLine({ price: v, color: c, lineWidth: 1.5, lineStyle: 0, axisLabelVisible: true, title: t })); };
@@ -3707,6 +3740,68 @@ function exPlanPaint() {
     else add(p.stop, cv('--red'), 'stop');
     add(p.tp1, cv('--green'), 'alvo 1'); add(p.tp2, cv('--green'), 'alvo 2');
   }
+  exUi();
+}
+/* ── Os 3 passos: 1 Ler (o gráfico, os níveis e a base de momentos parecidos; esperar velas; a IA se quiseres),
+   2 Marcar (stop e alvo com toques no gráfico; o lado sai do stop), 3 Jogar (vela a vela, resultado já ou contra a IA).
+   Depois de entrar não se volta atrás: o resultado fica guardado sozinho, para não escolhermos só os bons. */
+function exPlanOk() { const ref = ex.past.length ? ex.past[ex.past.length - 1].c : null; return ref != null && !AMX.checkPlan(exPlanObj(), ref); }
+function exNextMark() { const p = ex.plan; return p.type === 'limite' && p.entry == null ? 'entry' : p.stop == null ? 'stop' : p.tp1 == null ? 'tp1' : null; }
+function exInferSide() {
+  const p = ex.plan; if (p.stop == null || !ex.past.length) return;
+  const ref = p.type === 'limite' && p.entry != null ? p.entry : ex.past[ex.past.length - 1].c;
+  p.side = p.stop < ref ? 'long' : 'short';
+}
+function exGo(k) {
+  if (ex.out || ex.mg || ex.busy || !ex.past.length) return;
+  if (k === 3 && !exPlanOk()) return;
+  exStop(); ex.step = k; ex.mark = k === 2 ? exNextMark() : null; ex.duelErr = '';
+  exPlanPaint();
+  if (k !== 1) $('exSteps').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function exUi() {
+  if (!ex.past.length) return;
+  const lock = !!(ex.out || ex.mg); if (lock) ex.step = 3;
+  const st = ex.step, ok = exPlanOk();
+  document.querySelectorAll('#exSteps [data-go]').forEach(b => { const k = +b.dataset.go; b.classList.toggle('on', k === st); b.classList.toggle('done', k < st); b.disabled = lock ? k !== 3 : (k === 3 && !ok) || (k > 1 && ex.live); });
+  $('exAdv').hidden = !((st === 1 && !lock) || (ex.mg && !ex.out));
+  $('exAdvL').textContent = ex.mg ? 'Avançar:' : 'Esperar:';
+  $('exSim').hidden = st !== 1 || lock;
+  $('exAi').hidden = !((st === 1 && !lock) || ex.duel || (st === 3 && ex.ai));
+  $('exAiBar').hidden = !(st === 1 && !lock && !ex.ai);
+  $('exPlan').hidden = st !== 2;
+  $('exMg').hidden = !ex.mg || (!!ex.out && !ex.mg.actions.length);
+  $('exOut').hidden = st !== 3;
+  $('exGuide').innerHTML = exGuideHtml(st, ok);
+}
+function exGuideHtml(st, ok) {
+  const b = (id, t, cls = 'pill', dis = false, title = '') => `<button class="${cls}" ${id.startsWith('go') ? `data-go="${id.slice(2)}"` : `id="${id}"`}${dis ? ' disabled' : ''}${title ? ` title="${esc(title)}"` : ''}>${t}</button>`;
+  if (st === 1) {
+    if (ex.live) return `<div class="exguide"><p><b>Ao vivo.</b> O futuro ainda não existe: pede a leitura da IA e o resultado sai daqui a 12 h, quando voltares ao Lab.</p><div class="exact">${b('exNext', '🎲 Voltar ao histórico')}</div></div>`;
+    return `<div class="exguide"><p><b>1 · Ler.</b> Olha para a estrutura do gráfico: as linhas cinzentas são preços onde o mercado já reagiu várias vezes. Se ainda não é o momento, espera umas velas. Se não vês trade, passa ao seguinte: não entrar também é uma decisão.</p>
+      <div class="exact">${b('exToMark', 'Vejo um trade: marcar →', 'btn big')}${b('exNext', '🎲 Não vejo nada, outro gráfico')}</div></div>`;
+  }
+  if (st === 2) {
+    const mk = ex.mark;
+    const msg = mk === 'entry' ? 'Toca no gráfico no preço onde a ordem limite fica à espera.'
+      : mk === 'stop' ? 'Toca no gráfico onde ficaria o <b>stop</b>: o preço que, se for tocado, prova que a ideia estava errada.'
+      : mk === 'tp1' ? 'Agora toca no <b>alvo</b>: onde esperas que o preço chegue.'
+      : mk === 'tp2' ? 'Toca no segundo alvo: metade da posição sai em cada alvo.'
+      : ok ? 'Plano pronto. Para corrigir um preço, toca no botão dele e depois no gráfico.' : 'Toca em <b>Stop</b> ou <b>Alvo</b> e depois no gráfico.';
+    return `<div class="exguide"><p><b>2 · Marcar.</b> ${msg}</p><div class="exact">${b('go1', '← Voltar a ler')}${b('go3', 'Jogar →', 'btn big', !ok)}</div></div>`;
+  }
+  if (ex.out) {
+    const o = ex.out, aiOnly = o.ai && !o.duel;
+    const sv = aiOnly ? 'Trade da IA: fica registado na calibração da IA, não nos teus exemplos.'
+      : o.saved ? '✓ Guardado nos teus exemplos (todos contam, os bons e os maus).'
+      : o.saveErr ? `<span class="neg">Não guardou: ${esc(o.saveErr)}</span>` : 'A guardar…';
+    return `<div class="exguide"><p><b>Resultado.</b> ${sv}</p><div class="exact">${b('exNext', '🎲 Próximo gráfico', 'btn big')}${o.saveErr && !aiOnly ? b('exSave', 'Tentar guardar outra vez') : ''}</div></div>`;
+  }
+  if (ex.mg) return '';
+  return `<div class="exguide"><p><b>3 · Jogar.</b> Como queres ver o que acontece a seguir?</p>
+    <div class="exact">${b('exMgGo', '▶ Vela a vela', 'btn big', !ok, 'Avanças tu e decides: mover o stop, fechar metade, sair')}${b('exReveal', '⏭ Ver o resultado já', 'pill', !ok)}${!ex.ai ? b('exDuel', ex.duel ? 'A IA está a ler…' : '⚔️ Contra a IA', 'pill', !ok || !!ex.duel) : ''}${b('go2', '← Mudar o plano')}</div>
+    ${ex.duelErr ? `<p class="neg" style="font-size:12.5px;margin-top:8px">${esc(ex.duelErr)}</p>` : ''}
+    <p class="exhint" style="margin-top:8px"><b>Vela a vela:</b> avanças tu e podes mover o stop, fechar metade ou sair; no fim vês se a tua gestão ajudou ou estragou. <b>Resultado já:</b> o plano corre sozinho até ao fim. ${!ex.ai ? '<b>Contra a IA:</b> a IA lê o mesmo gráfico sem ver o teu plano; comparam-se os dois e uma entrada ao acaso nas mesmas 12 h.' : ''}</p></div>`;
 }
 // Velas de 5 min (3 min se a entrada for em 3m) a partir do momento da decisão: até `pages` × 1000.
 async function exFut5(pages, from0) {
@@ -3729,10 +3824,10 @@ async function exReveal() {
     o.showTo = (o.exitT || ex.now) + 15 * exTfS(ex.tf); o.rtf = rtf; o.mode = 'revelar';
     ex.out = o; ex.mark = null; exStop();
     if (ex.fut.length && ex.fut[ex.fut.length - 1].t < o.showTo) { try { await exLoadTf(ex.tf); } catch (e) {} }
-    exPaint(false); exPlanPaint(); exOutPaint();
+    exPaint(false); exPlanPaint(); exOutPaint(); exSave();
     const n = ex.past.length + ex.fut.filter(c => c.t <= o.showTo).length;   // mostra o que aconteceu a seguir
     ex.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 140), to: n + 6 });
-  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = 'Entrar e revelar'; } $('exOut').innerHTML = `<div class="exout neg">Falhou: ${esc(e.message)}</div>`; }
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '⏭ Ver o resultado já'; } $('exOut').innerHTML = `<div class="exout neg">Falhou: ${esc(e.message)}</div>`; }
 }
 function exOutPaint() {
   const o = ex.out; if (!o) { $('exOut').innerHTML = ''; return; }
@@ -3743,17 +3838,19 @@ function exOutPaint() {
     <span class="mut">${o.fill ? `Entrada ${pxFmt(o.fill)}` : 'Sem execução'}${h != null ? ` · ${h < 48 ? fmt(h, 1) + ' h' : fmt(h / 24, 1) + ' dias'}` : ''} · foi a favor até ${fmt(o.mfeR, 2)}R e contra até ${fmt(o.maeR, 2)}R${o.ambig ? ' · a mesma vela tocou o stop e o alvo (contou o stop)' : ''} · resolvido em velas de ${o.rtf} min</span>
     ${o.planOnly ? mgCompare(o) : ''}${o.duel ? duelHtml(o.duel) : ''}</div>`;
 }
+// Guarda sozinho quando o trade acaba (todos contam: escolher só os bons enviesava a análise). Os trades só da IA ficam em cs_ai_calls.
 async function exSave() {
-  const p = ex.plan, o = ex.out; if (!o || o.saved) return;
-  const b = $('exSave'); b.disabled = true; b.textContent = 'A guardar…';
+  const p = ex.plan, o = ex.out; if (!o || o.saved || o.saving || (o.ai && !o.duel)) return;
+  o.saving = true; o.saveErr = null; exUi();
   try {
-    const plan = exPlanObj(), out = { ...o }; ['showTo', 'planOnly', 'duel', 'actions', 'ai'].forEach(k => delete out[k]);
+    const plan = exPlanObj(), out = { ...o }; ['showTo', 'planOnly', 'duel', 'actions', 'ai', 'saving', 'saveErr', 'saved'].forEach(k => delete out[k]);
     await amPost('cs-examples', { action: 'save', ex: {
-      symbol: ex.sym, tf: ex.tf, tfs_seen: [...ex.seen], t_dec: ex.now * 1000, ref_px: ex.past[ex.past.length - 1].c,
+      symbol: ex.sym, tf: ex.mg ? ex.mg.tf0 : ex.tf, tfs_seen: [...ex.seen], t_dec: (ex.mg ? ex.mg.t0 : ex.now) * 1000, ref_px: ex.mg ? ex.mg.ref0 : ex.past[ex.past.length - 1].c,
       side: p.side, order_type: p.type, entry: p.type === 'limite' ? p.entry : o.fill, stop: p.stop, tps: plan.tps, be: p.be, lev: ex.lev,
       tags: [...ex.tags], notes: ex.notes, blind: ex.blind, outcome: out, extra: exExtra() } }, 15000);
-    o.saved = true; exPlanPaint(); exListLoad();
-  } catch (e) { b.disabled = false; b.textContent = 'Guardar exemplo'; $('exOut').insertAdjacentHTML('beforeend', `<div class="exout neg">Não guardou: ${esc(e.message)}</div>`); }
+    o.saved = true; exListLoad();
+  } catch (e) { o.saveErr = e.message; }
+  finally { o.saving = false; if (ex.out === o) exUi(); }
 }
 async function exListLoad() {
   try { const d = await amPost('cs-examples', { action: 'list' }, 15000); ex.list = d.examples || []; exListPaint(); }
@@ -3791,8 +3888,11 @@ $('exBody').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.disabled) return;
   if (t.dataset.step) { exStop(); exStep(+t.dataset.step); }
   else if (t.id === 'exPlay') { if (ex.play) exStop(); else { ex.play = setInterval(() => exStep(1), 600); t.textContent = '⏸'; } }
-  else if (t.dataset.side) { ex.plan.side = t.dataset.side; exPlanPaint(); }
-  else if (t.dataset.type) { ex.plan.type = t.dataset.type; if (t.dataset.type === 'mercado') ex.plan.entry = null; exPlanPaint(); }
+  else if (t.dataset.go) exGo(+t.dataset.go);
+  else if (t.id === 'exToMark') exGo(2);
+  else if (t.dataset.type) { ex.plan.type = t.dataset.type; if (t.dataset.type === 'mercado') ex.plan.entry = null; exInferSide(); if (ex.step === 2) ex.mark = exNextMark(); exPlanPaint(); }
+  else if ('simmore' in t.dataset) { ex.simOpen = !ex.simOpen; simPaint(); }
+  else if ('simre' in t.dataset) simGo();
   else if (t.dataset.mark) { ex.mark = ex.mark === t.dataset.mark ? null : t.dataset.mark; exPlanPaint(); }
   else if (t.dataset.tag) { const g = t.dataset.tag; ex.tags.has(g) ? ex.tags.delete(g) : ex.tags.add(g); t.classList.toggle('on', ex.tags.has(g)); }
   else if (t.id === 'exReveal') exReveal();
@@ -3807,7 +3907,7 @@ $('exBody').addEventListener('click', e => {
 });
 $('exBody').addEventListener('change', e => {
   const id = e.target.id, k = { exE: 'entry', exS: 'stop', exT1: 'tp1', exT2: 'tp2' }[id];
-  if (k) { ex.plan[k] = exNum(e.target.value); exPlanPaint(); }
+  if (k) { ex.plan[k] = exNum(e.target.value); if (k === 'stop' || k === 'entry') exInferSide(); exPlanPaint(); }
   else if (id === 'exLev') { const v = exNum(e.target.value); ex.lev = v && v > 0 && v <= 100 ? v : 10; exPlanPaint(); }
   else if (id === 'exBe') { ex.plan.be = e.target.checked; }
 });
@@ -3968,9 +4068,9 @@ async function mgStart() {
   try {
     const { rtf, S, bars } = await exFut5(3);
     if (bars.length < 50) throw new Error('faltam velas a seguir a este momento');
-    ex.mg = { plan, bars, S, rtf, actions: [], t0: ex.now, why: '', fillBars: Math.round(86400 / S), maxBars: Math.round(5 * 86400 / S) };
+    ex.mg = { plan, bars, S, rtf, actions: [], t0: ex.now, ref0: ref, tf0: ex.tf, why: '', fillBars: Math.round(86400 / S), maxBars: Math.round(5 * 86400 / S) };
     mgEval(); exPaint(false); exPlanPaint(); toolsPaint();
-  } catch (e) { $('exMg').innerHTML = `<div class="exout neg">Não abriu: ${esc(e.message)}</div>`; exPlanPaint(); }
+  } catch (e) { $('exOut').innerHTML = `<div class="exout neg">Não abriu: ${esc(e.message)}</div>`; exPlanPaint(); }
   finally { ex.busy = false; }
 }
 function mgEval() {
@@ -4005,6 +4105,7 @@ function mgFinish(o) {
   o.rtf = m.rtf; o.mode = 'gerir'; o.showTo = Math.max(ex.now, o.exitT || 0, po.exitT || 0) + 15 * exTfS(ex.tf);
   ex.out = o; exStop();
   const showFut = () => { exPaint(false); exPlanPaint(); exOutPaint(); mgPaint(); toolsPaint(); };
+  exSave();
   if (!ex.fut.length || ex.fut[ex.fut.length - 1].t < o.showTo) exLoadTf(ex.tf).catch(() => {}).then(showFut); else showFut();
 }
 function mgCompare(o) {
@@ -4019,12 +4120,12 @@ function mgPaint(msg) {
   const pend = m.actions.filter(a => a.t >= ex.now);
   const log = m.actions.map(a => `<div>${h(a.t)} · <b>${a.kind === 'stop' ? 'stop → ' + pxFmt(a.px) : a.kind === 'close' ? 'fechar ' + fmt(a.frac * 100, 0) + '%' : 'cancelar ordem'}</b>${a.why ? ' · ' + esc(a.why) : ''}${!done && a.t >= ex.now ? ' <span class="mut">(na abertura seguinte)</span>' : ''}</div>`).join('');
   const dis = done ? ' disabled' : '';
-  $('exMg').innerHTML = `<div class="exmg"><b>Gestão vela a vela</b> <span class="mut">· ${esc(st)}${filled ? ` · entrada ${pxFmt(o.fill)} · stop atual ${pxFmt(o.stopNow)}` : ''}${!done && m.now && m.now.R != null ? ` · se fechares agora: <b class="${m.now.R >= 0 ? 'pos' : 'neg'}">${fRs(m.now.R)}</b>` : ''}</span>
+  $('exMg').innerHTML = `<div class="exmg"><b>${done ? 'As tuas decisões' : 'Trade aberto'}</b> <span class="mut">· ${esc(st)}${filled ? ` · entrada ${pxFmt(o.fill)} · stop atual ${pxFmt(o.stopNow)}` : ''}${!done && m.now && m.now.R != null ? ` · se fechares agora: <b class="${m.now.R >= 0 ? 'pos' : 'neg'}">${fRs(m.now.R)}</b>` : ''}</span>
     ${!done ? `<div class="exbar">${filled ? `<button class="pill${ex.mark === 'mstop' ? ' on' : ''}" data-mg="mstop"${dis} title="Toca e depois toca no gráfico">Mover stop</button>
-      <button class="pill" data-mg="be"${dis}>Stop à entrada</button><button class="pill" data-mg="c50"${dis}>Fechar 50%</button><button class="pill" data-mg="call"${dis}>Fechar tudo</button>`
+      <button class="pill" data-mg="be"${dis}>Stop à entrada</button><button class="pill" data-mg="c50"${dis}>Fechar metade</button><button class="pill" data-mg="call"${dis}>Sair de tudo</button>`
       : m.plan.type === 'limite' ? `<button class="pill" data-mg="cancel"${dis}>Cancelar a ordem</button>` : ''}</div>
-    <div class="exbar"><span class="mut" style="font-size:12px">Porquê (antes de decidir):</span>${EX_WHY.map(w => `<button class="pill${m.why === w ? ' on' : ''}" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-    <div class="mut" style="font-size:12px">Avança com +1 vela; em 15m, 5m ou 3m geres com mais detalhe. Cada decisão vale a partir da abertura da vela de ${m.rtf} min seguinte; ao fim de 5 dias fecha por tempo.${pend.length ? ' Há decisões à espera da próxima vela.' : ''}</div>` : ''}
+    <div class="exbar"><span class="mut" style="font-size:12px">Porquê? (opcional, toca antes de decidir)</span>${EX_WHY.map(w => `<button class="pill${m.why === w ? ' on' : ''}" data-why="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+    <div class="mut" style="font-size:12px">Avança as velas em cima. Em 15m, 5m ou 3m tens mais detalhe. Cada decisão vale a partir da vela de ${m.rtf} min seguinte; ao fim de 5 dias o trade fecha sozinho.${pend.length ? ' Há decisões à espera da próxima vela.' : ''}</div>` : ''}
     ${msg ? `<div class="neg" style="font-size:12px">${esc(msg)}</div>` : ''}
     ${log ? `<div class="exlog">${log}</div>` : ''}</div>`;
 }
@@ -4034,9 +4135,9 @@ function mgPaint(msg) {
 async function duelGo() {
   const ref = ex.past[ex.past.length - 1].c, plan = exPlanObj();
   if (AMX.checkPlan(plan, ref) || ex.busy) return;
-  ex.duel = { plan, lev: ex.lev };
+  ex.duel = { plan, lev: ex.lev }; ex.duelErr = ''; exUi();
   const ok = await exAiGo({ user_plan: { ...plan, lev: ex.lev, tags: [...ex.tags], notes: ex.notes.slice(0, 500) } });
-  if (!ok) { ex.duel = null; return; }
+  if (!ok) { ex.duelErr = $('exAiOut').innerText.trim() || 'A análise da IA falhou.'; ex.duel = null; $('exAiOut').innerHTML = ''; exUi(); return; }
   await exAiReveal();
 }
 function duelScore(w, a) {
@@ -4070,8 +4171,9 @@ async function simBase() {
   return ex.simDb;
 }
 async function simGo() {
-  if (!ex.past.length || ex.simBusy) return;
-  ex.simBusy = true; $('exSim').innerHTML = '<div class="exout mut">A procurar momentos parecidos…</div>';
+  if (!ex.past.length || ex.live) { $('exSim').innerHTML = ''; return; }
+  const key = ex.sym + ':' + ex.now; if (ex.simBusy === key) return;
+  const gen = ex.gen; ex.simBusy = key; ex.sim = null; $('exSim').innerHTML = '<div class="exsim1 mut">🔎 A procurar momentos parecidos no histórico…</div>';
   try {
     const now = ex.now, [db, h1r, h4r] = await Promise.all([simBase(), exFetch(ex.sym, '60', 0, (now - 3600) * 1000, 1000), exFetch(ex.sym, '240', 0, (now - 14400) * 1000, 300)]);
     const h1 = h1r.filter(c => c.t + 3600 <= now), h4 = h4r.filter(c => c.t + 14400 <= now);
@@ -4086,10 +4188,11 @@ async function simGo() {
     const K = 200, idx = Array.from(d.keys()).filter(i => isFinite(d[i])).sort((a, b) => d[a] - d[b]).slice(0, K);
     const mins = (arr, i) => Array.from({ length: 6 }, (_, j) => { const v = arr[i * 6 + j]; return v === 255 ? null : v * 5; });
     const rows = idx.map(i => ({ i, z12: db.z[i], up: mins(db.up, i), dn: mins(db.dn, i) }));
-    ex.sim = { f, a1, rows, ref: ex.past[ex.past.length - 1].c, db };
+    if (ex.gen !== gen) return;   // entretanto mudou de gráfico
+    ex.sim = { f, a1, rows, ref: h1[h1.length - 1].c, db, now };
     simPaint();
-  } catch (e) { $('exSim').innerHTML = `<div class="exout neg">Situações parecidas: ${esc(e.message)}</div>`; }
-  finally { ex.simBusy = false; }
+  } catch (e) { if (ex.gen === gen) $('exSim').innerHTML = `<div class="exsim1 mut">🔎 Momentos parecidos indisponíveis: ${esc(e.message)} <button data-simre>tentar outra vez</button></div>`; }
+  finally { if (ex.simBusy === key) ex.simBusy = null; }
 }
 function simPlanGeo() {
   const s = ex.sim, plan = exPlanObj(), ref = s.ref;
@@ -4104,7 +4207,10 @@ function simPaint() {
   const near = s.rows.slice(0, 6).map(r => { const t = new Date(s.db.hr[r.i] * 3600e3); return `${esc(H.coins[s.db.coin[r.i]].replace(/USDT$/, ''))} ${t.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })} <b class="${r.z12 >= 1 ? 'pos' : r.z12 <= -1 ? 'neg' : ''}">${r.z12 >= 0 ? '+' : ''}${fmt(r.z12, 1)} ATR</b>`; }).join(' · ');
   const ff = s.f;
   ex.simSum = { n: st.n, scen: st.scen, plan: g ? { kStop: st.kStop, kTgt: st.kTgt, meanR: st.meanR, seR: st.seR, win: st.win, rnd: st.rnd } : null, feat: ff };
-  $('exSim').innerHTML = `<div class="exout"><b>Situações parecidas</b> <span class="mut">· ${st.n} momentos mais próximos em ${H.coins.length} moedas (${new Date(H.from * 1000).getFullYear()}–mai/2026)</span>
+  const stale = s.now !== ex.now, pc = k => fmt(st.scen[k] * 100, 0) + '%';
+  const line = `<div class="exsim1">🔎 Em ${st.n} momentos parecidos (${H.coins.length} moedas, ${new Date(H.from * 1000).getFullYear()}–2026), 12 h depois: <b class="pos">↗ ${pc('alta')}</b> · <b>→ ${pc('lateral')}</b> · <b class="neg">↘ ${pc('baixa')}</b> <span class="mut">(o normal é 29 / 41 / 30; isto não prevê, é só a referência)</span>${stale ? ' · <span class="mut">de antes de avançares</span> <button data-simre>atualizar</button>' : ''} <button data-simmore>${ex.simOpen ? 'menos' : 'detalhe'}</button></div>`;
+  if (!ex.simOpen) { $('exSim').innerHTML = line; return; }
+  $('exSim').innerHTML = line + `<div class="exout"><b>Situações parecidas</b> <span class="mut">· ${st.n} momentos mais próximos em ${H.coins.length} moedas (${new Date(H.from * 1000).getFullYear()}–mai/2026)</span>
     <div class="mut" style="font-size:12px;margin-top:4px">Agora: RSI 1h ${fmt(ff.rsi1h, 0)} · RSI 4h ${fmt(ff.rsi4h, 0)} · 24 h ${ff.ret24 >= 0 ? '+' : ''}${fmt(ff.ret24, 1)} ATR · 7 dias ${ff.ret7d >= 0 ? '+' : ''}${fmt(ff.ret7d, 1)} ATR(4h) · ${fmt(ff.pos20 * 100, 0)}% do intervalo de 20 velas 4h · volume 4h ×${fmt(Math.exp(ff.vol4), 1)} da mediana · volatilidade ×${fmt(Math.exp(ff.atrx), 1)}${ff.div4h ? ` · divergência ${ff.div4h > 0 ? 'de alta' : 'de baixa'} no 4h` : ''}</div>
     <div style="margin-top:6px">12 h depois: ↗ alta <b>${fmt(st.scen.alta * 100, 0)}%</b> · → lateral <b>${fmt(st.scen.lateral * 100, 0)}%</b> · ↘ baixa <b>${fmt(st.scen.baixa * 100, 0)}%</b> <span class="mut">(histórico geral 29 / 41 / 30)</span></div>
     <div class="exsimb">${bar('alta', 'var(--green)')}${bar('lateral', 'var(--mut)')}${bar('baixa', 'var(--red)')}</div>
@@ -4127,7 +4233,7 @@ function exExtra() {
 }
 function toolClick(k) {
   if (k === 'lvl' || k === 'z1' || k === 'z2') { ex.mark = ex.mark === k ? null : k; toolsPaint(); }
-  else if (k === 'auto') { ex.autoLv = !ex.autoLv; toolsPaint(); }
+  else if (k === 'auto') { ex.autoLv = !ex.autoLv; store.set('ex_autolv', ex.autoLv); toolsPaint(); }
   else if (k === 'vp') { ex.vp = !ex.vp; toolsPaint(); vpDraw(); }
   else if (k === 'oi') { ex.oiOn = !ex.oiOn; toolsPaint(); exPaint(false); }
   else if (k === 'zgo') zoneGo();
@@ -4229,7 +4335,7 @@ async function exAiGo(opts = {}) {
     aiLinesPaint(); exAiPaint(); aiListLoad();
     return true;
   } catch (e) { $('exAiOut').innerHTML = `<div class="exout neg">A análise falhou: ${esc(e.message)}</div>`; return false; }
-  finally { ex.busy = false; btn.disabled = false; btn.textContent = '🧠 Analisar este gráfico'; }
+  finally { ex.busy = false; btn.disabled = false; btn.textContent = '🧠 Pedir a leitura da IA'; if (!ex.duel) exUi(); }
 }
 async function exAiExt(file) {
   const model = $('exAiModel').value, note = ($('exAiNote').value || '').trim().slice(0, 1000);
@@ -4311,10 +4417,11 @@ async function exAiReveal(stored) {
       showTo: Math.max(a.now + AI_H, t.exitT || 0) + 12 * S, mfeR: t.mfeR || 0, maeR: t.maeR || 0 };
     if (!ex.fut.length || ex.fut[ex.fut.length - 1].t < ex.out.showTo) { try { await exLoadTf(ex.tf); } catch (e) {} }
     exPaint(false); exPlanPaint(); if (du || t.status !== 'sem trade') exOutPaint(); else $('exOut').innerHTML = '';
+    if (du) exSave();
     aiLinesPaint(); exAiPaint(); if (!stored) aiListLoad();
     const n = ex.past.length + ex.fut.filter(c => c.t <= ex.out.showTo).length;
     ex.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 160), to: n + 6 });
-  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '▶ Revelar as 12 h seguintes'; } $('exAiOut').insertAdjacentHTML('beforeend', `<div class="exout neg">${esc(e.message)}</div>`); }
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '⏭ Só ver o que aconteceu (12 h)'; } $('exAiOut').insertAdjacentHTML('beforeend', `<div class="exout neg">${esc(e.message)}</div>`); }
   finally { ex.busy = false; }
 }
 function exAiPaint() {
@@ -4340,7 +4447,7 @@ function exAiPaint() {
       <br><span class="mut">Brier ${fmt(o.brier, 3)} vs ${fmt(o.brierBase, 3)} das frequências (${o.brier < o.brierBase ? '<b class="pos">melhor</b>' : '<b class="neg">pior</b>'}, menos é melhor) · trade: <b class="${o.trade.R > 0 ? 'pos' : o.trade.R < 0 ? 'neg' : ''}">${esc(o.trade.status)}${o.trade.status !== 'sem trade' && o.trade.R != null ? ' ' + fR2(o.trade.R) : ''}</b>${o.trade.invalid ? ' (plano inválido)' : ''}</span></div>` : '';
   const act = a.mode === 'ext' ? '<div class="mut" style="font-size:12px">Imagem externa: não há velas para acompanhar, por isso não entra na calibração.</div>'
     : o ? '' : a.mode === 'live' ? `<div class="mut" style="font-size:12px">Ao vivo: o resultado é calculado a partir de ${new Date((a.now + AI_H) * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}, quando voltares ao Lab.</div>`
-    : '<div class="exact"><button class="btn" id="exAiRev">▶ Revelar as 12 h seguintes</button></div>';
+    : ex.duel ? '' : `<div class="exact">${p && !err && !ex.out && !ex.mg ? '<button class="btn" id="exUseAi">Usar este plano →</button>' : ''}<button class="pill" id="exAiRev">⏭ Só ver o que aconteceu (12 h)</button></div>`;
   $('exAiOut').innerHTML = `<div class="aicard">
     <div class="aihd2"><span class="aidir ${dir[1]}">${dir[0]}</span><div style="flex:1;min-width:0"><b>${esc(t.setup || (t.acao === 'sem_trade' ? 'Sem entrada clara' : ''))}</b>
       <div class="mut" style="font-size:12px">${esc(AI_MODELS[Object.keys(AI_MODELS).find(k => a.model.includes(k)) || ''] || a.model)} · ${a.cost != null ? fmt(+a.cost, 3) + ' $' : ''}${a.mode === 'ext' ? ' · imagem externa' : a.mode === 'live' ? ' · ao vivo' : ''}</div></div>
@@ -4414,7 +4521,14 @@ $('exAiModel').value = AI_MODELS[store.get('ex_ai_model', 'opus')] ? store.get('
 $('exAiGo').onclick = () => exAiGo();
 $('exLive').onclick = () => exLive();
 $('exAiFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) exAiExt(f); };
-$('exAiOut').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id === 'exAiRev') exAiReveal(); });
+$('exAiOut').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.id === 'exAiRev') exAiReveal(); else if (b && b.id === 'exUseAi') exUseAi(); });
+// Copia o trade da IA para o passo 2 (fica para corrigires e jogares; o duelo deixa de fazer sentido porque já o viste).
+function exUseAi() {
+  const a = ex.ai, p = a && aiPlan(a.res.trade); if (!p || ex.out || ex.mg) return;
+  const r6 = v => v == null ? null : sig(v);
+  ex.plan = { side: p.side, type: p.type, entry: r6(p.entry), stop: r6(p.stop), tp1: p.tps[0] ? r6(p.tps[0].px) : null, tp2: p.tps[1] ? r6(p.tps[1].px) : null, be: p.be };
+  exGo(2);
+}
 $('exAiList').addEventListener('click', e => { const r = e.target.closest('[data-aiopen]'); if (r) aiOpen(+r.dataset.aiopen); });
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif', 'bot'];
