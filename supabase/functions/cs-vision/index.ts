@@ -2,7 +2,8 @@
 // próximas 12 h e propõe um trade (ou nenhum). Cada análise fica registada em cs_ai_calls ANTES de se saber o resultado.
 //
 // POST { action }:
-//   analyze { model, mode, image: { media_type, data }, symbol?, tf?, t_dec?, blind?, scale?, ref_px?, thr?, series?, feats?, note? }
+//   analyze { model, mode, image: { media_type, data }, symbol?, tf?, t_dec?, blind?, scale?, ref_px?, thr?, series?, feats?, note?, user_plan? }
+//           user_plan: num duelo, o plano do utilizador fica registado com a análise (antes de se saber o resultado)
 //           -> { id, analysis, usage, cost_usd, model_served }
 //           mode 'hist' | 'live': velas e limiares obrigatórios; 'ext': só a imagem (não é pontuada automaticamente).
 //           Os preços em series/feats já vêm na escala mostrada ao modelo (preço real × scale); thr e ref_px vêm em preço real.
@@ -221,6 +222,7 @@ Deno.serve(async (req) => {
         t_dec: body.mode === 'ext' ? null : new Date(body.t_dec).toISOString(), blind: !!body.blind && body.mode === 'hist',
         scale, ref_px: body.mode === 'ext' ? null : body.ref_px, thr: body.mode === 'ext' ? null : body.thr,
         series: body.mode === 'ext' ? null : body.series, note: str(body.note, 1000) || null,
+        user_plan: body.mode !== 'ext' && body.user_plan && typeof body.user_plan === 'object' && JSON.stringify(body.user_plan).length <= 4000 ? body.user_plan : null,
         analysis, usage: r.usage, cost_usd: r.cost,
       };
       const { data, error } = await supa.from('cs_ai_calls').insert(row).select('id').single();
@@ -241,7 +243,7 @@ Deno.serve(async (req) => {
     if (action === 'list') {
       const limit = Math.min(500, Math.max(1, Number(body?.limit) || 300));
       const { data, error } = await supa.from('cs_ai_calls')
-        .select('id,created_at,mode,model,model_served,symbol,tf,t_dec,blind,scale,ref_px,thr,note,analysis,usage,cost_usd,outcome,resolved_at')
+        .select('id,created_at,mode,model,model_served,symbol,tf,t_dec,blind,scale,ref_px,thr,note,analysis,usage,cost_usd,outcome,resolved_at,user_plan')
         .order('created_at', { ascending: false }).limit(limit);
       if (error) throw error;
       return json({ calls: data });

@@ -1,0 +1,105 @@
+# Simulador de entradas do Lab — 2.ª fase
+
+O separador Lab tem agora só o simulador de entradas, com o analista IA. O analista está descrito em `docs/analista-ia.md`.
+Esta fase acrescenta seis ferramentas. Antes de revelar, todas usam só dados até ao momento da decisão.
+
+## 1. Gestão vela a vela
+
+O botão é **Entrar e gerir vela a vela**. O trade abre com o plano marcado e tu avanças as velas. Podes trocar para 15m, 5m ou 3m para ter mais detalhe.
+
+O que podes fazer durante o trade:
+- **Mover stop**: tocas no botão e depois no gráfico. O stop não pode passar para o outro lado do preço atual.
+- **Stop à entrada**.
+- **Fechar 50%**.
+- **Fechar tudo**.
+- **Cancelar a ordem**, se for uma limite ainda por executar.
+
+Antes de cada decisão escolhes o porquê: exaustão, volume, rejeição, divergência, nível atingido, proteger lucro ou outro.
+
+Regras:
+- Cada decisão vale a partir da abertura da vela de 5 min seguinte (3 min se o gráfico estiver em 3m). Não há decisões com o preço já visto.
+- Ao fim de 5 dias o trade fecha por tempo.
+- O resultado é calculado por `AMX.resolve(..., { actions })` em `lib/sim.js`. Na mesma vela, o stop conta primeiro; os custos são os de sempre e uma saída manual é a mercado.
+- No fim aparece o contrafactual: o mesmo plano sem gestão. Também aparece quanto a gestão valeu ou custou, em R.
+- Guarda-se em `cs_examples.extra.mgmt`: as decisões com hora e porquê, e o resultado do plano sem gestão.
+
+## 2. Zona de entrada com zoom para 3m
+
+Marcas uma zona no gráfico de contexto (4h ou 1h) com **Limite 1** e **Limite 2**. Depois carregas em **⏩ Avançar até à zona (3m)**.
+
+O que acontece:
+- O simulador percorre as velas de 3 min até ao primeiro toque na zona, até cerca de 8 dias.
+- O gráfico passa para 3m nesse momento, com o futuro ainda escondido.
+- Se o preço não chegar à zona, aparece uma mensagem. Isso revela um pouco do futuro (que uma limite ali não executava).
+- Guarda-se em `extra.zoom`: o tempo gráfico de origem, o momento da marcação, a zona, o momento do toque e as horas de espera.
+
+Os momentos ao acaso ficam agora até 10 de maio de 2026. Assim, o zoom (até 8 dias) mais a resolução (até 10 dias) acabam antes de 1 de junho. O período de junho a novembro de 2026 continua limpo.
+
+## 3. Níveis
+
+- **+ Nível**: tocas e depois tocas no gráfico. O nível fica marcado como S ou R conforme está abaixo ou acima do último fecho.
+- **Níveis auto**: máximos e mínimos locais com 3 velas de cada lado, nas últimas 300 velas. São agrupados a 0,5 ATR da média do grupo. Ficam os 6 com mais toques. A função é `AMX.autoLevels`.
+- O Lab diz quantos dos teus níveis coincidem com um automático, a menos de 0,3 ATR (`AMX.matchLevels`).
+- **Perfil de volume**: o volume por preço da parte visível do gráfico (`AMX.volProfile`), com o POC e a zona de valor de 70%.
+- Guarda-se em `extra.levels`, `extra.auto_levels` e `extra.vp`.
+
+## 4. Open interest, funding e liquidações
+
+**OI e funding** abre um painel por baixo do RSI. Os dados vêm de `get-candles`:
+- `kind=oi`: `/v5/market/open-interest` da Bybit, com páginas de 200 e até 1000 pontos.
+- `kind=funding`: `/v5/market/funding/history`.
+
+Detalhes:
+- Só são pedidos dados até ao momento da decisão.
+- Às cegas, o OI aparece em índice (último valor = 100), para a escala não denunciar a moeda.
+- **Rasto de liquidações** (`AMX.liqProxy`): marca as velas com corpo de pelo menos 1 ATR e queda do OI de pelo menos 2,5 desvios-padrão das variações recentes. Vela vermelha marca longs liquidados; verde marca shorts. Não é o dado real de liquidações: é o rasto que elas deixam no OI.
+- **Não foi testado com dados reais.** A API da Bybit está bloqueada a partir do ambiente de desenvolvimento, e a regra é não a contornar. O código segue o mesmo endpoint que o `get-liq-map` já usa em produção.
+- Ainda não se sabe até onde vai o histórico de OI de 5 min na Bybit. Se não houver dados, o painel diz isso.
+
+## 5. Duelo: tu, a IA e o acaso
+
+O botão é **⚔️ Duelo com a IA**. Com o teu plano marcado, a IA analisa o mesmo gráfico às cegas.
+
+O que acontece:
+- O teu plano fica registado em `cs_ai_calls.user_plan` antes de se saber o resultado. O modelo não o vê.
+- O acaso usa o teu stop e os teus alvos, em múltiplos de R, entrando a mercado. A referência é a média do long e do short (`AMX.randomBench`).
+- Os três são resolvidos nas mesmas 12 h, em velas de 5 min, com fecho a mercado às 12 h.
+- Guarda-se em `extra.duel`, que inclui o id da análise da IA.
+- Precisa de créditos na API da Anthropic. Hoje a conta não tem créditos, por isso o duelo falha até serem carregados.
+
+## 6. Situações parecidas
+
+**🔎 Situações parecidas** calcula 8 características do gráfico no momento da decisão (`AMX.features`):
+- RSI do 1h e do 4h;
+- retorno a 24 h e a 7 dias, em ATR;
+- posição no intervalo das últimas 20 velas de 4h;
+- volume da última vela de 4h face à mediana;
+- volatilidade face aos últimos 30 dias;
+- divergência no 4h.
+
+Depois procura os 200 momentos mais parecidos numa base de cerca de 120 mil. A base cobre 30 moedas, em cada fecho de 4h às 00, 08 e 16 UTC, de dez/2021 a mai/2026 (mais o aquecimento dos indicadores).
+
+Como funciona:
+- A base é `data/similar.bin.gz`, com 3 MB. É gerada por `backtest/similar_build.py` a partir das velas de 1 min da Binance (data.binance.vision).
+- A conta em Python é a mesma do browser. A diferença foi verificada em 4 momentos ao acaso e é menor do que 0,01.
+- Ficam de fora os momentos a menos de 48 h da decisão (em todas as moedas) e os da mesma moeda a menos de 10 dias.
+- Mostra a distribuição alta, lateral e baixa a 12 h (±1 ATR do 1h) face às frequências gerais (29 / 41 / 30).
+- Mostra também o teu plano aplicado aos 200 momentos: stop e alvo 1 em ATR, arredondados à grelha 0,5 / 1 / 1,5 / 2 / 3 / 4 ATR, com custos (`AMX.simPlanStats`). Ao lado aparece a mesma geometria com o sentido ao calhas.
+
+**Leitura honesta** (`backtest/similar_check.py`, 3000 momentos de teste):
+
+| Exclusão | Skill de Brier | Direção dos vizinhos (ATR) |
+|---|---|---|
+| só a mesma moeda, ±10 dias | +2,1% ± 0,7% | +0,22 ± 0,09 |
+| também todas as moedas, ±48 h | +0,07% ± 0,7% | +0,03 ± 0,09 |
+
+O primeiro número parecia edge, mas era contaminação: as moedas mexem juntas, por isso um vizinho de outra moeda no mesmo dia já "sabe" o resultado. Sem essa sobreposição, estas 8 características não preveem a direção a 12 h.
+
+A ferramenta serve como taxa de base: o que costuma acontecer a esta geometria neste tipo de mercado. Não é um sinal.
+
+## O que mudou no backend
+
+- A migração `20261227_cs_sim_extra.sql` acrescenta `cs_examples.extra` (jsonb) e `cs_ai_calls.user_plan` (jsonb).
+- `cs-examples` guarda `extra`. O limite passou a ser 16 kB no resultado e 20 kB no extra, e o pedido é recusado se passar. Antes, o resultado era cortado a meio do JSON e o pedido falhava.
+- `cs-vision` guarda `user_plan`, mas não o mostra ao modelo.
+- `get-candles` passa a aceitar `kind=oi` e `kind=funding`.

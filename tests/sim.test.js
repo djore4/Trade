@@ -101,3 +101,79 @@ test('aiSummary: skill contra as frequências e trades', () => {
   assert.equal(s.topHit, 0.5); assert.equal(s.trades, 3); assert.equal(s.noTrade, 1); assert.equal(s.noFill, 1);
   assert.equal(s.closed, 2); assert.equal(s.meanR, 0.5); assert.equal(s.win, 0.5);
 });
+
+test('resolve com gestão: mover o stop, fechar metade e cancelar a limite', () => {
+  const p = { side: 'long', type: 'mercado', entry: 100, stop: 99, tps: [{ px: 110, frac: 1 }] };
+  const b = flat(10); b[3] = bar(180 + 360 - 360, 100, 101.5, 100, 101.2);
+  // stop movido para 100,5 a partir da vela 4; a vela 5 cai a 100,2 → sai no stop movido
+  const c = flat(10); c[2] = bar(120, 100, 101.6, 100, 101.5); c[3] = bar(180, 101.5, 101.6, 101, 101.2); c[4] = bar(240, 101.2, 101.3, 100.2, 100.4);
+  const r = S.resolve(c, p, { actions: [{ t: 180, kind: 'stop', px: 100.5 }] });
+  assert.equal(r.status, 'stop'); assert.equal(r.legs[0].kind, 'stop movido'); assert.ok(r.R > 0 && r.R < 0.5, r.R);
+  // fecha 50% na abertura da vela 3 e o resto às 101,2 na vela 4 (fecho manual total)
+  const h = S.resolve(c, p, { actions: [{ t: 180, kind: 'close', frac: 0.5, why: 'exaustão' }, { t: 240, kind: 'close', frac: 1 }] });
+  assert.equal(h.status, 'saída manual'); assert.equal(h.legs.length, 2); assert.equal(h.legs[0].why, 'exaustão');
+  assert.equal(h.legs[0].px, 101.5); assert.equal(h.legs[1].px, 101.2); assert.equal(h.left, 0);
+  // em aberto sem fecho: left e stopNow refletem a gestão
+  const o = S.resolve(c.slice(0, 4), p, { actions: [{ t: 180, kind: 'close', frac: 0.5 }, { t: 180, kind: 'stop', px: 100 }] });
+  assert.equal(o.status, 'em aberto'); assert.ok(Math.abs(o.left - 0.5) < 1e-9); assert.equal(o.stopNow, 100);
+  // limite cancelada antes de executar
+  const lim = { side: 'long', type: 'limite', entry: 95, stop: 94, tps: [{ px: 99, frac: 1 }] };
+  assert.equal(S.resolve(flat(10), lim, { actions: [{ t: 120, kind: 'cancel' }] }).status, 'cancelada');
+  void b;
+});
+
+test('volProfile: poc e zona de valor', () => {
+  const bars = [{ h: 101, l: 100, v: 10 }, { h: 101, l: 100, v: 10 }, { h: 110, l: 109, v: 1 }, { h: 105, l: 104, v: 1 }];
+  const vp = S.volProfile(bars, 10);
+  assert.ok(vp.poc >= 100 && vp.poc <= 101.5, vp.poc); assert.ok(vp.val <= 100.01 && vp.vah <= 102.1, `${vp.val} ${vp.vah}`);
+  assert.equal(S.volProfile([], 10), null);
+});
+
+test('autoLevels: encontra máximos e mínimos repetidos', () => {
+  const bars = Array.from({ length: 80 }, (_, i) => { const c = 100 + 5 * Math.sin(i / 4); return { t: i * 60, o: c, h: c + 0.5, l: c - 0.5, c }; });
+  const lv = S.autoLevels(bars, { k: 3, tol: 0.5, max: 4 });
+  assert.ok(lv.length >= 2); assert.ok(lv.some(l => l.px > 104.5) && lv.some(l => l.px < 95.5), JSON.stringify(lv));
+  assert.ok(lv.every(l => l.touches >= 1));
+  const m = S.matchLevels([{ px: 105.5 }, { px: 50 }], lv, 1);
+  assert.equal(m.n, 2); assert.equal(m.hit, 1);
+});
+
+test('liqProxy: vela grande com queda forte do OI', () => {
+  const bars = [], oi = [];
+  for (let i = 0; i < 60; i++) { bars.push({ t: i, o: 100, h: 100.5, l: 99.5, c: 100 + (i % 2 ? 0.1 : -0.1) }); oi.push(1000 + (i % 3)); }
+  bars[50] = { t: 50, o: 100, h: 100.2, l: 95, c: 95.5 }; oi[50] = 900;
+  const x = S.liqProxy(bars, oi);
+  assert.equal(x.length, 1); assert.equal(x[0].i, 50); assert.equal(x[0].side, 'long');
+});
+
+test('features: valores dentro dos limites e divergência', () => {
+  const mk = (n, S, f) => Array.from({ length: n }, (_, i) => { const c = f(i); return { t: i * S, o: c, h: c * 1.003, l: c * 0.997, c, v: 100 + (i % 7) }; });
+  const h1 = mk(900, 3600, i => 100 + Math.sin(i / 30) * 3), h4 = mk(200, 14400, i => 100 + Math.sin(i / 8) * 3);
+  const f = S.features(h1, h4);
+  assert.deepEqual(Object.keys(f), S.FEAT);
+  assert.ok(f.rsi1h > 0 && f.rsi1h < 100 && f.pos20 >= 0 && f.pos20 <= 1 && [-1, 0, 1].includes(f.div4h));
+  assert.equal(S.features(h1.slice(0, 50), h4), null);
+});
+
+test('simPlanStats: geometria do plano aplicada às situações parecidas', () => {
+  const N = null, row = (z12, up, dn) => ({ z12, up, dn });
+  // k: 0.5 1 1.5 2 3 4 — stop 1 ATR (índice 1), alvo 2 ATR (índice 3)
+  const rows = [row(2.5, [5, 10, 20, 30, N, N], [N, N, N, N, N, N]),   // long ganha 2R
+    row(-1.2, [N, N, N, N, N, N], [5, 30, N, N, N, N]),                 // long perde
+    row(0.3, [10, N, N, N, N, N], [20, N, N, N, N, N])];                // fecha às 12 h: +0,3R
+  const s = S.simPlanStats(rows, { side: 'long', sAtr: 1.1, tAtr: 1.9, costR: 0 });
+  assert.equal(s.kStop, 1); assert.equal(s.kTgt, 2); assert.equal(s.n, 3);
+  assert.ok(Math.abs(s.meanR - (2 - 1 + 0.3) / 3) < 1e-9, s.meanR);
+  assert.ok(Math.abs(s.scen.alta - 1 / 3) < 1e-9 && Math.abs(s.scen.baixa - 1 / 3) < 1e-9);
+  const sh = S.simPlanStats(rows, { side: 'short', sAtr: 1, tAtr: 2, costR: 0.1 });
+  assert.ok(Math.abs(sh.meanR - ((-1 - 0.1) + (1.2 - 0.1) + (-0.3 - 0.1)) / 3) < 1e-9, sh.meanR);   // a 2.ª fecha às 12 h a favor do short
+});
+
+test('randomBench: mesma geometria nos dois sentidos', () => {
+  const p = { side: 'long', type: 'mercado', entry: null, stop: 98, tps: [{ px: 104, frac: 1 }], be: false };
+  const m = S.mirrorPlan(p, 100, 'short');
+  assert.equal(m.stop, 102); assert.equal(m.tps[0].px, 96);
+  const b = flat(10); b[2] = bar(120, 100, 104.2, 99.9, 104);
+  const r = S.randomBench(b, p, 100, { closeAtEnd: true });
+  assert.ok(r.long > 1.8 && r.short < -0.9, JSON.stringify(r)); assert.ok(Math.abs(r.R - (r.long + r.short) / 2) < 1e-12);
+});
