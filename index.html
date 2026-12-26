@@ -526,6 +526,19 @@ body.ai-open{overflow:hidden}
 .exdrawbar button{width:34px;height:32px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
 .exdrawbar button svg{width:17px;height:17px}.exdrawbar button.on{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 18%,var(--card2))}
 .exdrawbar button:disabled{opacity:.35;cursor:default}.exdrawbar hr{width:20px;border:0;border-top:1px solid var(--line);margin:2px auto}
+@media (max-width:520px){#exBody .exhdr .exlbl{display:none}#exBody .exhdr{gap:4px;flex-wrap:nowrap}#exBody .exhdr .pill{padding:5px 8px}#exBody .extf button{padding:5px 4px;font-size:11px}}
+.extf{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card2)}
+.extf button{border:0;background:none;color:var(--mut);font:inherit;font-size:12px;font-weight:600;padding:5px 7px;cursor:pointer;position:relative}
+.extf button.on{background:color-mix(in srgb,var(--accent) 26%,var(--card2));color:var(--text);box-shadow:inset 0 -2px 0 var(--accent-ink)}
+.extf button.dec::after{content:'';position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent-ink)}
+.extf button:disabled{opacity:.5;cursor:progress}
+.excol>.exhd{flex-wrap:wrap;gap:6px}.excol>.exhd #exTitle{flex:1 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exstage{position:relative}.exdrawbar{overflow-y:auto;scrollbar-width:none}.exdrawbar button{position:relative}
+.exdrawbar .exdmore{position:absolute;right:2px;bottom:2px;border:3px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;opacity:.55}
+.exdfly{position:absolute;left:40px;z-index:8;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 22px rgba(0,0,0,.16);display:flex;flex-direction:column;min-width:220px}
+.exdfly button{display:flex;align-items:center;gap:9px;border:0;background:none;color:var(--text);font:inherit;font-size:13px;padding:7px 9px;border-radius:7px;cursor:pointer;text-align:left}
+.exdfly button svg{width:17px;height:17px;flex:none}.exdfly button:hover{background:var(--card2)}.exdfly button.on{background:color-mix(in srgb,var(--accent) 18%,var(--card2))}
+.exwrap.hov-grab,.exwrap.hov-grab *{cursor:grab!important}.exwrap.hov-move,.exwrap.hov-move *{cursor:move!important}.exwrap.hov-ns,.exwrap.hov-ns *{cursor:ns-resize!important}
 .exdhint{position:absolute;left:8px;top:8px;z-index:5;max-width:calc(100% - 100px);background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:12px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .exside{margin-top:10px}.exside .exsteps{margin-bottom:8px}.exside .exguide{margin:0 0 8px}
 @media (min-width:980px){
@@ -832,8 +845,8 @@ body.ai-open{overflow:hidden}
     <div class="labhd"><h2>Simulador de entradas</h2><span class="mut">Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.</span></div>
 <section class="card" id="exBody"><div class="exlay" id="exLay">
         <div class="excol">
-          <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="mut" id="exTf" title="O simulador trabalha sempre no gráfico de 15 minutos; as IAs também recebem 4h, 1h e 5m em números">15m</span><button class="pill" id="exScale" title="Repor a escala automática (o gráfico volta a caber no ecrã). Fica destacado quando a escala está fixa porque mexeste no eixo.">⤢ Escala</button><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲 Outro</button></span></div>
-          <div class="exstage"><div class="exdrawbar" id="exDrawBar" role="toolbar" aria-label="Desenhar no gráfico"></div>
+          <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="extf" id="exTf" role="group" aria-label="Tempo gráfico"></span><button class="pill" id="exScale" title="Repor a escala automática (o gráfico volta a caber no ecrã). Fica destacado quando a escala está fixa porque mexeste no eixo.">⤢<span class="exlbl"> Escala</span></button><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲<span class="exlbl"> Outro</span></button></span></div>
+          <div class="exstage"><div class="exdrawbar" id="exDrawBar" role="toolbar" aria-label="Desenhar no gráfico"></div><div class="exdfly" id="exDrawFly" hidden></div>
             <div class="explot"><div class="exwrap"><div id="exChart"></div><canvas id="exVp" aria-hidden="true"></canvas><canvas id="exDraw" aria-hidden="true"></canvas><div class="exdhint" id="exDrawHint" hidden></div></div>
               <div id="exRsi"></div>
               <div id="exOiBox" hidden><div class="exhd" style="margin:4px 0 0"><span class="mut" style="font-size:12px" id="exOiInfo">Open interest</span></div><div id="exOi"></div></div></div></div>
@@ -3726,6 +3739,69 @@ const ex = { sym: '', tf: '15', now: 0, past: [], fut: [], blind: true, seen: ne
   levels: [], zone: {}, zoom: null, mg: null, duel: null, sim: null, vp: false, autoLv: store.get('ex_autolv', true), oiOn: false, oi: null, lvLines: [],
   step: 1, detOpen: false, simOpen: false, duelErr: '' };
 const exTfS = tf => AMX.TF[tf];
+/* Vistas noutros tempos gráficos. A decisão, o Avançar, o plano e a simulação correm sempre em 15m (ex.tf); o seletor só muda
+   o que se vê. Sem espreitar o futuro: nos tempos maiores, as velas fechadas vêm da Bybit até ao momento da decisão e a vela
+   em curso é construída com as velas de 15m já vistas; nos menores, só chegam velas fechadas até ao momento da decisão. */
+const VTF = { '1': 60, '3': 180, '5': 300, '15': 900, '30': 1800, '60': 3600, '240': 14400, 'D': 86400, 'W': 604800 };
+const VTF_L = { '1': '1m', '3': '3m', '5': '5m', '15': '15m', '30': '30m', '60': '1h', '240': '4h', 'D': '1D', 'W': '1S' };
+const VTF_ORDER = Object.keys(VTF).sort((a, b) => VTF[a] - VTF[b]);
+ex.vtf = '15'; ex.vshown = '15'; ex.vcs = {};
+const exVS = () => VTF[ex.vshown] || 900;
+function tfPaint() {
+  const el = $('exTf'); if (!el) return;
+  el.innerHTML = VTF_ORDER.map(k => `<button data-vtf="${k}" class="${k === ex.vtf ? 'on' : ''}${k === '15' ? ' dec' : ''}"${ex.vbusy === k ? ' disabled' : ''} title="${k === '15'
+    ? '15m: o tempo da decisão (o plano, o Avançar e a simulação correm sempre em 15m)' : 'Ver em ' + VTF_L[k] + ' (só para ler; a decisão continua em 15m). Teclado: ↑ ↓'}">${VTF_L[k]}</button>`).join('');
+}
+// velas do tempo gráfico em vista até ao fim de `src` (velas de 15m mostradas); null se ainda não carregou
+function exViewBars(src) {
+  const c = ex.vcs[ex.vtf], S = VTF[ex.vtf]; if (!c || c.gen !== ex.gen || !src.length) return null;
+  const endT = src[src.length - 1].t + 900;
+  const done = c.bars.filter(b => b.t + S <= endT);
+  if (S < 900) {                                   // tempos menores: pede as velas que faltam quando o gráfico avança
+    const lastT = c.bars.length ? c.bars[c.bars.length - 1].t : 0;
+    if (lastT + 2 * S <= endT && endT > (c.tried || 0)) exViewMore(c, endT);
+    return done;
+  }
+  const B = done.length ? done[done.length - 1].t + S : src[0].t, out = done.slice();
+  for (const b of src) {                           // tempos maiores: a vela em curso (e as seguintes) feitas com as de 15m
+    if (b.t < B) continue;
+    const k = B + Math.floor((b.t - B) / S) * S, a = out[out.length - 1];
+    if (!a || a.t !== k) out.push({ t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
+    else { a.h = Math.max(a.h, b.h); a.l = Math.min(a.l, b.l); a.c = b.c; a.v += b.v; }
+  }
+  return out;
+}
+async function exViewMore(c, endT) {
+  if (c.busy) return; c.busy = true; const S = VTF[c.tf], lastT = c.bars.length ? c.bars[c.bars.length - 1].t : 0;
+  try {
+    const jump = (endT - lastT) / S > 990;            // salto grande (ex.: avançar até à zona): recomeça em vez de deixar um buraco
+    const b = (await exFetch(ex.sym, c.tf, jump ? 0 : (lastT + S) * 1000, (endT - S) * 1000, 1000)).filter(x => jump || x.t > lastT);
+    if (c.gen !== ex.gen) return;
+    if (b.length < 1000 || jump) c.tried = endT;
+    if (b.length) { const n0 = ex.painted ? ex.painted.length : 0, r = ex.chart && ex.chart.timeScale().getVisibleLogicalRange(); if (jump) c.bars = b; else c.bars.push(...b); if (ex.vtf === c.tf) { exPaint(false); exFollow(n0, r); } }
+  } catch (e) { c.tried = endT; }
+  finally { c.busy = false; }
+}
+async function exViewSet(tf) {
+  if (!VTF[tf] || !ex.past.length || ex.vbusy) return;
+  ex.seen.add(tf);
+  if (tf !== '15' && !(ex.vcs[tf] && ex.vcs[tf].gen === ex.gen)) {
+    ex.vbusy = tf; tfPaint(); const gen = ex.gen, S = VTF[tf];
+    try {
+      const bars = await exFetch(ex.sym, tf, 0, (ex.now - S) * 1000, 1000);   // só velas fechadas antes do momento da decisão
+      if (gen !== ex.gen) return;
+      if (!bars.length && S < 900) throw new Error('sem velas de ' + VTF_L[tf] + ' neste momento');
+      ex.vcs[tf] = { tf, gen, bars, tried: 0 };
+    } catch (e) { $('exTitle').innerHTML = `<span class="neg">Não consegui carregar ${VTF_L[tf]}: ${esc(e.message)}</span>`; return; }
+    finally { ex.vbusy = null; tfPaint(); }
+  }
+  ex.vtf = tf; exPaint(true); exPlanPaint();
+}
+// mantém a última vela à vista quando entram velas novas (se já estava encostado à direita)
+function exFollow(n0, r) {
+  if (!ex.chart || !r) return; const n = ex.painted.length, add = n - n0;
+  if (add > 0 && r.to > n0 - 3) ex.chart.timeScale().setVisibleLogicalRange({ from: r.from + add, to: r.to + add });
+}
 const exNum = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
 async function exFetch(sym, tf, start, end, limit) {
   const d = await call(`get-candles?source=bybit&symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=${limit}${start ? '&start=' + start : ''}${end ? '&end=' + end : ''}`, { timeout: 20000 });
@@ -3744,6 +3820,7 @@ async function exLoadTf(tf) {
 /* Histórico para trás: ao chegar à esquerda do gráfico, junta mais 1000 velas antes da primeira (até ~20 mil). Só o passado:
    não mexe no momento da decisão nem nas velas escondidas. */
 async function exOlder() {
+  if (ex.vshown !== '15') return exOlderV();
   if (ex.olderBusy || ex.olderEnd || !ex.past.length || ex.past.length > 20000) return;
   ex.olderBusy = true; const gen = ex.gen, sym = ex.sym, tf = ex.tf, S = exTfS(tf), first = ex.past[0].t;
   try {
@@ -3757,6 +3834,18 @@ async function exOlder() {
   } catch (e) { /* tenta outra vez no próximo deslizar */ }
   finally { ex.olderBusy = false; }
 }
+async function exOlderV() {     // o mesmo, no tempo gráfico em vista
+  const c = ex.vcs[ex.vshown]; if (!c || c.busyOld || c.oldEnd || !c.bars.length || c.bars.length > 20000) return;
+  c.busyOld = true; const S = VTF[c.tf], first = c.bars[0].t;
+  try {
+    const b = (await exFetch(ex.sym, c.tf, 0, (first - S) * 1000, 1000)).filter(x => x.t < first);
+    if (c.gen !== ex.gen || c.bars[0].t !== first) return;
+    if (!b.length) { c.oldEnd = true; return; }
+    const r = ex.chart.timeScale().getVisibleLogicalRange();
+    c.bars = b.concat(c.bars); if (ex.vshown === c.tf) { exPaint(false); if (r) ex.chart.timeScale().setVisibleLogicalRange({ from: r.from + b.length, to: r.to + b.length }); }
+    if (b.length < 990) c.oldEnd = true;
+  } catch (e) { } finally { c.busyOld = false; }
+}
 async function exStart(sym, now) {
   ex.sym = sym; ex.now = now; ex.seen = new Set(); ex.out = null; ex.mark = null; ex.tags = new Set(); ex.notes = '';
   ex.levels = []; ex.zone = {}; ex.zoom = null; ex.mg = null; ex.duel = null; ex.sim = null; ex.oi = null; $('exSim').innerHTML = ''; $('exMg').innerHTML = ''; $('exOut').innerHTML = '';
@@ -3765,7 +3854,8 @@ async function exStart(sym, now) {
   ex.levRnd = levMode() === 'calhas'; ex.lev = ex.levRnd ? levPick() : store.get('ex_lev', 10);
   ex.live = false; if (ex.ai) { ex.ai = null; aiLinesClear(); $('exAiOut').innerHTML = ''; }
   ex.plan = { side: 'long', type: 'limite', entry: null, stop: null, tp1: null, tp2: null, be: false };   // entrada limite por defeito: a mercado paga taker e chega tarde
-  ex.drawings = []; ex.dtool = null; ex.dver++; ex.dhover = null;
+  ex.drawings = []; ex.dtool = null; ex.dver++; ex.dhover = null; ex.dfly = null;
+  ex.vtf = '15'; ex.vshown = '15'; ex.vcs = {};   // cada gráfico começa no tempo da decisão
   await exLoadTf('15');   // o simulador trabalha sempre em 15m
   exPaint(true); exPlanPaint(); toolsPaint();
   simGo();   // taxa de base de momentos parecidos, numa linha (não custa nada: é local)
@@ -3867,7 +3957,9 @@ function exAxis() {
 const exPrecOf = px => !(px > 0) ? 2 : px >= 100 ? 2 : Math.min(10, Math.max(3, Math.ceil(-Math.log10(px)) + 3));
 function exPaint(fit) {
   exChartInit();
-  const bars = ex.out ? ex.past.concat(ex.fut.filter(c => c.t <= ex.out.showTo)) : ex.past;
+  const b15 = ex.out ? ex.past.concat(ex.fut.filter(c => c.t <= ex.out.showTo)) : ex.past;
+  const vb = ex.vtf !== '15' ? exViewBars(b15) : null, bars = vb && vb.length ? vb : b15;
+  ex.vshown = vb && vb.length ? ex.vtf : '15'; tfPaint();
   ex.painted = bars;   // a escala robusta lê as velas visíveis, incluindo as do resultado
   const pr = exPrecOf(bars.length ? bars[bars.length - 1].c : 0);
   if (pr !== ex.prec) { ex.prec = pr; ex.candle.applyOptions({ priceFormat: { type: 'price', precision: pr, minMove: Math.pow(10, -pr) } }); }
@@ -3884,11 +3976,10 @@ function exPaint(fit) {
   const who = ex.blind && !ex.out ? 'Moeda escondida' : ex.sym.replace(/USDT$/, '') + (ex.live ? ' · ao vivo' : '');
   const when = ex.blind && !ex.out ? '' : ' · ' + new Date(ex.now * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' UTC';
   $('exTitle').innerHTML = `<b>${esc(who)}</b>${esc(when)} <span class="mut">· último fecho ${last ? pxFmt(last.c) : '—'}${ex.out ? '' : ` · ${ex.fut.length} velas escondidas à frente`}</span>`;
-  document.querySelectorAll('#exTf button').forEach(b => b.classList.toggle('on', b.dataset.tf === ex.tf));
   void S;
 }
 function exMarkers(o) {
-  const m = [], up = ex.plan.side === 'long', snap = t => { const S = exTfS(ex.tf); return Math.floor(t / S) * S; };
+  const m = [], up = ex.plan.side === 'long', snap = t => { const L = drIdx(t); return drT(Math.max(0, Math.floor(L + 1e-6))); };   // vela do gráfico em vista que contém t
   if (o.fillT) m.push({ time: snap(o.fillT), position: up ? 'belowBar' : 'aboveBar', color: cv('--blue'), shape: up ? 'arrowUp' : 'arrowDown', text: 'entrada' });
   (o.legs || []).forEach(l => m.push({ time: snap(l.t), position: up ? 'aboveBar' : 'belowBar', color: /stop/.test(l.kind) ? cv('--red') : /alvo/.test(l.kind) ? cv('--green') : cv('--mut'), shape: 'circle', text: l.kind }));
   if (o.horizonT) m.push({ time: snap(o.horizonT - 1), position: 'aboveBar', color: cv('--mut'), shape: 'square', text: (o.horizonH || 12) + ' h' });
@@ -3901,9 +3992,9 @@ function exStep(n) {
   if (!ex.mg) ex.waited = (ex.waited || 0) + take.length;
   if (ex.fut.length < 30) exLoadTf(ex.tf).then(() => exPaint(false)).catch(() => {});
   if (ex.mg) mgEval();
+  const n0 = ex.painted ? ex.painted.length : 0, r = ex.chart.timeScale().getVisibleLogicalRange();
   exPaint(false); exPlanPaint(); if (ex.sim && !ex.mg) simPaint();
-  const n2 = ex.past.length, r = ex.chart.timeScale().getVisibleLogicalRange();
-  if (r && r.to < n2 + 2) ex.chart.timeScale().setVisibleLogicalRange({ from: r.from + take.length, to: r.to + take.length });
+  exFollow(n0, r);
 }
 function exStop() { if (ex.play) { clearInterval(ex.play); ex.play = null; $('exPlay').textContent = '▶'; } }
 function exPlanObj() {
@@ -3998,7 +4089,7 @@ function exUi() {
   const st = ex.step, ok = exPlanOk(), why = exWhyOk();
   document.querySelectorAll('#exSteps [data-go]').forEach(b => { const k = +b.dataset.go; b.classList.toggle('on', k === st); b.classList.toggle('done', k < st); b.disabled = lock ? k !== 3 : (k === 3 && !(ok && why)) || (k > 1 && ex.live); });
   $('exAdv').hidden = !((st === 1 && !lock) || (ex.mg && !ex.out));
-  $('exAdvL').textContent = ex.mg ? 'Avançar:' : 'Esperar:';
+  $('exAdvL').textContent = (ex.mg ? 'Avançar' : 'Esperar') + (ex.vshown === '15' ? ':' : ' (15m):');
   $('exSim').hidden = st !== 1 || lock;
   $('exAi').hidden = !((st === 1 && !lock) || ex.duel || (st === 3 && ex.ai));
   $('exAiBar').hidden = !(st === 1 && !lock && !ex.ai);
@@ -4200,11 +4291,14 @@ addEventListener('resize', () => exFit());
 // teclado (desktop): → avança 1 vela (Shift+→ 5) quando há velas para avançar; Esc cancela o desenho em curso
 addEventListener('keydown', e => {
   if ($('v-bot').hidden || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
-  if (e.key === 'Escape' && (ex.dtool || ex.mark === 'lvl')) { ex.dtool = null; if (ex.mark === 'lvl') ex.mark = null; drawTool('noop'); e.preventDefault(); }
+  if (e.key === 'Escape' && (ex.dtool || ex.mark === 'lvl' || ex.dfly)) { ex.dtool = null; ex.dfly = null; if (ex.mark === 'lvl') ex.mark = null; drawTool('noop'); e.preventDefault(); }
+  else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && ex.past.length) {   // ↑ tempo gráfico maior, ↓ menor
+    const i = VTF_ORDER.indexOf(ex.vtf) + (e.key === 'ArrowUp' ? 1 : -1); if (i >= 0 && i < VTF_ORDER.length) exViewSet(VTF_ORDER[i]); e.preventDefault(); }
   else if (e.key === 'ArrowRight' && !$('exAdv').hidden && !ex.busy) { exStop(); exStep(e.shiftKey ? 5 : 1); e.preventDefault(); }
 });
 function exEnsure() { exFit(); if (!ex.list) exListLoad(); if (!ex.aiList) aiListLoad(); if (!ex.past.length) exRandom(); else exPaint(false); }
 $('exRnd').onclick = () => exRandom();
+$('exTf').addEventListener('click', e => { const b = e.target.closest('[data-vtf]'); if (b && !b.disabled) exViewSet(b.dataset.vtf); });
 $('exScale').onclick = () => { exScaleReset(); if (ex.chart) ex.chart.timeScale().scrollToRealTime(); };
 $('exBlind').onchange = e => { ex.blind = e.target.checked; $('exManual').hidden = ex.blind; if (ex.past.length) exPaint(false); };
 $('exLoad').onclick = async () => {
@@ -4318,92 +4412,170 @@ function vpDraw() {
 }
 
 /* ── Desenho no gráfico do Lab: linhas de tendência, Fibonacci (retração) e Fibonacci baseado em tendência (extensão),
+   linhas, raios, canais, forquilha, formas, texto e régua (as ferramentas do TradingView, por grupos),
    e a "ferramenta de posição" (como a do TradingView): caixa vermelha da entrada ao stop, verde da entrada aos alvos.
    As linhas da entrada, do stop e dos alvos, os níveis horizontais e os pontos dos desenhos arrastam-se com o dedo ou o rato.
    Os pontos guardam o tempo da vela (não o índice), por isso aguentam as velas mais antigas que entram à esquerda. */
 const FIB_R = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
 const FIB_X = [0, 0.382, 0.618, 1, 1.272, 1.618, 2, 2.618];
+const FIB_TZ = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
 const FIB_C = { 0: '#787b86', 0.236: '#f23645', 0.382: '#ff9800', 0.5: '#4caf50', 0.618: '#089981', 0.786: '#00bcd4', 1: '#787b86', 1.272: '#9c27b0', 1.618: '#2962ff', 2: '#e91e63', 2.618: '#f23645' };
-const DR_N = { line: 2, fib: 2, fibx: 3 };
-const DR_HINT = { line: 'Linha: toca no ponto inicial e depois no final.', fib: 'Fibonacci: toca no início do movimento e depois no fim (o 0 fica no fim).',
-  fibx: 'Fibonacci de tendência: toca no início do movimento, no fim, e no ponto do recuo de onde a extensão parte.', del: 'Toca no desenho ou no nível que queres apagar.' };
+// Ferramentas (as do TradingView que interessam para ler um gráfico): n = pontos a tocar, g = grupo da barra
+const DR_TOOLS = {
+  line: { n: 2, g: 'lines', name: 'Linha de tendência', hint: 'toca no ponto inicial e depois no final.' },
+  ray: { n: 2, g: 'lines', name: 'Raio', hint: 'toca na origem e depois num ponto da direção.' },
+  xline: { n: 2, g: 'lines', name: 'Linha estendida', hint: 'toca em dois pontos; prolonga-se para os dois lados.' },
+  lvl: { n: 1, g: 'lines', name: 'Linha horizontal (nível)', hint: 'toca no preço do nível.' },
+  hray: { n: 1, g: 'lines', name: 'Raio horizontal', hint: 'toca no ponto de partida.' },
+  vline: { n: 1, g: 'lines', name: 'Linha vertical', hint: 'toca no momento.' },
+  arrow: { n: 2, g: 'lines', name: 'Seta', hint: 'toca na origem e depois na ponta.' },
+  channel: { n: 3, g: 'chan', name: 'Canal paralelo', hint: 'toca em dois pontos da linha base e depois na largura do canal.' },
+  pitch: { n: 3, g: 'chan', name: 'Forquilha de Andrews', hint: 'toca no pivô e depois nos dois extremos seguintes.' },
+  fib: { n: 2, g: 'fib', name: 'Retração de Fibonacci', hint: 'toca no início do movimento e depois no fim (o 0 fica no fim).' },
+  fibx: { n: 3, g: 'fib', name: 'Extensão de Fibonacci baseada em tendência', hint: 'toca no início do movimento, no fim e no ponto do recuo de onde a extensão parte.' },
+  fibtz: { n: 2, g: 'fib', name: 'Zonas temporais de Fibonacci', hint: 'toca no início e no fim da unidade de tempo (as linhas seguintes ficam a 2, 3, 5, 8… unidades).' },
+  rect: { n: 2, g: 'shape', name: 'Retângulo', hint: 'toca em dois cantos opostos.' },
+  ellipse: { n: 2, g: 'shape', name: 'Elipse', hint: 'toca em dois cantos opostos da caixa da elipse.' },
+  text: { n: 1, g: 'note', name: 'Texto', hint: 'toca onde queres a nota.' },
+  measure: { n: 2, g: 'measure', name: 'Régua (preço e tempo)', hint: 'toca no início e depois no fim.' },
+};
+const DR_GROUPS = [['lines', 'Linhas'], ['chan', 'Canais'], ['fib', 'Fibonacci'], ['shape', 'Formas'], ['note', 'Texto'], ['measure', 'Medir']];
+const DR_N = Object.fromEntries(Object.entries(DR_TOOLS).filter(([k]) => k !== 'lvl').map(([k, v]) => [k, v.n]));
 ex.drawings = []; ex.dtool = null; ex.dver = 0; ex.dhits = []; ex.dgeo = []; ex.drag = null; ex.dragEnd = 0; ex.dhover = null;
+ex.dlast = Object.assign({ lines: 'line', chan: 'channel', fib: 'fib', shape: 'rect', note: 'text', measure: 'measure' }, store.get('ex_dlast', {}));
+ex.magnet = store.get('ex_magnet', true); ex.dhide = false; ex.dfly = null;
 const drBars = () => ex.painted && ex.painted.length ? ex.painted : ex.past;
 function drIdx(t) {         // tempo → índice lógico (fracionário; fora das velas extrapola com o passo do gráfico)
-  const b = drBars(), n = b.length, S = exTfS(ex.tf); if (!n) return null;
+  const b = drBars(), n = b.length, S = exVS(); if (!n) return null;
   if (t <= b[0].t) return (t - b[0].t) / S;
   if (t >= b[n - 1].t) return n - 1 + (t - b[n - 1].t) / S;
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m].t <= t) lo = m; else hi = m; }
   return lo + (t - b[lo].t) / (b[hi].t - b[lo].t);
 }
 function drT(L) {           // índice lógico → tempo
-  const b = drBars(), n = b.length, S = exTfS(ex.tf); if (!n) return 0;
+  const b = drBars(), n = b.length, S = exVS(); if (!n) return 0;
   if (L <= 0) return b[0].t + Math.round(L) * S;
   if (L >= n - 1) return b[n - 1].t + Math.round(L - (n - 1)) * S;
   return b[Math.round(L)].t;
 }
 const drX = t => { const L = drIdx(t); return L == null ? null : ex.chart.timeScale().logicalToCoordinate(L); };
 const drY = p => ex.candle.priceToCoordinate(p);
-// íman: perto (≤ 10 px) do máximo, mínimo, abertura ou fecho da vela, o ponto cola a esse preço
+// íman (ligado por defeito): perto (≤ 10 px) do máximo, mínimo, abertura ou fecho da vela, o ponto cola a esse preço
 function drSnap(L, y) {
   const b = drBars()[Math.round(L)], p = ex.candle.coordinateToPrice(y); if (p == null) return null;
-  if (!b) return +p.toPrecision(6);
+  if (!b || !ex.magnet) return +p.toPrecision(6);
   let best = p, bd = 10;
   for (const v of [b.h, b.l, b.o, b.c]) { const yy = drY(v); if (yy != null && Math.abs(yy - y) < bd) { bd = Math.abs(yy - y); best = v; } }
   return +(+best).toPrecision(6);
 }
+const svgI = (body, sw = 1.7) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const dotI = (x, y) => `<circle cx="${x}" cy="${y}" r="1.7" fill="currentColor"/>`;
 const DR_ICON = {
-  line: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 16 16 4"/><circle cx="4" cy="16" r="1.8" fill="currentColor"/><circle cx="16" cy="4" r="1.8" fill="currentColor"/></svg>',
-  lvl: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/></svg>',
-  undo: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5 3 9l4 4"/><path d="M3 9h9a5 5 0 0 1 0 10h-2"/></svg>',
-  del: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h14M8 6V4h4v2M5 6l1 11h8l1-11"/></svg>',
-  clear: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg>',
+  line: svgI('<path d="M4 16 16 4"/>' + dotI(4, 16) + dotI(16, 4)),
+  ray: svgI('<path d="M4 16 19 1"/>' + dotI(4, 16) + dotI(11, 9)),
+  xline: svgI('<path d="M1 19 19 1"/>' + dotI(7, 13) + dotI(13, 7)),
+  lvl: svgI('<path d="M2 10h16"/>' + dotI(10, 10)),
+  hray: svgI('<path d="M5 10h14"/>' + dotI(5, 10)),
+  vline: svgI('<path d="M10 2v16"/>' + dotI(10, 10)),
+  arrow: svgI('<path d="M4 16 16 4M9 4h7v7"/>'),
+  channel: svgI('<path d="M2 13 13 4M7 17l11-9"/><path d="M4.5 15 15.5 6" stroke-dasharray="2 2" stroke-width="1.1"/>'),
+  pitch: svgI('<path d="M2 12 18 7M7 4l11 0M7 17l11-3M7 4v13"/>', 1.5),
+  fib: svgI('<path d="M2 4h16M2 8h16M2 12h16M2 16h16" stroke-width="1.4"/>'),
+  fibx: svgI('<path d="M2 17 7 9l3 4M11 4h7M11 8h7M11 12h7" stroke-width="1.5"/>'),
+  fibtz: svgI('<path d="M3 3v14M6 3v14M9 3v14M13 3v14M18 3v14" stroke-width="1.3"/>'),
+  rect: svgI('<rect x="3" y="5" width="14" height="10" rx="1"/>'),
+  ellipse: svgI('<ellipse cx="10" cy="10" rx="7.5" ry="5"/>'),
+  text: svgI('<path d="M4 5V3h12v2M10 3v14M7 17h6"/>'),
+  measure: svgI('<path d="M3 15 15 3l2 2L5 17z"/><path d="M7 11l1.5 1.5M9.5 8.5l1.5 1.5M12 6l1.5 1.5" stroke-width="1.3"/>', 1.5),
+  mag: svgI('<path d="M5 3v7a5 5 0 0 0 10 0V3h-3v7a2 2 0 0 1-4 0V3z"/><path d="M5 6h3M12 6h3" stroke-width="1.3"/>', 1.5),
+  hide: svgI('<path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6-8.5-6-8.5-6z"/><circle cx="10" cy="10" r="2.5"/>', 1.5),
+  undo: svgI('<path d="M7 5 3 9l4 4"/><path d="M3 9h9a5 5 0 0 1 0 10h-2"/>', 1.8),
+  del: svgI('<path d="M3 6h14M8 6V4h4v2M5 6l1 11h8l1-11"/>'),
+  clear: svgI('<path d="m5 5 10 10M15 5 5 15"/>', 1.8),
 };
+const drActive = () => ex.dtool ? ex.dtool.type : ex.mark === 'lvl' ? 'lvl' : null;
 function drawBarPaint() {
   const el = $('exDrawBar'); if (!el) return;
-  const hint = $('exDrawHint');
-  if (!ex.past.length) { el.innerHTML = ''; if (hint) hint.hidden = true; return; }
-  const t = ex.dtool && ex.dtool.type, on = k => (t === k || (k === 'lvl' && ex.mark === 'lvl')) ? ' on' : '';
-  const n = ex.drawings.length + ex.levels.length;
-  const b = (k, inner, title, dis) => `<button class="${on(k).trim()}" data-dt="${k}" title="${title}" aria-label="${title}"${dis ? ' disabled' : ''}>${inner}</button>`;
-  el.innerHTML = b('line', DR_ICON.line, 'Linha de tendência (2 pontos)') + b('lvl', DR_ICON.lvl, 'Nível horizontal')
-    + b('fib', 'Fib', 'Retração de Fibonacci (2 pontos)') + b('fibx', 'FibT', 'Fibonacci baseado em tendência (3 pontos)') + '<hr>'
-    + b('undo', DR_ICON.undo, 'Desfazer o último desenho', !ex.drawings.length) + b('del', DR_ICON.del, 'Apagar um desenho', !n) + b('clear', DR_ICON.clear, 'Limpar todos os desenhos e níveis', !n);
+  const hint = $('exDrawHint'), fly = $('exDrawFly');
+  if (!ex.past.length) { el.innerHTML = ''; if (hint) hint.hidden = true; if (fly) fly.hidden = true; return; }
+  const act = drActive(), n = ex.drawings.length + ex.levels.length;
+  const b = (k, inner, title, cls, dis) => `<button class="${cls || ''}" data-dt="${k}" title="${title}" aria-label="${title}"${dis ? ' disabled' : ''}>${inner}</button>`;
+  el.innerHTML = DR_GROUPS.map(([g, gname]) => {
+    const k = ex.dlast[g], many = Object.values(DR_TOOLS).filter(t => t.g === g).length > 1, on = act && DR_TOOLS[act] && DR_TOOLS[act].g === g;
+    const shown = on ? act : k;
+    return b('g:' + g, DR_ICON[shown] + (many ? '<i class="exdmore"></i>' : ''), gname + ': ' + DR_TOOLS[shown].name + (many ? ' (há mais neste grupo)' : ''), on ? 'on' : '');
+  }).join('') + '<hr>'
+    + b('mag', DR_ICON.mag, ex.magnet ? 'Íman ligado: os pontos colam ao máximo, mínimo, abertura ou fecho da vela' : 'Íman desligado', ex.magnet ? 'on' : '')
+    + b('hide', DR_ICON.hide, ex.dhide ? 'Mostrar os desenhos' : 'Esconder os desenhos', ex.dhide ? 'on' : '', !ex.drawings.length && !ex.dhide)
+    + b('undo', DR_ICON.undo, 'Desfazer o último desenho', '', !ex.drawings.length) + b('del', DR_ICON.del, 'Apagar um desenho', ex.dtool && ex.dtool.type === 'del' ? 'on' : '', !n)
+    + b('clear', DR_ICON.clear, 'Limpar todos os desenhos e níveis', '', !n);
+  if (fly) {
+    const g = ex.dfly, btn = g && el.querySelector(`[data-dt="g:${g}"]`);
+    fly.hidden = !btn;
+    if (btn) {
+      fly.innerHTML = Object.entries(DR_TOOLS).filter(([, t]) => t.g === g).map(([k, t]) => `<button data-dt="${k}" class="${act === k ? 'on' : ''}">${DR_ICON[k]}<span>${t.name}</span></button>`).join('');
+      fly.style.top = btn.offsetTop + 'px';
+    }
+  }
   if (hint) {
-    const txt = t ? DR_HINT[t] + (ex.dtool.pts.length && DR_N[t] ? ` (${ex.dtool.pts.length} de ${DR_N[t]})` : '') + ' <span class="mut">Esc cancela.</span>'
-      : ex.mark === 'lvl' ? 'Toca no gráfico no preço do nível.' : '';
-    hint.innerHTML = txt; hint.hidden = !txt;
+    const t = act === 'del' ? 'Toca no desenho ou no nível que queres apagar.' : act && DR_TOOLS[act]
+      ? `<b>${DR_TOOLS[act].name}:</b> ${DR_TOOLS[act].hint}` + (ex.dtool && ex.dtool.pts.length && DR_N[act] > 1 ? ` (${ex.dtool.pts.length} de ${DR_N[act]})` : '') : '';
+    hint.innerHTML = t ? t + ' <span class="mut">Esc cancela.</span>' : ''; hint.hidden = !t;
   }
 }
 function drawTool(k) {
-  if (k === 'undo') { ex.drawings.pop(); ex.dver++; }
-  else if (k === 'clear') { ex.drawings = []; ex.levels = []; ex.dtool = null; ex.dver++; toolsPaint(); }
-  else if (k === 'lvl') { ex.dtool = null; ex.mark = ex.mark === 'lvl' ? null : 'lvl'; toolsPaint(); }   // toolsPaint redesenha a barra e a dica
+  if (k.startsWith('g:')) {                       // botão de grupo: usa a última ferramenta do grupo e abre a lista das outras
+    const g = k.slice(2), act = drActive();
+    if (act && DR_TOOLS[act] && DR_TOOLS[act].g === g) { ex.dfly = null; return drawTool(act); }   // já ativa: cancela
+    ex.dfly = Object.values(DR_TOOLS).filter(t => t.g === g).length > 1 ? g : null;
+    return drawTool(ex.dlast[g]);
+  }
+  if (DR_TOOLS[k] && !k.startsWith('g:')) { const g = DR_TOOLS[k].g; if (ex.dlast[g] !== k) { ex.dlast[g] = k; store.set('ex_dlast', ex.dlast); } }
+  if (k === 'undo') { ex.drawings.pop(); ex.dver++; ex.dfly = null; }
+  else if (k === 'clear') { ex.drawings = []; ex.levels = []; ex.dtool = null; ex.dver++; ex.dfly = null; toolsPaint(); }
+  else if (k === 'mag') { ex.magnet = !ex.magnet; store.set('ex_magnet', ex.magnet); }
+  else if (k === 'hide') { ex.dhide = !ex.dhide; ex.dver++; }
+  else if (k === 'lvl') { const was = ex.mark === 'lvl'; ex.dtool = null; ex.mark = was ? null : 'lvl'; if (was) ex.dfly = null; toolsPaint(); }   // toolsPaint redesenha a barra e a dica
   else if (k === 'noop') { /* só redesenha */ }
-  else { ex.dtool = ex.dtool && ex.dtool.type === k ? null : { type: k, pts: [] }; if (ex.dtool && ex.mark === 'lvl') ex.mark = null; }
+  else {
+    const off = ex.dtool && ex.dtool.type === k;
+    ex.dtool = off ? null : { type: k, pts: [] }; if (off) ex.dfly = null;
+    if (ex.dtool && ex.mark === 'lvl') ex.mark = null;
+    if (ex.dtool && k !== 'del' && ex.dhide) { ex.dhide = false; ex.dver++; }
+  }
   if (!ex.dtool && ex.mark == null && ex.step === 2 && !ex.out && !ex.mg) ex.mark = exNextMark();
   ex.dhover = null; drawBarPaint(); exPlanPaint();
 }
 // toque no gráfico com uma ferramenta de desenho ativa (devolve true se o toque foi usado)
 function drawClick(p) {
   const d = ex.dtool; if (!d || !p || !p.point) return false;
+  ex.dfly = null;
   const L = p.logical != null ? p.logical : ex.chart.timeScale().coordinateToLogical(p.point.x); if (L == null) return true;
   if (d.type === 'del') {
     const x = p.point.x, y = p.point.y; let best = null, bd = 16;
-    ex.dgeo.forEach(g => g.segs.forEach(s => { const dd = segDist(x, y, s); if (dd < bd) { bd = dd; best = g; } }));
-    if (!best) return true;                      // falhou: a ferramenta continua ativa
+    ex.dgeo.forEach(g => { const dd = drGeoDist(g, x, y); if (dd < bd) { bd = dd; best = g; } });
+    if (!best) { drawBarPaint(); return true; }   // falhou: a ferramenta continua ativa
     if (best.lvl != null) { ex.levels.splice(best.lvl, 1); toolsPaint(); } else ex.drawings.splice(best.di, 1);
     ex.dtool = null; ex.dver++; drawTool('noop'); return true;
   }
   const pr = drSnap(L, p.point.y); if (pr == null) return true;
   d.pts.push({ t: drT(Math.round(L)), p: pr });
-  if (d.pts.length >= DR_N[d.type]) { ex.drawings.push({ type: d.type, pts: d.pts }); if (ex.drawings.length > 30) ex.drawings.shift(); ex.dtool = null; }
+  if (d.pts.length >= DR_N[d.type]) {
+    const dw = { type: d.type, pts: d.pts };
+    if (d.type === 'text') { const s = (prompt('Texto da nota:', '') || '').trim().slice(0, 140); if (!s) { ex.dtool = null; drawTool('noop'); return true; } dw.text = s; }
+    ex.drawings.push(dw); if (ex.drawings.length > 40) ex.drawings.shift(); ex.dtool = null;
+  }
   ex.dver++; drawTool('noop'); return true;
 }
 function segDist(x, y, s) {
   const dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy;
   const k = l2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / l2)) : 0;
   return Math.hypot(x - (s[0] + k * dx), y - (s[1] + k * dy));
+}
+// distância de um toque a um desenho: aos traços, ou 0 dentro da caixa de um texto
+function drGeoDist(g, x, y) {
+  if (g.box && x >= g.box[0] && x <= g.box[0] + g.box[2] && y >= g.box[1] && y <= g.box[1] + g.box[3]) return 0;
+  let d = Infinity; for (const s of g.segs) d = Math.min(d, segDist(x, y, s)); return d;
 }
 // preços da ferramenta de posição em vigor (o stop atual durante a gestão vela a vela)
 function drPlanPx() {
@@ -4418,6 +4590,7 @@ function drDragKeys() {
   if (ex.mg) return ex.mg.o && ex.mg.o.fill ? ['stop'] : [];
   return ['entry', 'stop', 'tp1', 'tp2'].filter(k => ex.plan[k] != null && (k !== 'entry' || ex.plan.type === 'limite'));
 }
+const drDur = s => { s = Math.abs(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.round(s % 3600 / 60); return d ? `${d} d${h ? ' ' + h + ' h' : ''}` : h ? `${h} h${m ? ' ' + m + ' min' : ''}` : `${m} min`; };
 function drawPaint() {
   const cvs = $('exDraw'), el = $('exChart'); if (!cvs || !el || !ex.chart) return;
   const dpr = window.devicePixelRatio || 1, W = el.clientWidth, H = el.clientHeight;
@@ -4428,10 +4601,10 @@ function drawPaint() {
   const PW = W - (ex.chart.priceScale('right').width() || 70), PH = H - (ex.chart.timeScale().height() || 26);
   g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip();
   g.font = '11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif'; g.lineWidth = 1.5;
-  // ferramenta de posição
+  // ferramenta de posição (começa na vela da decisão, em qualquer tempo gráfico)
   const pp = drPlanPx(), up = ex.plan.side === 'long';
   if (pp.entry != null && pp.stop != null) {
-    const xd = ex.chart.timeScale().logicalToCoordinate(ex.past.length - 1);
+    const xd = ex.chart.timeScale().logicalToCoordinate(drIdx(ex.past[ex.past.length - 1].t));
     const x0 = Math.max(0, xd == null ? 0 : xd), ye = drY(pp.entry), ys = drY(pp.stop);
     if (x0 < PW && ye != null && ys != null) {
       const box = (ya, yb, col) => { g.fillStyle = col; g.fillRect(x0, Math.min(ya, yb), PW - x0, Math.abs(yb - ya)); };
@@ -4453,34 +4626,94 @@ function drawPaint() {
   // níveis horizontais (arrastáveis; o traço é a linha de preço do gráfico)
   ex.levels.forEach((l, i) => { const y = drY(l.px); if (y != null) { ex.dhits.push({ kind: 'lvl', i, y }); ex.dgeo.push({ lvl: i, segs: [[0, y, PW, y]] }); } });
   // desenhos (com a pré-visualização do que está a ser desenhado)
-  const list = ex.drawings.map((d, di) => ({ d, di }));
-  if (ex.dtool && DR_N[ex.dtool.type] && ex.dtool.pts.length) list.push({ d: { type: ex.dtool.type, pts: ex.dtool.pts.concat(ex.dhover ? [ex.dhover] : []) }, di: -1 });
+  const list = ex.dhide ? [] : ex.drawings.map((d, di) => ({ d, di }));
+  if (ex.dtool && DR_N[ex.dtool.type] > 1 && ex.dtool.pts.length) list.push({ d: { type: ex.dtool.type, pts: ex.dtool.pts.concat(ex.dhover ? [ex.dhover] : []) }, di: -1 });
+  const accent = cv('--accent') || '#f59e0b', grey = 'rgba(148,163,184,.8)', FAR = (PW + PH) * 3;
   for (const { d, di } of list) {
-    const P = d.pts.map(q => ({ x: drX(q.t), y: drY(q.p), p: q.p })); if (P.some(q => q.x == null || q.y == null)) continue;
-    const segs = [], ln = (a, b, col, dash) => { g.strokeStyle = col; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); segs.push([a[0], a[1], b[0], b[1]]); };
-    const accent = cv('--accent') || '#f59e0b';
-    if (d.type === 'line') {
-      if (P.length > 1) {
-        ln([P[0].x, P[0].y], [P[1].x, P[1].y], accent);
-        const dx = P[1].x - P[0].x, dy = P[1].y - P[0].y;                    // prolongamento à direita, a tracejado
-        if (dx > 0) { const k = (PW - P[1].x) / dx; g.globalAlpha = 0.55; ln([P[1].x, P[1].y], [PW, P[1].y + dy * k], accent, [4, 4]); g.globalAlpha = 1; }
+    const P = d.pts.map(q => ({ x: drX(q.t), y: drY(q.p), p: q.p, t: q.t })); if (P.some(q => q.x == null || q.y == null)) continue;
+    const segs = [], geo = { di, segs };
+    const ln = (a, b, col, dash, noHit) => { g.strokeStyle = col; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); if (!noHit) segs.push([a[0], a[1], b[0], b[1]]); };
+    const ext = (a, b, both) => {           // prolonga a→b até fora do ecrã (para um lado ou para os dois)
+      const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, k = FAR / l;
+      return [both ? [a.x - dx * k, a.y - dy * k] : [a.x, a.y], [b.x + dx * k, b.y + dy * k]];
+    };
+    const two = P.length > 1, t = d.type;
+    if (t === 'line' && two) {
+      ln([P[0].x, P[0].y], [P[1].x, P[1].y], accent);
+      const dx = P[1].x - P[0].x, dy = P[1].y - P[0].y;                    // prolongamento à direita, a tracejado
+      if (dx > 0) { const k = (PW - P[1].x) / dx; g.globalAlpha = 0.55; ln([P[1].x, P[1].y], [PW, P[1].y + dy * k], accent, [4, 4], true); g.globalAlpha = 1; }
+    } else if ((t === 'ray' || t === 'xline') && two) { const [a, b] = ext(P[0], P[1], t === 'xline'); ln(a, b, accent); }
+    else if (t === 'arrow' && two) {
+      const a = P[0], b = P[1], ang = Math.atan2(b.y - a.y, b.x - a.x), hl = 11;
+      ln([a.x, a.y], [b.x, b.y], accent);
+      [-0.45, 0.45].forEach(da => ln([b.x, b.y], [b.x - hl * Math.cos(ang + da), b.y - hl * Math.sin(ang + da)], accent, null, true));
+    } else if (t === 'hray') { ln([P[0].x, P[0].y], [PW, P[0].y], accent); g.fillStyle = accent; g.fillText(pxFmt(P[0].p), Math.max(P[0].x + 6, PW - 70), P[0].y - 4); }
+    else if (t === 'vline') ln([P[0].x, 0], [P[0].x, PH], accent);
+    else if (t === 'channel' && two) {
+      const a = P[0], b = P[1]; ln([a.x, a.y], [b.x, b.y], accent);
+      if (P.length > 2) {
+        const c = P[2], dx = b.x - a.x, off = c.y - (dx ? a.y + (c.x - a.x) * (b.y - a.y) / dx : a.y);
+        g.fillStyle = 'rgba(41,98,255,.08)'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(b.x, b.y + off); g.lineTo(a.x, a.y + off); g.closePath(); g.fill();
+        ln([a.x, a.y + off], [b.x, b.y + off], accent); g.globalAlpha = 0.6; ln([a.x, a.y + off / 2], [b.x, b.y + off / 2], accent, [4, 4], true); g.globalAlpha = 1;
       }
-    } else if (d.type === 'fib' && P.length > 1) {
+    } else if (t === 'pitch' && two) {
+      ln([P[0].x, P[0].y], [P[1].x, P[1].y], grey, [3, 3], true);
+      if (P.length > 2) {
+        const p0 = P[0], p1 = P[1], p2 = P[2], m = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 }, dx = m.x - p0.x, dy = m.y - p0.y;
+        const [, me] = ext(p0, m); ln([p0.x, p0.y], me, accent); ln([p1.x, p1.y], [p2.x, p2.y], accent);
+        const far = q => [q.x + dx / (Math.hypot(dx, dy) || 1) * FAR, q.y + dy / (Math.hypot(dx, dy) || 1) * FAR];
+        const e1 = far(p1), e2 = far(p2);
+        g.fillStyle = 'rgba(41,98,255,.07)'; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(e1[0], e1[1]); g.lineTo(e2[0], e2[1]); g.lineTo(p2.x, p2.y); g.closePath(); g.fill();
+        ln([p1.x, p1.y], e1, accent); ln([p2.x, p2.y], e2, accent);
+      }
+    } else if (t === 'fib' && two) {
       const a = P[0], b = P[1], xl = Math.min(a.x, b.x);
-      ln([a.x, a.y], [b.x, b.y], 'rgba(148,163,184,.8)', [3, 3]);
+      ln([a.x, a.y], [b.x, b.y], grey, [3, 3]);
       FIB_R.forEach((r, i) => { const px = b.p + (a.p - b.p) * r, y = drY(px); if (y == null) return;
         if (i) { const y0 = drY(b.p + (a.p - b.p) * FIB_R[i - 1]); g.fillStyle = FIB_C[r] + '14'; g.fillRect(xl, Math.min(y, y0), PW - xl, Math.abs(y - y0)); }
         ln([xl, y], [PW, y], FIB_C[r]); g.fillStyle = FIB_C[r]; g.fillText(`${r} (${pxFmt(px)})`, xl + 4, y - 3); });
-    } else if (d.type === 'fibx' && P.length > 1) {
-      ln([P[0].x, P[0].y], [P[1].x, P[1].y], 'rgba(148,163,184,.8)', [3, 3]);
+    } else if (t === 'fibx' && two) {
+      ln([P[0].x, P[0].y], [P[1].x, P[1].y], grey, [3, 3]);
       if (P.length > 2) {
-        const c = P[2], mv = P[1].p - P[0].p; ln([P[1].x, P[1].y], [c.x, c.y], 'rgba(148,163,184,.8)', [3, 3]);
+        const c = P[2], mv = P[1].p - P[0].p; ln([P[1].x, P[1].y], [c.x, c.y], grey, [3, 3]);
         FIB_X.forEach(r => { const px = c.p + mv * r, y = drY(px); if (y == null) return; ln([c.x, y], [PW, y], FIB_C[r]); g.fillStyle = FIB_C[r]; g.fillText(`${r} (${pxFmt(px)})`, c.x + 4, y - 3); });
       }
+    } else if (t === 'fibtz' && two) {
+      const L0 = drIdx(P[0].t), dL = drIdx(P[1].t) - L0;
+      if (dL) FIB_TZ.forEach((k, i) => { const x = ex.chart.timeScale().logicalToCoordinate(L0 + k * dL); if (x == null || x > PW + 2) return;
+        const col = i < 2 ? accent : '#2962ff'; ln([x, 0], [x, PH], col, i > 1 ? [5, 4] : null); g.fillStyle = col; g.fillText(String(k), x + 3, 12); });
+      ln([P[0].x, P[0].y], [P[1].x, P[1].y], grey, [3, 3], true);
+    } else if ((t === 'rect' || t === 'measure') && two) {
+      const x0 = Math.min(P[0].x, P[1].x), x1 = Math.max(P[0].x, P[1].x), y0 = Math.min(P[0].y, P[1].y), y1 = Math.max(P[0].y, P[1].y);
+      if (t === 'rect') {
+        g.fillStyle = 'rgba(41,98,255,.10)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        ln([x0, y0], [x1, y0], accent); ln([x1, y0], [x1, y1], accent); ln([x1, y1], [x0, y1], accent); ln([x0, y1], [x0, y0], accent);
+      } else {
+        const upM = P[1].p >= P[0].p, col = upM ? '#16a34a' : '#ef4444';
+        g.fillStyle = upM ? 'rgba(34,197,94,.14)' : 'rgba(239,68,68,.14)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+        ln([xm, P[0].y], [xm, P[1].y], col); ln([P[0].x, ym], [P[1].x, ym], col);
+        const ah = (x, y, ang) => [-0.5, 0.5].forEach(da => ln([x, y], [x - 8 * Math.cos(ang + da), y - 8 * Math.sin(ang + da)], col, null, true));
+        ah(xm, P[1].y, P[1].y > P[0].y ? Math.PI / 2 : -Math.PI / 2); ah(P[1].x, ym, P[1].x >= P[0].x ? 0 : Math.PI);
+        const dp = P[1].p - P[0].p, nb = Math.round(drIdx(P[1].t) - drIdx(P[0].t));
+        const txt = `${dp >= 0 ? '+' : '−'}${pxFmt(Math.abs(dp))} (${dp >= 0 ? '+' : '−'}${fmt(Math.abs(dp) / P[0].p * 100, 2)}%) · ${Math.abs(nb)} velas · ${drDur(P[1].t - P[0].t)}`;
+        const tw = g.measureText(txt).width + 12, bx = Math.min(Math.max(2, xm - tw / 2), PW - tw - 2), by = upM ? y0 - 24 : y1 + 4;
+        g.fillStyle = col; g.fillRect(bx, by, tw, 20); g.fillStyle = '#fff'; g.fillText(txt, bx + 6, by + 14);
+      }
+    } else if (t === 'ellipse' && two) {
+      const cx = (P[0].x + P[1].x) / 2, cy = (P[0].y + P[1].y) / 2, rx = Math.abs(P[1].x - P[0].x) / 2, ry = Math.abs(P[1].y - P[0].y) / 2;
+      g.fillStyle = 'rgba(41,98,255,.10)'; g.strokeStyle = accent; g.beginPath(); g.ellipse(cx, cy, Math.max(rx, 1), Math.max(ry, 1), 0, 0, 2 * Math.PI); g.fill(); g.stroke();
+      for (let i = 0; i < 24; i++) { const a0 = i / 24 * 2 * Math.PI, a1 = (i + 1) / 24 * 2 * Math.PI; segs.push([cx + rx * Math.cos(a0), cy + ry * Math.sin(a0), cx + rx * Math.cos(a1), cy + ry * Math.sin(a1)]); }
+    } else if (t === 'text') {
+      g.font = '600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+      const s = d.text || '…', tw = g.measureText(s).width + 14, bx = P[0].x + 6, by = P[0].y - 12;
+      g.fillStyle = cv('--card') || '#fff'; g.strokeStyle = accent; g.beginPath(); g.roundRect ? g.roundRect(bx, by, tw, 24, 6) : g.rect(bx, by, tw, 24); g.fill(); g.stroke();
+      g.fillStyle = cv('--text') || '#111'; g.fillText(s, bx + 7, by + 16.5);
+      g.font = '11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif'; geo.box = [bx, by, tw, 24];
     }
     P.forEach((q, pi) => { g.fillStyle = cv('--card') || '#fff'; g.strokeStyle = accent; g.beginPath(); g.arc(q.x, q.y, 4, 0, 2 * Math.PI); g.fill(); g.stroke();
       if (di >= 0) ex.dhits.push({ kind: 'anchor', di, pi, x: q.x, y: q.y }); });
-    if (di >= 0) ex.dgeo.push({ di, segs });
+    if (di >= 0) ex.dgeo.push(geo);
   }
   g.restore();
 }
@@ -4493,7 +4726,8 @@ function drawLoop() {
   if (off !== ex.scaleOff) { ex.scaleOff = off; $('exScale').classList.toggle('on', off); }
   const r = ex.chart.timeScale().getVisibleLogicalRange(), ref = ex.past[ex.past.length - 1].c, el = $('exChart');
   const s = [el.clientWidth, el.clientHeight, r && r.from.toFixed(2), r && r.to.toFixed(2), drY(ref), drY(ref * 1.01), ex.dver, JSON.stringify(drPlanPx()),
-    ex.step, !!ex.out, !!ex.mg, ex.levels.length, ex.levels.map(l => l.px).join(), ex.dhover && ex.dhover.t + ':' + ex.dhover.p, ex.drag && ex.drag.px, ex.past.length, ex.plan.side].join('|');
+    ex.step, !!ex.out, !!ex.mg, ex.levels.length, ex.levels.map(l => l.px).join(), ex.dhover && ex.dhover.t + ':' + ex.dhover.p, ex.drag && ex.drag.px, ex.past.length, ex.plan.side,
+    ex.vshown, drBars().length].join('|');
   if (s !== drSig) { drSig = s; drawPaint(); }
 }
 requestAnimationFrame(drawLoop);
@@ -4505,19 +4739,35 @@ function drHit(x, y) {
   if (best) return best;
   bd = 9;
   for (const h of ex.dhits) if (h.kind !== 'anchor') { const d = Math.abs(h.y - y); if (d < bd) { bd = d; best = h; } }
+  for (const gg of ex.dgeo) if (gg.di != null && gg.di >= 0) { const d = drGeoDist(gg, x, y); if (d < Math.min(bd, 7)) { bd = d; best = { kind: 'body', di: gg.di }; } }   // o corpo do desenho move-o inteiro
   return best;
 }
 function drDown(e) {
   if (ex.drag) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); return; }   // o mousedown/touchstart do mesmo toque
   if (e.button != null && e.button !== 0) return;
+  if (ex.dfly && !ex.dtool) { ex.dfly = null; drawBarPaint(); }
   if (ex.dtool) { if (e.type === 'pointerdown') { const q = drPos(e); ex.dtap = { x: q.x, y: q.y, at: Date.now() }; } return; }
   const { x, y } = drPos(e), h = drHit(x, y); if (!h) return;
   e.stopPropagation(); if (e.cancelable) e.preventDefault();
   ex.drag = { h, px: null, moved: false };
+  if (h.kind === 'body') {
+    const dw = ex.drawings[h.di], L = ex.chart.timeScale().coordinateToLogical(x), p = ex.candle.coordinateToPrice(y);
+    if (!dw || L == null || p == null) { ex.drag = null; return; }
+    ex.drag.start = { L, p }; ex.drag.orig = dw.pts.map(q => ({ L: Math.round(drIdx(q.t)), p: q.p }));
+  }
   ex.chart.applyOptions({ handleScroll: false, handleScale: false });
 }
 function drMove(e) {
-  const d = ex.drag; if (!d) return;
+  const d = ex.drag;
+  if (!d) {                                     // sem arrastar: o cursor mostra o que se pode agarrar
+    if (e.type !== 'pointermove' || e.pointerType === 'touch' || ex.dtool || !ex.chart) return;
+    const w = document.querySelector('#exBody .exwrap'), r = $('exChart').getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const h = inside ? drHit(e.clientX - r.left, e.clientY - r.top) : null;
+    const c = !h ? '' : h.kind === 'anchor' ? 'hov-grab' : h.kind === 'body' ? 'hov-move' : 'hov-ns';
+    if (w.dataset.hov !== c) { w.classList.remove('hov-grab', 'hov-move', 'hov-ns'); if (c) w.classList.add(c); w.dataset.hov = c; }
+    return;
+  }
   if (e.cancelable) e.preventDefault();
   const { x, y } = drPos(e), px0 = ex.candle.coordinateToPrice(y); if (px0 == null) return;
   const px = +(+px0).toPrecision(6); d.moved = true;
@@ -4528,6 +4778,9 @@ function drMove(e) {
   else if (d.h.kind === 'anchor') {
     const dw = ex.drawings[d.h.di], L = ex.chart.timeScale().coordinateToLogical(x);
     if (dw && L != null) { dw.pts[d.h.pi] = { t: drT(Math.round(L)), p: drSnap(L, y) ?? px }; ex.dver++; }
+  } else if (d.h.kind === 'body') {
+    const dw = ex.drawings[d.h.di], L = ex.chart.timeScale().coordinateToLogical(x);
+    if (dw && L != null) { const dL = Math.round(L - d.start.L), dp = px0 - d.start.p; dw.pts = d.orig.map(o => ({ t: drT(o.L + dL), p: +(o.p + dp).toPrecision(6) })); ex.dver++; }
   }
 }
 function drUp(e) {
@@ -4551,7 +4804,11 @@ function drUp(e) {
   ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => w.addEventListener(ev, drDown, { capture: true, passive: false }));
   window.addEventListener('pointermove', drMove, { passive: false }); window.addEventListener('touchmove', drMove, { passive: false });
   ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup'].forEach(ev => window.addEventListener(ev, drUp));
-  $('exDrawBar').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b && !b.disabled) drawTool(b.dataset.dt); });
+  const pick = e => { const b = e.target.closest('[data-dt]'); if (b && !b.disabled) drawTool(b.dataset.dt); };
+  $('exDrawBar').addEventListener('click', pick); $('exDrawFly').addEventListener('click', e => { ex.dfly = null; pick(e); });   // escolher fecha a lista
+  document.addEventListener('pointerdown', e => {      // a lista de um grupo fecha ao tocar fora dela
+    if (ex.dfly && !e.target.closest('#exDrawFly,#exDrawBar,#exBody .exwrap')) { ex.dfly = null; drawBarPaint(); }
+  });
 })();
 // "Posição long/short": põe uma posição de partida no gráfico (entrada limite no nível mais próximo, stop curto atrás dele,
 // alvo a 2,5R), para depois a arrastares. Os números de partida não são uma recomendação: são só um ponto de onde ajustar.
@@ -4844,6 +5101,10 @@ ex.ai = null; ex.aiLines = []; ex.aiList = null; ex.live = false;
 
 // Imagem do gráfico atual (velas + volume por cima, RSI por baixo). Com `k`, o eixo dos preços sai normalizado (preço × k).
 async function exSnap(k) {
+  const vPrev = ex.vtf; if (vPrev !== '15') { ex.vtf = '15'; exPaint(true); await raf2(); }   // a IA lê sempre o gráfico de 15m
+  try { return await exSnap15(k); } finally { if (vPrev !== '15') { ex.vtf = vPrev; exPaint(true); exPlanPaint(); } }
+}
+async function exSnap15(k) {
   ex.lines.forEach(l => { try { ex.candle.removePriceLine(l); } catch (e) {} }); ex.lines = [];
   aiLinesClear();
   if (k) { ex.chart.applyOptions({ localization: { locale: 'pt-PT', priceFormatter: p => (p * k).toFixed(2) } }); await raf2(); }

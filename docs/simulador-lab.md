@@ -228,3 +228,23 @@ Uma app aberta antes de uma publicação continuava a correr a versão antiga: f
   - cada gráfico novo repõe a escala automática;
   - o botão **⤢ Escala** repõe a escala e fica destacado quando ela está fixa, porque mexeste no eixo;
   - velas com preço zero ou máximo abaixo do mínimo são descartadas.
+
+## Vistas noutros tempos gráficos e ferramentas de desenho do TradingView (desde 27 dez 2026)
+
+- **Seletor de tempo gráfico** no cabeçalho do gráfico: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 1D e 1S. Teclado: ↑ para um tempo maior, ↓ para um menor.
+  - A decisão continua em **15m**, marcada com um ponto no seletor. O plano, o Avançar (sempre em velas de 15m), a simulação, a gestão vela a vela e a imagem para a IA usam sempre o 15m. As outras vistas são só para ler.
+  - **Sem espreitar o futuro:**
+    - Tempos maiores: as velas fechadas vêm da Bybit até ao momento da decisão, e a vela em curso é montada com as velas de 15m já vistas. O último fecho é igual ao do 15m e muda quando avanças.
+    - Tempos menores: só chegam velas fechadas até ao momento da decisão. Ao avançar, as velas em falta são pedidas.
+  - Cada gráfico novo começa em 15m. Os tempos consultados ficam gravados em `tfs_seen`, para se ver que vistas usaste em cada decisão.
+  - Os desenhos guardam o tempo e o preço, por isso um desenho feito no 4h aparece no 15m, no mesmo sítio.
+  - O open interest e os níveis automáticos continuam calculados em 15m.
+- **Ferramentas de desenho**, por grupos como no TradingView. O botão de cada grupo usa a última ferramenta escolhida e abre a lista das restantes.
+  - **Linhas:** linha de tendência, raio, linha estendida, linha horizontal (nível), raio horizontal, linha vertical, seta.
+  - **Canais:** canal paralelo (3 pontos), forquilha de Andrews.
+  - **Fibonacci:** retração, extensão baseada em tendência, zonas temporais.
+  - **Formas:** retângulo, elipse.
+  - **Texto:** nota no gráfico.
+  - **Medir:** régua com a variação de preço, a percentagem, o número de velas e a duração.
+  - **Utilitários:** íman (liga e desliga a colagem ao máximo, mínimo, abertura ou fecho), esconder os desenhos, desfazer, apagar (um toque no desenho; dentro da caixa, no caso do texto) e limpar.
+  - Os pontos arrastam-se e o **corpo de um desenho move-o inteiro**. No rato, o cursor mostra o que se pode agarrar.
