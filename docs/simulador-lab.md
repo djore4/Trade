@@ -3,6 +3,19 @@
 O separador Lab tem agora só o simulador de entradas, com o analista IA. O analista está descrito em `docs/analista-ia.md`.
 Esta fase acrescenta seis ferramentas. Antes de revelar, todas usam só dados até ao momento da decisão.
 
+## O ecrã em 3 passos
+
+A primeira versão punha todas as ferramentas à vista ao mesmo tempo, e o ecrã ficava difícil de usar. Agora é um fluxo guiado:
+
+1. **Ler.** Aparecem o gráfico, os níveis automáticos e uma linha com a taxa de base dos momentos parecidos. Podes esperar velas ou pedir a leitura da IA. A leitura é opcional porque custa dinheiro e porque, se a vires, o duelo deixa de fazer sentido.
+2. **Marcar.** Tocas no gráfico duas vezes: primeiro no stop, depois no alvo. O lado sai do stop: abaixo do preço é long, acima é short. Os preços exatos, a ordem limite, a alavancagem, as etiquetas e as notas ficam em "Detalhes".
+3. **Jogar.** Escolhes entre vela a vela, resultado já e contra a IA.
+
+Pormenores:
+- O resto (níveis desenhados, perfil de volume, OI e funding, zona com zoom para 3m, ao vivo, imagem externa, às cegas) está em "Mais ferramentas", fechado por defeito.
+- Quando o trade acaba, o resultado **fica guardado sozinho**. Se só se guardassem os trades bons, as estatísticas ficavam enviesadas. Um exemplo errado apaga-se na lista.
+- Corrigido: na gestão vela a vela, o exemplo guardava como momento da decisão o fim da gestão, e não o início.
+
 ## 1. Gestão vela a vela
 
 O botão é **Entrar e gerir vela a vela**. O trade abre com o plano marcado e tu avanças as velas. Podes trocar para 15m, 5m ou 3m para ter mais detalhe.
