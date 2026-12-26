@@ -519,7 +519,8 @@ body.ai-open{overflow:hidden}
 .exbar input#exSym{width:130px;text-transform:uppercase}.exbar input[type=date]{width:150px}
 .exhd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 6px;font-size:13px}
 #exChart{height:340px;width:100%;cursor:crosshair}#exRsi{height:92px;width:100%;margin-top:2px}#exOi{height:110px;width:100%}
-.exwrap{position:relative}#exVp{position:absolute;left:0;top:0;pointer-events:none}
+.exwrap{position:relative}#exVp,#exDraw{position:absolute;left:0;top:0;pointer-events:none}
+.exdrawbar{margin:2px 0 6px}
 .exlv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:12px}.exlv span{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 9px}
 .exlv span button{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;padding:0 4px;cursor:pointer}
 .exmg{border:1px solid var(--blue);border-radius:12px;padding:10px;margin:10px 0}.exmg .exbar{margin:6px 0 0}
@@ -818,7 +819,8 @@ body.ai-open{overflow:hidden}
       <section class="card" id="exBody">
         <div class="exsteps" id="exSteps"><button data-go="1"><i>1</i>Ler</button><button data-go="2"><i>2</i>Marcar</button><button data-go="3"><i>3</i>Simular</button></div>
         <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="mut" id="exTf" title="O simulador trabalha sempre no gráfico de 15 minutos; as IAs também recebem 4h, 1h e 5m em números">15m</span><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲 Outro</button></span></div>
-        <div class="exwrap"><div id="exChart"></div><canvas id="exVp" aria-hidden="true"></canvas></div><div id="exRsi"></div>
+        <div class="exbar exdrawbar" id="exDrawBar"></div>
+        <div class="exwrap"><div id="exChart"></div><canvas id="exVp" aria-hidden="true"></canvas><canvas id="exDraw" aria-hidden="true"></canvas></div><div id="exRsi"></div>
         <div id="exOiBox" hidden><div class="exhd" style="margin:4px 0 0"><span class="mut" style="font-size:12px" id="exOiInfo">Open interest</span></div><div id="exOi"></div></div>
         <div class="exbar exadv" id="exAdv"><span class="mut" id="exAdvL">Esperar:</span><button class="pill" data-step="1">+1 vela</button><button class="pill" data-step="5">+5</button><button class="pill" data-step="20">+20</button><button class="pill" id="exPlay" aria-label="Avançar sozinho">▶</button></div>
         <div id="exOut"></div>
@@ -3700,7 +3702,7 @@ const LEV_OPTS = [5, 10, 20, 25];
 const levMode = () => store.get('ex_lev_mode', 'fixa');
 const levPick = () => LEV_OPTS[Math.floor(Math.random() * LEV_OPTS.length)];
 const ex = { sym: '', tf: '15', now: 0, past: [], fut: [], blind: true, seen: new Set(), lev: store.get('ex_lev', 10), tags: new Set(), notes: '',
-  plan: { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false },
+  plan: { side: 'long', type: 'limite', entry: null, stop: null, tp1: null, tp2: null, be: false },
   mark: null, out: null, list: null, busy: false, play: null, chart: null, lines: [],
   levels: [], zone: {}, zoom: null, mg: null, duel: null, sim: null, vp: false, autoLv: store.get('ex_autolv', true), oiOn: false, oi: null, lvLines: [],
   step: 1, detOpen: false, simOpen: false, duelErr: '' };
@@ -3742,7 +3744,8 @@ async function exStart(sym, now) {
   ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; ex.trioOpus = false; ex.trioWaiting = false; $('exTrio').innerHTML = '';
   ex.levRnd = levMode() === 'calhas'; ex.lev = ex.levRnd ? levPick() : store.get('ex_lev', 10);
   ex.live = false; if (ex.ai) { ex.ai = null; aiLinesClear(); $('exAiOut').innerHTML = ''; }
-  ex.plan = { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false };
+  ex.plan = { side: 'long', type: 'limite', entry: null, stop: null, tp1: null, tp2: null, be: false };   // entrada limite por defeito: a mercado paga taker e chega tarde
+  ex.drawings = []; ex.dtool = null; ex.dver++; ex.dhover = null;
   await exLoadTf('15');   // o simulador trabalha sempre em 15m
   exPaint(true); exPlanPaint(); toolsPaint();
   simGo();   // taxa de base de momentos parecidos, numa linha (não custa nada: é local)
@@ -3770,7 +3773,15 @@ function exChartInit() {
     crosshair: { mode: L.CrosshairMode.Normal }, handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false },
   });
   ex.chart = L.createChart($('exChart'), { ...base(), rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70, scaleMargins: { top: 0.06, bottom: 0.22 } } });
-  ex.candle = ex.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+  ex.candle = ex.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red'),
+    // a escala inclui a entrada, o stop e os alvos (senão o alvo ficava fora do ecrã); durante um arrasto fica parada
+    autoscaleInfoProvider: orig => {
+      if (ex.drag && ex.scaleFrozen) return ex.scaleFrozen;
+      const r = orig(); if (!r || !r.priceRange) return r;
+      const pp = drPlanPx(), v = [pp.entry, pp.stop, pp.tp1, pp.tp2].filter(x => x != null && isFinite(x));
+      if (v.length && !ex.out) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...v); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...v); }
+      ex.scaleFrozen = r; return r;
+    } });
   ex.vol = ex.chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
   ex.chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
   ex.rchart = L.createChart($('exRsi'), { ...base(), rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70, scaleMargins: { top: 0.1, bottom: 0.1 } } });
@@ -3781,6 +3792,8 @@ function exChartInit() {
   link(ex.chart, ex.rchart); link(ex.rchart, ex.chart);
   ex.chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 30) exOlder(); });
   ex.chart.subscribeClick(p => {
+    if (Date.now() - ex.dragEnd < 400) return;   // fim de um arrasto, não é um toque
+    if (ex.dtool) return;   // os toques de desenho são lidos em drDown/drUp (o gráfico juntava dois toques seguidos num duplo clique)
     if (!ex.mark || !p || !p.point) return;
     const px = ex.candle.coordinateToPrice(p.point.y); if (px == null) return;
     const v = +px.toPrecision(6), mk = ex.mark; ex.mark = null;
@@ -3795,6 +3808,11 @@ function exChartInit() {
     exPlanPaint();
   });
   ex.chart.timeScale().subscribeVisibleLogicalRangeChange(() => vpDraw());
+  ex.chart.subscribeCrosshairMove(p => {   // pré-visualização do desenho em curso
+    if (!ex.dtool || !ex.dtool.pts.length || !p || !p.point) return;
+    const L = p.logical != null ? p.logical : ex.chart.timeScale().coordinateToLogical(p.point.x), pr = ex.candle.coordinateToPrice(p.point.y);
+    if (L != null && pr != null) ex.dhover = { t: drT(Math.round(L)), p: +pr.toPrecision(6) };
+  });
   new ResizeObserver(() => vpDraw()).observe($('exChart'));
   exAxis();
 }
@@ -3802,7 +3820,7 @@ function exAxis() {
   const blind = ex.blind && !ex.out;
   const tick = (t, type) => { if (blind) return ''; const d = new Date(t * 1000); return type <= 1 ? d.toLocaleDateString('pt-PT', { month: 'short', year: '2-digit' }) : type === 2 ? d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) : d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }); };
   const tf = t => blind ? '' : new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-  [ex.chart, ex.rchart, ex.ochart].forEach(c => c && c.applyOptions({ timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 7, tickMarkFormatter: tick }, localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: tf } }));
+  [ex.chart, ex.rchart, ex.ochart].forEach(c => c && c.applyOptions({ timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false, rightOffset: ex.step >= 2 && !ex.out ? 24 : 8, barSpacing: 7, tickMarkFormatter: tick }, localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: tf } }));
 }
 function exPaint(fit) {
   exChartInit(); exAxis();
@@ -3855,7 +3873,7 @@ function exPlanPaint() {
   const info = m ? `Arriscas <b>${fmt(m.stopPct, 2)}%</b> do preço até ao stop e o alvo paga <b>${fmt(m.rr, 1)}×</b> esse risco. A ${fmt(ex.lev, 0)}×: no stop perdes <b class="neg">${fmt(Math.abs(m.lossMargin), 1)}%</b> da margem, no alvo ganhas <b class="pos">+${fmt(m.gainMargin, 1)}%</b>${m.stopPct < 0.3 ? ' · <span class="neg">stop muito curto: os custos e o ruído comem-no</span>' : ''}${m.liqBeforeStop ? ` · <b class="neg">a ${fmt(ex.lev, 0)}× eras liquidado (~${fmt(m.liqPct, 1)}%) antes do stop</b>` : ''}`
     : err && p.stop != null ? `<span class="neg">${esc(err)}</span>` : '';
   $('exPlan').innerHTML = `
-    <div class="exchips">${p.type === 'limite' ? chip('entry', 'Entrada', p.entry) : ''}${chip('stop', 'Stop', p.stop)}${chip('tp1', 'Alvo', p.tp1)}${p.tp1 != null || p.tp2 != null ? chip('tp2', p.tp2 != null ? 'Alvo 2' : '+ Alvo 2', p.tp2) : ''}${p.stop != null ? `<span class="pill" style="cursor:default">${p.side === 'long' ? '↗ Long' : '↘ Short'}</span>` : ''}</div>
+    <div class="exchips">${lock ? '' : `<span class="mut" style="font-size:12px">Posição:</span><button class="pill" data-pos="long" title="Põe uma posição long no gráfico (entrada limite no nível abaixo, stop curto, alvo a 2,5R) para arrastares">↗ Long</button><button class="pill" data-pos="short" title="O mesmo para short">↘ Short</button><span class="mut" style="font-size:12px;margin-left:6px">ou marca:</span>`}${p.type === 'limite' ? chip('entry', 'Entrada', p.entry) : ''}${chip('stop', 'Stop', p.stop)}${chip('tp1', 'Alvo', p.tp1)}${p.tp1 != null || p.tp2 != null ? chip('tp2', p.tp2 != null ? 'Alvo 2' : '+ Alvo 2', p.tp2) : ''}${p.stop != null ? `<span class="mut" style="font-size:12px">lado: <b>${p.side}</b></span>` : ''}</div>
     <div class="exlev"><b>Alavancagem</b>
       ${LEV_OPTS.map(v => `<button class="pill${ex.lev === v ? ' on' : ''}" data-lev="${v}"${lock || ex.levRnd ? ' disabled' : ''}>${v}×</button>`).join('')}
       <input id="exLev" inputmode="decimal" aria-label="Outra alavancagem" value="${LEV_OPTS.includes(ex.lev) ? '' : ex.lev}" placeholder="outra"${lock || ex.levRnd ? ' disabled' : ''}>
@@ -3863,11 +3881,11 @@ function exPlanPaint() {
       ${ex.levRnd ? '<span class="mut" style="font-size:12px">sorteada neste gráfico, para comparar (não se muda)</span>' : ''}</div>
     ${info ? `<div class="exinfo">${info}</div>` : ''}
     ${exCtxHtml()}
-    <details class="exdet" id="exDet"${ex.detOpen ? ' open' : ''}><summary>Detalhes <span class="mut">preços exatos, ordem limite, notas</span></summary><div>
-      <div class="exbar" style="margin-top:4px"><span class="mut" style="font-size:12px">Entrada:</span><span class="seg" id="exType"><button data-type="mercado" class="${p.type === 'mercado' ? 'on' : ''}"${dis}>A mercado (já)</button><button data-type="limite" class="${p.type === 'limite' ? 'on' : ''}"${dis}>Ordem limite</button></span></div>
+    <details class="exdet" id="exDet"${ex.detOpen ? ' open' : ''}><summary>Detalhes <span class="mut">preços exatos, tipo de ordem, notas</span></summary><div>
+      <div class="exbar" style="margin-top:4px"><span class="mut" style="font-size:12px">Entrada:</span><span class="seg" id="exType"><button data-type="limite" class="${p.type === 'limite' ? 'on' : ''}"${dis}>Ordem limite (maker)</button><button data-type="mercado" class="${p.type === 'mercado' ? 'on' : ''}"${dis}>A mercado (taker, já)</button></span></div>
       <div class="exgrid">${p.type === 'limite' ? inp('exE', 'Entrada limite', p.entry, '') : ''}${inp('exS', 'Stop', p.stop, '')}${inp('exT1', 'Alvo 1', p.tp1, '')}${inp('exT2', 'Alvo 2 (opcional)', p.tp2, '')}</div>
       <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBe"${p.be ? ' checked' : ''}${dis}> stop para a entrada depois do 1.º alvo${p.tp2 != null ? ' (metade sai em cada alvo)' : ''}</label>
-      <div class="exhint">O lado (long ou short) sai do stop: abaixo do preço é long, acima é short.</div>
+      <div class="exhint">O lado (long ou short) sai do stop: abaixo da entrada é long, acima é short. A limite fica à espera até 4 h; se o stop for tocado antes de executar, não entra.</div>
       <textarea class="exnotes" id="exNotes" placeholder="Mais pormenor sobre o porquê (opcional)">${esc(ex.notes)}</textarea></div></details>
 `;
   const det = $('exDet'); if (det) det.ontoggle = () => { ex.detOpen = det.open; };
@@ -3923,7 +3941,7 @@ function exGo(k) {
   if (ex.out || ex.mg || ex.busy || !ex.past.length) return;
   if (k === 3 && !(exPlanOk() && exWhyOk())) return;
   exStop(); ex.step = k; ex.mark = k === 2 ? exNextMark() : null; ex.duelErr = '';
-  exPlanPaint();
+  exAxis(); exPlanPaint();   // nos passos 2 e 3 o gráfico deixa espaço à direita para a caixa da posição
   if (k !== 1) $('exSteps').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function exUi() {
@@ -3951,13 +3969,13 @@ function exGuideHtml(st, ok) {
   }
   if (st === 2) {
     const mk = ex.mark;
-    const msg = mk === 'entry' ? 'Toca no gráfico no preço onde a ordem limite fica à espera.'
+    const msg = mk === 'entry' ? 'Toca no gráfico no preço da tua <b>entrada</b> (a ordem limite fica lá à espera), ou usa <b>↗ Long</b> / <b>↘ Short</b> e arrasta as linhas.'
       : mk === 'stop' ? 'Toca no gráfico onde ficaria o <b>stop</b>: o preço que, se for tocado, prova que a ideia estava errada.'
       : mk === 'tp1' ? 'Agora toca no <b>alvo</b>: onde esperas que o preço chegue.'
       : mk === 'tp2' ? 'Toca no segundo alvo: metade da posição sai em cada alvo.'
       : exLiq() ? `A <b>${fmt(ex.lev, 0)}×</b> serias liquidado antes de o preço chegar ao stop. Baixa a alavancagem ou aproxima o stop.`
       : ok && !exWhyOk() ? 'Plano pronto. Falta o <b>porquê</b>: toca em pelo menos uma razão, em baixo.'
-      : ok ? 'Plano pronto. Para corrigir um preço, toca no botão dele e depois no gráfico.' : 'Toca em <b>Stop</b> ou <b>Alvo</b> e depois no gráfico.';
+      : ok ? 'Plano pronto. Para ajustar, <b>arrasta</b> a linha da entrada, do stop ou do alvo no gráfico.' : 'Arrasta as linhas, ou toca em <b>Entrada</b>, <b>Stop</b> ou <b>Alvo</b> e depois no gráfico.';
     return `<div class="exguide"><p><b>2 · Marcar.</b> ${msg}</p><div class="exact">${b('go1', '← Voltar a ler')}${b('go3', 'Simular →', 'btn big', !(ok && exWhyOk()), '')}</div></div>`;
   }
   if (ex.out) {
@@ -4147,6 +4165,7 @@ $('exBody').addEventListener('click', e => {
   else if (t.id === 'exReveal') exReveal();
   else if (t.id === 'exMgGo') mgStart();
   else if (t.dataset.tool) toolClick(t.dataset.tool);
+  else if (t.dataset.pos) exPosPreset(t.dataset.pos);
   else if (t.dataset.lvdel) { ex.levels.splice(+t.dataset.lvdel, 1); toolsPaint(); }
   else if (t.dataset.lev) { ex.lev = +t.dataset.lev; store.set('ex_lev', ex.lev); exPlanPaint(); }
   else if (t.dataset.levmode) { store.set('ex_lev_mode', t.dataset.levmode); ex.levRnd = t.dataset.levmode === 'calhas'; ex.lev = ex.levRnd ? levPick() : store.get('ex_lev', 10); exPlanPaint(); }
@@ -4189,7 +4208,6 @@ function toolsPaint() {
   const auto = ex.autoLv ? ex.autoLvCache || [] : [], a = AMX.atr(ex.past.slice(-300));
   const mt = ex.autoLv && ex.levels.length ? AMX.matchLevels(ex.levels, auto, a) : null;
   $('exTools').innerHTML = `<div class="exbar"><span class="mut" style="font-size:12px">Gráfico:</span>
-      <button class="pill${on(ex.mark === 'lvl')}" data-tool="lvl" title="Toca e depois toca no gráfico">+ Nível</button>
       <button class="pill${on(ex.autoLv)}" data-tool="auto" title="Máximos e mínimos com mais toques nas últimas 300 velas">Níveis auto</button>
       <button class="pill${on(ex.vp)}" data-tool="vp" title="Volume negociado a cada preço, na parte visível do gráfico">Perfil de volume</button>
       <button class="pill${on(ex.oiOn)}" data-tool="oi" title="Open interest e funding da Bybit até ao momento da decisão">OI e funding</button>
@@ -4201,7 +4219,7 @@ function toolsPaint() {
       ${ex.zoom ? `<span class="mut" style="font-size:12px">tocou na zona ${fmt(ex.zoom.waited_h, 1)} h depois da marcação</span>` : ''}${ex.zoneMsg ? `<span class="mut" style="font-size:12px">${esc(ex.zoneMsg)}</span>` : ''}</div>
     ${ex.levels.length ? `<div class="exlv">${ex.levels.map((l, i) => `<span>${l.kind === 'suporte' ? 'S' : 'R'} ${pxFmt(l.px)}<button data-lvdel="${i}" aria-label="Apagar nível">×</button></span>`).join('')}</div>` : ''}
     ${mt ? `<div class="exinfo mut">${mt.hit} dos teus ${mt.n} níveis coincidem com um nível automático (a menos de 0,3 ATR).${mt.hit < mt.n ? ' Os outros são leitura tua: vê se pagam.' : ''}</div>` : ''}`;
-  lvPaint();
+  lvPaint(); drawBarPaint();
 }
 function lvPaint() {
   ex.lvLines.forEach(l => { try { ex.candle.removePriceLine(l); } catch (e) {} }); ex.lvLines = [];
@@ -4234,6 +4252,245 @@ function vpDraw() {
   const yp = ex.candle.priceToCoordinate(vp.poc);
   if (yp != null) { g.strokeStyle = 'rgba(245,158,11,.9)'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, yp); g.lineTo(plotW, yp); g.stroke(); g.setLineDash([]);
     g.fillStyle = 'rgba(245,158,11,.95)'; g.font = '11px sans-serif'; g.fillText('POC', 4, yp - 3); }
+}
+
+/* ── Desenho no gráfico do Lab: linhas de tendência, Fibonacci (retração) e Fibonacci baseado em tendência (extensão),
+   e a "ferramenta de posição" (como a do TradingView): caixa vermelha da entrada ao stop, verde da entrada aos alvos.
+   As linhas da entrada, do stop e dos alvos, os níveis horizontais e os pontos dos desenhos arrastam-se com o dedo ou o rato.
+   Os pontos guardam o tempo da vela (não o índice), por isso aguentam as velas mais antigas que entram à esquerda. */
+const FIB_R = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+const FIB_X = [0, 0.382, 0.618, 1, 1.272, 1.618, 2, 2.618];
+const FIB_C = { 0: '#787b86', 0.236: '#f23645', 0.382: '#ff9800', 0.5: '#4caf50', 0.618: '#089981', 0.786: '#00bcd4', 1: '#787b86', 1.272: '#9c27b0', 1.618: '#2962ff', 2: '#e91e63', 2.618: '#f23645' };
+const DR_N = { line: 2, fib: 2, fibx: 3 };
+const DR_HINT = { line: 'Linha: toca no ponto inicial e depois no final.', fib: 'Fibonacci: toca no início do movimento e depois no fim (o 0 fica no fim).',
+  fibx: 'Fibonacci de tendência: toca no início do movimento, no fim, e no ponto do recuo de onde a extensão parte.', del: 'Toca no desenho ou no nível que queres apagar.' };
+ex.drawings = []; ex.dtool = null; ex.dver = 0; ex.dhits = []; ex.dgeo = []; ex.drag = null; ex.dragEnd = 0; ex.dhover = null;
+const drBars = () => ex.painted && ex.painted.length ? ex.painted : ex.past;
+function drIdx(t) {         // tempo → índice lógico (fracionário; fora das velas extrapola com o passo do gráfico)
+  const b = drBars(), n = b.length, S = exTfS(ex.tf); if (!n) return null;
+  if (t <= b[0].t) return (t - b[0].t) / S;
+  if (t >= b[n - 1].t) return n - 1 + (t - b[n - 1].t) / S;
+  let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m].t <= t) lo = m; else hi = m; }
+  return lo + (t - b[lo].t) / (b[hi].t - b[lo].t);
+}
+function drT(L) {           // índice lógico → tempo
+  const b = drBars(), n = b.length, S = exTfS(ex.tf); if (!n) return 0;
+  if (L <= 0) return b[0].t + Math.round(L) * S;
+  if (L >= n - 1) return b[n - 1].t + Math.round(L - (n - 1)) * S;
+  return b[Math.round(L)].t;
+}
+const drX = t => { const L = drIdx(t); return L == null ? null : ex.chart.timeScale().logicalToCoordinate(L); };
+const drY = p => ex.candle.priceToCoordinate(p);
+// íman: perto (≤ 10 px) do máximo, mínimo, abertura ou fecho da vela, o ponto cola a esse preço
+function drSnap(L, y) {
+  const b = drBars()[Math.round(L)], p = ex.candle.coordinateToPrice(y); if (p == null) return null;
+  if (!b) return +p.toPrecision(6);
+  let best = p, bd = 10;
+  for (const v of [b.h, b.l, b.o, b.c]) { const yy = drY(v); if (yy != null && Math.abs(yy - y) < bd) { bd = Math.abs(yy - y); best = v; } }
+  return +(+best).toPrecision(6);
+}
+function drawBarPaint() {
+  const el = $('exDrawBar'); if (!el) return;
+  if (!ex.past.length) { el.innerHTML = ''; return; }
+  const t = ex.dtool && ex.dtool.type, on = k => (t === k || (k === 'lvl' && ex.mark === 'lvl')) ? ' on' : '';
+  const n = ex.drawings.length + ex.levels.length;
+  el.innerHTML = `<span class="mut" style="font-size:12px">Desenhar:</span>
+    <button class="pill${on('line')}" data-dt="line" title="Linha de tendência (2 pontos)">↗ Linha</button>
+    <button class="pill${on('lvl')}" data-dt="lvl" title="Nível horizontal (suporte ou resistência)">― Horizontal</button>
+    <button class="pill${on('fib')}" data-dt="fib" title="Retração de Fibonacci (2 pontos)">Fibonacci</button>
+    <button class="pill${on('fibx')}" data-dt="fibx" title="Extensão de Fibonacci baseada em tendência (3 pontos)">Fib. tendência</button>
+    <button class="pill" data-dt="undo"${ex.drawings.length ? '' : ' disabled'} title="Desfaz o último desenho">↶</button>
+    <button class="pill${on('del')}" data-dt="del"${n ? '' : ' disabled'} title="Apagar um desenho">Apagar</button>
+    <button class="pill" data-dt="clear"${n ? '' : ' disabled'}>Limpar</button>
+    ${t ? `<span class="mut" style="font-size:12px;flex-basis:100%">${DR_HINT[t]}${ex.dtool.pts.length && DR_N[t] ? ` (${ex.dtool.pts.length} de ${DR_N[t]})` : ''}</span>`
+      : `<span class="mut" style="font-size:12px;flex-basis:100%">Qualquer linha ou ponto arrasta-se para ajustar.</span>`}`;
+}
+function drawTool(k) {
+  if (k === 'undo') { ex.drawings.pop(); ex.dver++; }
+  else if (k === 'clear') { ex.drawings = []; ex.levels = []; ex.dtool = null; ex.dver++; toolsPaint(); }
+  else if (k === 'lvl') { ex.dtool = null; ex.mark = ex.mark === 'lvl' ? null : 'lvl'; toolsPaint(); }
+  else if (k === 'noop') { /* só redesenha */ }
+  else { ex.dtool = ex.dtool && ex.dtool.type === k ? null : { type: k, pts: [] }; if (ex.dtool && ex.mark === 'lvl') ex.mark = null; }
+  if (!ex.dtool && ex.mark == null && ex.step === 2 && !ex.out && !ex.mg) ex.mark = exNextMark();
+  ex.dhover = null; drawBarPaint(); exPlanPaint();
+}
+// toque no gráfico com uma ferramenta de desenho ativa (devolve true se o toque foi usado)
+function drawClick(p) {
+  const d = ex.dtool; if (!d || !p || !p.point) return false;
+  const L = p.logical != null ? p.logical : ex.chart.timeScale().coordinateToLogical(p.point.x); if (L == null) return true;
+  if (d.type === 'del') {
+    const x = p.point.x, y = p.point.y; let best = null, bd = 12;
+    ex.dgeo.forEach(g => g.segs.forEach(s => { const dd = segDist(x, y, s); if (dd < bd) { bd = dd; best = g; } }));
+    if (best) { if (best.lvl != null) { ex.levels.splice(best.lvl, 1); toolsPaint(); } else ex.drawings.splice(best.di, 1); }
+    ex.dtool = null; ex.dver++; drawTool('noop'); return true;
+  }
+  const pr = drSnap(L, p.point.y); if (pr == null) return true;
+  d.pts.push({ t: drT(Math.round(L)), p: pr });
+  if (d.pts.length >= DR_N[d.type]) { ex.drawings.push({ type: d.type, pts: d.pts }); if (ex.drawings.length > 30) ex.drawings.shift(); ex.dtool = null; }
+  ex.dver++; drawTool('noop'); return true;
+}
+function segDist(x, y, s) {
+  const dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy;
+  const k = l2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / l2)) : 0;
+  return Math.hypot(x - (s[0] + k * dx), y - (s[1] + k * dy));
+}
+// preços da ferramenta de posição em vigor (o stop atual durante a gestão vela a vela)
+function drPlanPx() {
+  const p = ex.plan, o = ex.out || (ex.mg && ex.mg.o), ref = ex.past.length ? ex.past[ex.past.length - 1].c : null;
+  const entry = p.type === 'limite' ? p.entry : o && o.fill ? o.fill : ref;
+  const stop = ex.mg && o && o.stopNow != null ? o.stopNow : p.stop;
+  return { entry, stop, tp1: p.tp1, tp2: p.tp2 };
+}
+// o que se pode arrastar agora: antes de começar, todo o plano; na gestão vela a vela, só o stop (depois da entrada)
+function drDragKeys() {
+  if (ex.out) return [];
+  if (ex.mg) return ex.mg.o && ex.mg.o.fill ? ['stop'] : [];
+  return ['entry', 'stop', 'tp1', 'tp2'].filter(k => ex.plan[k] != null && (k !== 'entry' || ex.plan.type === 'limite'));
+}
+function drawPaint() {
+  const cvs = $('exDraw'), el = $('exChart'); if (!cvs || !el || !ex.chart) return;
+  const dpr = window.devicePixelRatio || 1, W = el.clientWidth, H = el.clientHeight;
+  if (cvs.width !== Math.round(W * dpr) || cvs.height !== Math.round(H * dpr)) { cvs.style.width = W + 'px'; cvs.style.height = H + 'px'; cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); }
+  const g = cvs.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  ex.dhits = []; ex.dgeo = [];
+  if (!ex.past.length) return;
+  const PW = W - (ex.chart.priceScale('right').width() || 70), PH = H - (ex.chart.timeScale().height() || 26);
+  g.save(); g.beginPath(); g.rect(0, 0, PW, PH); g.clip();
+  g.font = '11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif'; g.lineWidth = 1.5;
+  // ferramenta de posição
+  const pp = drPlanPx(), up = ex.plan.side === 'long';
+  if (pp.entry != null && pp.stop != null) {
+    const xd = ex.chart.timeScale().logicalToCoordinate(ex.past.length - 1);
+    const x0 = Math.max(0, xd == null ? 0 : xd), ye = drY(pp.entry), ys = drY(pp.stop);
+    if (x0 < PW && ye != null && ys != null) {
+      const box = (ya, yb, col) => { g.fillStyle = col; g.fillRect(x0, Math.min(ya, yb), PW - x0, Math.abs(yb - ya)); };
+      box(ye, ys, 'rgba(239,68,68,.13)');
+      const tps = [pp.tp1, pp.tp2].filter(v => v != null), risk = Math.abs(pp.entry - pp.stop);
+      tps.forEach((tp, i) => { const yt = drY(tp); if (yt != null) box(i ? drY(tps[0]) : ye, yt, i ? 'rgba(34,197,94,.08)' : 'rgba(34,197,94,.14)'); });
+      const lab = (y, txt, col, below) => { g.fillStyle = col; g.fillText(txt, x0 + 6, y + (below ? 13 : -5)); };
+      const pc = v => fmt(Math.abs(v - pp.entry) / pp.entry * 100, 2) + '%';
+      lab(ys, `Stop −${pc(pp.stop)}`, '#ef4444', up);
+      tps.forEach((tp, i) => { const yt = drY(tp); if (yt != null) lab(yt, `Alvo ${tps.length > 1 ? i + 1 + ' ' : ''}+${pc(tp)} · ${fmt(Math.abs(tp - pp.entry) / (risk || 1), 1)}R`, '#16a34a', !up); });
+      lab(ye, ex.plan.type === 'limite' && !(ex.mg && ex.mg.o && ex.mg.o.fill) && !ex.out ? 'Entrada limite' : 'Entrada', '#3b82f6', ys < ye);
+    }
+  }
+  const keys = drDragKeys();
+  keys.forEach(k => { const v = k === 'stop' ? pp.stop : pp[k]; const y = v != null ? drY(v) : null; if (y != null) ex.dhits.push({ kind: 'plan', key: k, y }); });
+  if (ex.drag && ex.drag.h.kind === 'plan' && ex.drag.px != null) {   // stop a ser arrastado durante a gestão: pré-visualização
+    const y = drY(ex.drag.px); if (y != null) { g.strokeStyle = '#ef4444'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(PW, y); g.stroke(); g.setLineDash([]); }
+  }
+  // níveis horizontais (arrastáveis; o traço é a linha de preço do gráfico)
+  ex.levels.forEach((l, i) => { const y = drY(l.px); if (y != null) { ex.dhits.push({ kind: 'lvl', i, y }); ex.dgeo.push({ lvl: i, segs: [[0, y, PW, y]] }); } });
+  // desenhos (com a pré-visualização do que está a ser desenhado)
+  const list = ex.drawings.map((d, di) => ({ d, di }));
+  if (ex.dtool && DR_N[ex.dtool.type] && ex.dtool.pts.length) list.push({ d: { type: ex.dtool.type, pts: ex.dtool.pts.concat(ex.dhover ? [ex.dhover] : []) }, di: -1 });
+  for (const { d, di } of list) {
+    const P = d.pts.map(q => ({ x: drX(q.t), y: drY(q.p), p: q.p })); if (P.some(q => q.x == null || q.y == null)) continue;
+    const segs = [], ln = (a, b, col, dash) => { g.strokeStyle = col; g.setLineDash(dash || []); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); segs.push([a[0], a[1], b[0], b[1]]); };
+    const accent = cv('--accent') || '#f59e0b';
+    if (d.type === 'line') {
+      if (P.length > 1) {
+        ln([P[0].x, P[0].y], [P[1].x, P[1].y], accent);
+        const dx = P[1].x - P[0].x, dy = P[1].y - P[0].y;                    // prolongamento à direita, a tracejado
+        if (dx > 0) { const k = (PW - P[1].x) / dx; g.globalAlpha = 0.55; ln([P[1].x, P[1].y], [PW, P[1].y + dy * k], accent, [4, 4]); g.globalAlpha = 1; }
+      }
+    } else if (d.type === 'fib' && P.length > 1) {
+      const a = P[0], b = P[1], xl = Math.min(a.x, b.x);
+      ln([a.x, a.y], [b.x, b.y], 'rgba(148,163,184,.8)', [3, 3]);
+      FIB_R.forEach((r, i) => { const px = b.p + (a.p - b.p) * r, y = drY(px); if (y == null) return;
+        if (i) { const y0 = drY(b.p + (a.p - b.p) * FIB_R[i - 1]); g.fillStyle = FIB_C[r] + '14'; g.fillRect(xl, Math.min(y, y0), PW - xl, Math.abs(y - y0)); }
+        ln([xl, y], [PW, y], FIB_C[r]); g.fillStyle = FIB_C[r]; g.fillText(`${r} (${pxFmt(px)})`, xl + 4, y - 3); });
+    } else if (d.type === 'fibx' && P.length > 1) {
+      ln([P[0].x, P[0].y], [P[1].x, P[1].y], 'rgba(148,163,184,.8)', [3, 3]);
+      if (P.length > 2) {
+        const c = P[2], mv = P[1].p - P[0].p; ln([P[1].x, P[1].y], [c.x, c.y], 'rgba(148,163,184,.8)', [3, 3]);
+        FIB_X.forEach(r => { const px = c.p + mv * r, y = drY(px); if (y == null) return; ln([c.x, y], [PW, y], FIB_C[r]); g.fillStyle = FIB_C[r]; g.fillText(`${r} (${pxFmt(px)})`, c.x + 4, y - 3); });
+      }
+    }
+    P.forEach((q, pi) => { g.fillStyle = cv('--card') || '#fff'; g.strokeStyle = accent; g.beginPath(); g.arc(q.x, q.y, 4, 0, 2 * Math.PI); g.fill(); g.stroke();
+      if (di >= 0) ex.dhits.push({ kind: 'anchor', di, pi, x: q.x, y: q.y }); });
+    if (di >= 0) ex.dgeo.push({ di, segs });
+  }
+  g.restore();
+}
+// redesenha só quando algo muda (escala, deslocação, tamanho, plano, desenhos); corre enquanto o Lab está aberto
+let drSig = '';
+function drawLoop() {
+  requestAnimationFrame(drawLoop);
+  if ($('v-bot').hidden || !ex.chart || !ex.past.length) return;
+  const r = ex.chart.timeScale().getVisibleLogicalRange(), ref = ex.past[ex.past.length - 1].c, el = $('exChart');
+  const s = [el.clientWidth, el.clientHeight, r && r.from.toFixed(2), r && r.to.toFixed(2), drY(ref), drY(ref * 1.01), ex.dver, JSON.stringify(drPlanPx()),
+    ex.step, !!ex.out, !!ex.mg, ex.levels.length, ex.levels.map(l => l.px).join(), ex.dhover && ex.dhover.t + ':' + ex.dhover.p, ex.drag && ex.drag.px, ex.past.length, ex.plan.side].join('|');
+  if (s !== drSig) { drSig = s; drawPaint(); }
+}
+requestAnimationFrame(drawLoop);
+// arrastar: os toques perto de uma linha ou ponto não chegam ao gráfico (que, senão, deslocaria)
+function drPos(e) { const q = e.touches && e.touches.length ? e.touches[0] : e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e, r = $('exChart').getBoundingClientRect(); return { x: q.clientX - r.left, y: q.clientY - r.top }; }
+function drHit(x, y) {
+  let best = null, bd = 14;
+  for (const h of ex.dhits) if (h.kind === 'anchor') { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }
+  if (best) return best;
+  bd = 9;
+  for (const h of ex.dhits) if (h.kind !== 'anchor') { const d = Math.abs(h.y - y); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
+function drDown(e) {
+  if (ex.drag) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); return; }   // o mousedown/touchstart do mesmo toque
+  if (e.button != null && e.button !== 0) return;
+  if (ex.dtool) { if (e.type === 'pointerdown') { const q = drPos(e); ex.dtap = { x: q.x, y: q.y, at: Date.now() }; } return; }
+  const { x, y } = drPos(e), h = drHit(x, y); if (!h) return;
+  e.stopPropagation(); if (e.cancelable) e.preventDefault();
+  ex.drag = { h, px: null, moved: false };
+  ex.chart.applyOptions({ handleScroll: false, handleScale: false });
+}
+function drMove(e) {
+  const d = ex.drag; if (!d) return;
+  if (e.cancelable) e.preventDefault();
+  const { x, y } = drPos(e), px0 = ex.candle.coordinateToPrice(y); if (px0 == null) return;
+  const px = +(+px0).toPrecision(6); d.moved = true;
+  if (d.h.kind === 'plan') {
+    if (ex.mg) d.px = px;                         // na gestão só se decide ao largar
+    else { ex.plan[d.h.key] = px; if (d.h.key === 'stop' || d.h.key === 'entry') exInferSide(); if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; exPlanPaint(); }); }
+  } else if (d.h.kind === 'lvl') { const l = ex.levels[d.h.i]; if (l) { l.px = px; if (!d.raf) d.raf = requestAnimationFrame(() => { d.raf = 0; lvPaint(); }); } }
+  else if (d.h.kind === 'anchor') {
+    const dw = ex.drawings[d.h.di], L = ex.chart.timeScale().coordinateToLogical(x);
+    if (dw && L != null) { dw.pts[d.h.pi] = { t: drT(Math.round(L)), p: drSnap(L, y) ?? px }; ex.dver++; }
+  }
+}
+function drUp(e) {
+  const tp = ex.dtap;
+  if (tp && e && e.type === 'pointerup') {    // toque (sem arrastar) com uma ferramenta de desenho ativa
+    ex.dtap = null; const q = drPos(e);
+    if (Math.hypot(q.x - tp.x, q.y - tp.y) < 8 && Date.now() - tp.at < 800) drawClick({ point: q, logical: ex.chart.timeScale().coordinateToLogical(q.x) });
+  }
+  const d = ex.drag; if (!d) return;
+  ex.drag = null; ex.dragEnd = Date.now(); if (d.raf) cancelAnimationFrame(d.raf);
+  ex.chart.applyOptions({ handleScroll: true, handleScale: { axisPressedMouseMove: true } });
+  if (!d.moved) return;
+  if (d.h.kind === 'plan') {
+    if (ex.mg) { if (d.px != null) mgAct({ kind: 'stop', px: d.px }); }
+    else { if (ex.step === 2) ex.mark = exNextMark(); exPlanPaint(); }
+  } else if (d.h.kind === 'lvl') { const l = ex.levels[d.h.i], c = ex.past[ex.past.length - 1].c; if (l) l.kind = l.px < c ? 'suporte' : 'resistencia'; toolsPaint(); exPlanPaint(); }
+  ex.dver++;
+}
+(() => {
+  const w = document.querySelector('#exBody .exwrap'); if (!w) return;
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => w.addEventListener(ev, drDown, { capture: true, passive: false }));
+  window.addEventListener('pointermove', drMove, { passive: false }); window.addEventListener('touchmove', drMove, { passive: false });
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup'].forEach(ev => window.addEventListener(ev, drUp));
+  $('exDrawBar').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (b && !b.disabled) drawTool(b.dataset.dt); });
+})();
+// "Posição long/short": põe uma posição de partida no gráfico (entrada limite no nível mais próximo, stop curto atrás dele,
+// alvo a 2,5R), para depois a arrastares. Os números de partida não são uma recomendação: são só um ponto de onde ajustar.
+function exPosPreset(side) {
+  if (ex.out || ex.mg || !ex.past.length) return;
+  const bars = ex.past.slice(-300), c = bars[bars.length - 1].c, a = AMX.atr(bars) || c * 0.004, s = side === 'long' ? 1 : -1;
+  const lv = (ex.autoLvCache || AMX.autoLevels(bars, { k: 3, tol: 0.5, max: 6 })).map(l => l.px).concat(ex.levels.map(l => l.px))
+    .filter(px => s * (c - px) >= 0.15 * a && s * (c - px) <= 3 * a).sort((x, y) => s * (y - x));
+  const entry = lv.length ? lv[0] : c - s * 0.5 * a, stop = entry - s * Math.max(0.35 * a, entry * 0.0032), tp = entry + s * 2.5 * Math.abs(entry - stop);
+  const r6 = v => +v.toPrecision(6);
+  Object.assign(ex.plan, { side, type: 'limite', entry: r6(entry), stop: r6(stop), tp1: r6(tp), tp2: null });
+  ex.mark = null; if (ex.step !== 2) { ex.step = 2; exAxis(); } exPlanPaint();
 }
 
 // Open interest (linha) e funding (barras) num painel por baixo do RSI; em modo às cegas o OI sai em índice (último = 100).
@@ -4473,6 +4730,7 @@ function exExtra(o0) {
     lev_mode: ex.levRnd ? 'calhas' : 'fixa', tags_auto: true, ctx: (exAutoCtx() || {}).ctx || null,
     mgmt: o.planOnly ? { actions: o.actions, plan_only: o.planOnly } : null,
     zoom: ex.zoom, levels: ex.levels.length ? ex.levels : null,
+    drawings: ex.drawings.length ? ex.drawings.map(d => ({ type: d.type, pts: d.pts })) : null,
     auto_levels: ex.autoLvCache ? ex.autoLvCache.map(l => ({ px: l.px, touches: l.touches })) : null,
     vp: ex.vpLast, similar: ex.simSum || null, duel: o.duel || null,
     oi: ex.oiOn && ex.oi && ex.oi.oi.length ? { seen: true } : null,

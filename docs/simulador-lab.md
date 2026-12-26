@@ -8,7 +8,7 @@ Esta fase acrescenta seis ferramentas. Antes de revelar, todas usam só dados at
 A primeira versão punha todas as ferramentas à vista ao mesmo tempo, e o ecrã ficava difícil de usar. Agora é um fluxo guiado:
 
 1. **Ler.** Aparecem o gráfico, os níveis automáticos e uma linha com a taxa de base dos momentos parecidos. Podes esperar velas ou pedir a leitura da IA. A leitura é opcional porque custa dinheiro e porque, se a vires, o duelo deixa de fazer sentido.
-2. **Marcar.** Tocas no gráfico duas vezes: primeiro no stop, depois no alvo. O lado sai do stop: abaixo do preço é long, acima é short. A alavancagem está à vista por baixo do gráfico (ver "Alavancagem"). Os preços exatos, a ordem limite, as etiquetas e as notas ficam em "Detalhes".
+2. **Marcar.** Marcas a entrada (uma ordem limite, por defeito), o stop e o alvo, por esta ordem, com toques no gráfico. Também podes usar a ferramenta de posição (**↗ Long** / **↘ Short**) e arrastar as linhas. O lado sai do stop: abaixo da entrada é long, acima é short. Os detalhes estão em "Entrada definida por ti, linhas arrastáveis e desenho", no fim. A alavancagem está à vista por baixo do gráfico.
 3. **Simular** (antes "Jogar"). Escolhes entre vela a vela, resultado já e contra a IA.
 
 Pormenores:
@@ -185,6 +185,26 @@ Uma app aberta antes de uma publicação continuava a correr a versão antiga: f
 - **Histórico.** Cada gráfico traz cerca de 10 dias de 15m (1000 velas, antes 400). Ao chegar à esquerda, carrega mais 1000 velas para trás, até cerca de 200 dias. Um gráfico com menos de 3 dias de histórico é recusado e sorteia-se outro: era o que acontecia com moedas sorteadas pouco depois de começarem a negociar.
 - **Gestão vela a vela.** Saíram o "Porquê? (opcional)" das decisões e o texto de ajuda. Com entrada a mercado, o bloco só aparece quando o trade abre; antes disso não há nada a decidir. Numa ordem limite fica só "Cancelar a ordem".
 - **"Jogar" passou a "Simular".**
+
+## Entrada definida por ti, linhas arrastáveis e desenho (desde 27 dez 2026)
+
+- **Entrada limite por defeito.** O plano começa pela entrada: uma compra limite abaixo do preço ou uma venda limite acima dele. A ordem fica à espera até 4 h, como antes. Se o stop for tocado antes de a ordem executar, o trade não entra. A entrada a mercado (taker, na abertura da vela seguinte) continua disponível em Detalhes.
+  - Uma entrada em rompimento, ou seja, uma ordem stop de compra acima do preço, ainda não é simulada.
+- **Ferramenta de posição**, como a do TradingView. Há uma caixa vermelha da entrada ao stop e uma caixa verde da entrada ao alvo, ou duas, com o alvo 2. As caixas mostram as distâncias em % e o R:R.
+  - **↗ Long** e **↘ Short** põem uma posição de partida para arrastares. A entrada fica no nível automático mais próximo e o stop atrás dele, a pelo menos 0,35 ATR e 0,32% de distância. O alvo fica a 2,5R. Estes valores não são uma recomendação: são só um ponto de partida.
+  - A escala do gráfico passa a incluir a entrada, o stop e os alvos.
+- **Tudo se arrasta:**
+  - Até começares a simular: as linhas da entrada, do stop e dos alvos, os níveis horizontais e os pontos dos desenhos. Durante um arrasto, a escala e o gráfico ficam parados.
+  - Na gestão vela a vela, depois da entrada: o stop. Largar a linha regista a decisão de mover o stop, que vale a partir da vela seguinte.
+  - Depois do resultado, nada se mexe.
+- **Desenho**, numa barra por cima do gráfico:
+  - **Linha** (2 pontos, prolongada à direita a tracejado).
+  - **Horizontal** (os níveis de antes).
+  - **Fibonacci** (retração 0 a 1; o 0 fica no fim do movimento).
+  - **Fib. tendência** (3 pontos: início do movimento, fim do movimento e ponto do recuo; níveis 0 a 2,618).
+  - Desfazer, Apagar (toca no desenho) e Limpar.
+  - Os pontos colam ao máximo, mínimo, abertura ou fecho da vela quando estão a menos de 10 px.
+  - Os desenhos ficam gravados no exemplo, em `extra.drawings` (tipo e pontos com tempo e preço).
 
 ## O que mudou no backend
 
