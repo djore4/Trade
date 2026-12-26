@@ -2,8 +2,11 @@
 // POST { action }:
 //   list { limit? }   -> { examples } (mais recentes primeiro)
 //   save { ex }       -> { id }   ex = { symbol, tf, tfs_seen, t_dec (ms), ref_px, side, order_type, entry, stop, tps, be, lev, tags, notes, blind, outcome, extra }
-//                     extra = { mode: 'revelar'|'gerir'|'duelo', mgmt: { actions, plan_only }, zoom, levels, auto_levels, similar, duel_ai_id }
+//                     extra = { mode: 'revelar'|'gerir'|'duelo'|'abandonado', mgmt: { actions, plan_only }, zoom, levels, auto_levels, similar, duel_ai_id }
 //   delete { id }     -> { ok }
+//   skip { sk }       -> { id }   gráfico deixado sem trade (tabela cs_skips):
+//                     sk = { symbol, tf, tfs_seen, t_load (ms), t_dec (ms), ref_px, stage: 'ler'|'marcar'|'pronto', plan?, tags, blind, dwell_s, bars_waited, ai_id?, extra? }
+//   list devolve também skips_n (quantos gráficos foram passados à frente).
 // Só guarda o que o utilizador marcou e o resultado calculado no browser (lib/sim.js); não fala com a Bybit nem abre ordens.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { guard } from '../_shared/auth.ts';
@@ -47,6 +50,32 @@ function clean(ex: any): Record<string, unknown> | string {
   };
 }
 
+function cleanSkip(sk: any): Record<string, unknown> | string {
+  if (!sk || typeof sk !== 'object') return 'sk em falta';
+  const symbol = String(sk.symbol || '').toUpperCase();
+  if (!SYMBOL_RE.test(symbol)) return 'symbol inválido';
+  if (!TFS.has(String(sk.tf))) return 'tf inválido';
+  if (!['ler', 'marcar', 'pronto'].includes(sk.stage)) return 'stage inválido';
+  const okT = (v: unknown) => fin(v) && (v as number) >= 1.4e12 && (v as number) <= Date.now() + 864e5;
+  if (!okT(sk.t_load) || !okT(sk.t_dec)) return 't_load/t_dec inválidos';
+  if (!fin(sk.ref_px) || sk.ref_px <= 0) return 'ref_px inválido';
+  const obj = (v: unknown, max: number) => {
+    if (!v || typeof v !== 'object') return null;
+    const raw = JSON.stringify(v);
+    return raw.length <= max ? JSON.parse(raw) : undefined;
+  };
+  const plan = obj(sk.plan, 4000), extra = obj(sk.extra, 8000);
+  if (plan === undefined || extra === undefined) return 'registo demasiado grande';
+  const int = (v: unknown, max: number) => fin(v) ? Math.max(0, Math.min(max, Math.round(v as number))) : null;
+  return {
+    symbol, tf: String(sk.tf), tfs_seen: (Array.isArray(sk.tfs_seen) ? sk.tfs_seen : []).map(String).filter((t: string) => TFS.has(t)).slice(0, 6),
+    t_load: new Date(sk.t_load).toISOString(), t_dec: new Date(sk.t_dec).toISOString(), ref_px: sk.ref_px, stage: sk.stage, plan,
+    tags: (Array.isArray(sk.tags) ? sk.tags : []).map((t: unknown) => str(t, 40)).filter(Boolean).slice(0, 12),
+    blind: sk.blind !== false, dwell_s: int(sk.dwell_s, 86400 * 7), bars_waited: int(sk.bars_waited, 100000) ?? 0,
+    ai_id: Number.isInteger(sk.ai_id) && sk.ai_id > 0 ? sk.ai_id : null, extra,
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   { const denied = await guard(req, cors); if (denied) return denied; }
@@ -59,12 +88,20 @@ Deno.serve(async (req) => {
       const limit = Math.min(500, Math.max(1, Number(body?.limit) || 200));
       const { data, error } = await supa.from('cs_examples').select('*').order('created_at', { ascending: false }).limit(limit);
       if (error) throw error;
-      return json({ examples: data });
+      const { count } = await supa.from('cs_skips').select('id', { count: 'exact', head: true });
+      return json({ examples: data, skips_n: count ?? 0 });
     }
     if (action === 'save') {
       const row = clean(body?.ex);
       if (typeof row === 'string') return json({ error: row }, 400);
       const { data, error } = await supa.from('cs_examples').insert(row).select('id').single();
+      if (error) throw error;
+      return json({ id: data.id });
+    }
+    if (action === 'skip') {
+      const row = cleanSkip(body?.sk);
+      if (typeof row === 'string') return json({ error: row }, 400);
+      const { data, error } = await supa.from('cs_skips').insert(row).select('id').single();
       if (error) throw error;
       return json({ id: data.id });
     }

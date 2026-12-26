@@ -251,6 +251,13 @@ Deno.serve(async (req) => {
     return json({ error: 'action desconhecida' }, 400);
   } catch (e) {
     const msg = (e as Error).message || String(e);
+    // Sem saldo: diz a que organização da Anthropic pertence a chave (o ID vem no cabeçalho da resposta; não é segredo),
+    // para comparar com Console → Settings → Organization, onde os créditos têm de estar.
+    if (/credit balance is too low/i.test(msg)) {
+      const h: any = (e as any)?.headers, org = (h?.get ? h.get('anthropic-organization-id') : h?.['anthropic-organization-id']) || '';
+      return json({ error: 'A conta Anthropic da chave ANTHROPIC_API_KEY não tem saldo de API.' + (org ? ` A chave pertence à organização ${org}:` : '') +
+        ' os créditos têm de estar nessa organização da consola (console.anthropic.com → Settings → Billing), não na subscrição do claude.ai. Se carregaste noutra organização, cria lá uma chave nova e substitui o secret no Supabase.', org }, 402);
+    }
     return json({ error: msg.slice(0, 500) }, 500);
   }
 });
