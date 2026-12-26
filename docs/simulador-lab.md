@@ -248,3 +248,18 @@ Uma app aberta antes de uma publicação continuava a correr a versão antiga: f
   - **Medir:** régua com a variação de preço, a percentagem, o número de velas e a duração.
   - **Utilitários:** íman (liga e desliga a colagem ao máximo, mínimo, abertura ou fecho), esconder os desenhos, desfazer, apagar (um toque no desenho; dentro da caixa, no caso do texto) e limpar.
   - Os pontos arrastam-se e o **corpo de um desenho move-o inteiro**. No rato, o cursor mostra o que se pode agarrar.
+
+## Painéis agregados: "Os teus exemplos" e "As IAs acertam?" (desde 27 dez 2026)
+
+A lista linha a linha deixou de ser a vista principal; fica recolhida em "Todos os exemplos" / "Todas as leituras".
+
+**Os teus exemplos**
+- Números-chave: trades fechados, % positivos, R médio (± 2 erros-padrão), R total e soma da margem à alavancagem usada; curva do R acumulado pela ordem das decisões.
+- "O que se destaca": `AMX.findings` compara cada grupo (com ≥ 3 trades) com o resto da mesma dimensão pela estatística t e mostra os 4 mais afastados, um por dimensão. Rótulo de força pelo nº de trades: indício (< 10), tendência (10–29), padrão (≥ 30).
+- Diagnóstico das perdas: quantas foram a +1 R antes de voltar ao stop (gestão) e quantas nunca passaram de +0,3 R (entrada cedo / stop no ruído); stop mediano em ATR nas perdas e nos ganhos.
+- "Onde funciona e onde não": `AMX.breakdown` por tendência do 15m (a favor/neutro/contra), distância do stop em ATR, stop vs nível mais perto, RSI, volume, lado, tipo de entrada, tempos gráficos consultados (`tfs_seen`), sessão UTC, alavancagem e moeda. Cada linha: n, % positivos, R médio numa barra centrada no zero. Grupos com < 3 trades ficam apagados. Exemplos antigos sem contexto gravado contam como "sem dados".
+- "Tu contra as IAs" passou a tabela compacta (mesmos números de antes).
+
+**As IAs acertam?**
+- Tabela por modelo: leituras, acerto do cenário mais provável vs dizer sempre "lateral", ganho das probabilidades sobre as médias (Brier) com margem de erro, R dos trades e veredicto.
+- "O que se destaca" e "Onde acertam e onde não" com as mesmas funções, sobre o acerto (1/0): por modelo, o que propôs, cenário mais provável, confiança, modo e horizonte. A barra mede contra a base "lateral".
