@@ -147,11 +147,12 @@ button:active{transform:scale(.96)}
 @container (min-width:720px){.alloc{grid-template-columns:minmax(220px,300px) minmax(0,1fr);align-items:center;gap:24px}}
 .donut{position:relative;width:100%;max-width:300px;aspect-ratio:1;margin:2px auto 4px;container-type:inline-size}
 @media (max-width:699px){.donut{max-width:230px}}
-.donut svg{display:block;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.donut svg.anim{animation:donutin .6s cubic-bezier(.2,.8,.2,1)}
-@keyframes donutin{from{opacity:0;transform:rotate(-200deg) scale(.92)}to{opacity:1;transform:rotate(-90deg) scale(1)}}
-.donut .sl{fill:none;stroke-width:22;cursor:pointer;transition:stroke-width .2s,opacity .2s}
-.donut .sl:hover{stroke-width:27}.donut .sl.on{stroke-width:31}.donut .sl.dim{opacity:.3}
+.donut svg{display:block;width:100%;height:100%;overflow:visible}
+.donut svg.anim{animation:donutin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes donutin{from{opacity:0;transform:rotate(-40deg) scale(.92)}to{opacity:1;transform:none}}
+.donut .sl{stroke:var(--card);stroke-width:.7;stroke-linejoin:round;cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.donut .sl:hover{transform:translate(calc(var(--dx) * .45),calc(var(--dy) * .45))}
+.donut .sl.on{transform:translate(var(--dx),var(--dy))}.donut .sl.dim{opacity:.3}
 .donut .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:22%}
 .donut .ctr .lbl{font-size:10.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .donut .ctr b{font-size:clamp(15px,10cqw,30px);font-weight:760;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
@@ -421,7 +422,8 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 .mkaxis span{position:absolute;top:0;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){.mkdot.open{animation:none}}
 .pfhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px;flex-wrap:wrap}
-#pfChart{height:180px;width:100%}
+#pfChart{height:260px;width:100%}
+@media (min-width:900px){#pfChart{height:clamp(300px,34vh,420px)}}
 .pflegend{position:absolute;left:6px;top:4px;z-index:3;pointer-events:none;font-size:11.5px;background:color-mix(in srgb,var(--card) 70%,transparent);border-radius:8px;padding:2px 6px}
 #pfMsg{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--mut);font-size:12.5px;pointer-events:none;text-align:center;padding:12px}
 #pfMsg[hidden]{display:none}
@@ -429,7 +431,10 @@ input.px{width:100%;background:var(--card2);color:var(--text);border:1px solid v
 
 /* Chat */
 .msgs{display:flex;flex-direction:column;gap:10px}
-.msg{max-width:92%;padding:10px 13px;border-radius:14px;line-height:1.5;word-wrap:break-word;animation:slide .25s ease-out}
+.msg{max-width:92%;padding:10px 13px;border-radius:14px;line-height:1.5;word-wrap:break-word}
+.msg.in{animation:slide .25s ease-out}   /* só nas mensagens novas: antes repetia a cada redesenho e a resposta piscava */
+.msg .caret{display:inline-block;width:7px;height:1.05em;margin-left:2px;vertical-align:-2px;border-radius:2px;background:var(--accent-ink,var(--text));animation:caret 1s steps(2,start) infinite}
+@keyframes caret{to{visibility:hidden}}
 .msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
 .msg.a{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px}
 .msg p{margin:0 0 8px} .msg p:last-child{margin:0} .msg ul{margin:4px 0 8px;padding-left:18px}
@@ -1070,7 +1075,7 @@ async function loadBybit() {
 const T_CACHE = 't212cache';
 function applyT212(d) {
   st.t212 = d.positions; st.acct = d.account || d.cash || null; st.acctErr = d.accountError || null;
-  if (d.instruments && Object.keys(d.instruments).length) st.instr = { ...st.instr, ...d.instruments };
+  if (d.instruments && Object.keys(d.instruments).length) st.instr = { ...st.instr, ...noPrimeInstr(d.instruments) };
   st.tStale = !!d.stale; st.at.t = d.at || Date.now();
 }
 // Mostra logo a última resposta guardada (a app abre instantaneamente) e atualiza em seguida.
@@ -1114,6 +1119,9 @@ async function rlzLoad() {
   if (changed) renderPortfolio();
 }
 const wiOk = (w, ac) => !!w && w.cost > 0 && w.value > 0 && (!w.ccy || w.ccy === ac);
+// "(Prime)" é uma etiqueta da T212 (ex.: Save & Grow); não faz parte do nome. Sai do nome curto e do completo, em qualquer posição.
+const noPrime = v => v == null ? v : String(v).replace(/\s*\(Prime\)/gi, '').replace(/\s{2,}/g, ' ').trim();
+const noPrimeInstr = o => Object.fromEntries(Object.entries(o || {}).map(([k, x]) => [k, x && typeof x === 'object' ? { ...x, shortName: noPrime(x.shortName), name: noPrime(x.name) } : x]));
 function buildModel() {
   const M = { holdings: [], fut: [], t: null, b: null, fxMissing: false, adj: 0 };
 
@@ -1141,8 +1149,8 @@ function buildModel() {
       if (v == null) { M.fxMissing = true; return; }
       const type = (r.ins.type || '').toUpperCase();
       M.holdings.push({
-        id: 't:' + r.p.ticker, kind: 't212', label: (r.ins.shortName || cleanTicker(r.p.ticker)).replace(/\s*\(Prime\)\s*$/i, ''),
-        name: r.ins.name || r.p.ticker, cat: type === 'ETF' ? 'ETFs' : (type === 'STOCK' || !type) ? 'Ações' : 'Outros',
+        id: 't:' + r.p.ticker, kind: 't212', label: noPrime(r.ins.shortName || cleanTicker(r.p.ticker)),
+        name: noPrime(r.ins.name) || r.p.ticker, cat: type === 'ETF' ? 'ETFs' : (type === 'STOCK' || !type) ? 'Ações' : 'Outros',
         ccy: r.ccy === 'GBX' ? 'GBP' : r.ccy, pxCcy: r.ccy, qty: r.qty, price: r.px, avg: r.avg,
         value: v, cost: c, pnl: pl, pnlPct: c > 0 ? pl / c * 100 : 0,
       });
@@ -1217,15 +1225,22 @@ function buildModel() {
 /* ── gráficos ────────────────────────────────────────────────────────────── */
 const PAL = ['#5b8cff', '#f7931a', '#2ecc8f', '#b08cff', '#ff6b8a', '#39c5d4', '#e8c547', '#8a8a97'];
 const CATCOL = { 'PPR': '#2ecc8f', 'Ações': '#5b8cff', 'ETFs': '#b08cff', 'Cripto': '#f7931a', 'Cash': '#8a8a97', 'Outros': '#39c5d4' };
-// Anel da alocação: um arco por grupo (pathLength 100), com um pequeno intervalo entre grupos; o centro mostra o total ou o grupo escolhido.
+// Anel da alocação: um setor de coroa por grupo, com geometria explícita (o pathLength em círculos falha no Safari e as fatias
+// não encaixavam). Os setores tocam-se; uma linha fina na cor do cartão separa-os. O escolhido afasta-se do centro.
+function ringPath(a0, a1, R, r) {
+  const P = (a, rr) => [50 + rr * Math.sin(a), 50 - rr * Math.cos(a)].map(v => v.toFixed(3)).join(' ');
+  if (a1 - a0 >= 2 * Math.PI - 1e-6) return `M${P(0, R)}A${R} ${R} 0 1 1 ${P(Math.PI, R)}A${R} ${R} 0 1 1 ${P(0, R)}ZM${P(0, r)}A${r} ${r} 0 1 0 ${P(Math.PI, r)}A${r} ${r} 0 1 0 ${P(0, r)}Z`;
+  const big = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${P(a0, R)}A${R} ${R} 0 ${big} 1 ${P(a1, R)}L${P(a1, r)}A${r} ${r} 0 ${big} 0 ${P(a0, r)}Z`;
+}
 function allocDonut(slices, total, anim, sel) {
-  const t = s => `${s.label} ${fmt(s.value / total * 100, 1)}% · ${money(s.value, base, 0)}`, gap = slices.length > 1 ? 0.6 : 0;
+  const t = s => `${s.label} ${fmt(s.value / total * 100, 1)}% · ${money(s.value, base, 0)}`, R = 46, r = 27, TAU = 2 * Math.PI;
   let at = 0;
-  const arcs = slices.map(s => { const p = s.value / total * 100, len = Math.max(0.35, p - gap), o = at; at += p;
-    return `<circle class="sl ${sel === s.label ? 'on' : sel != null ? 'dim' : ''}" data-s="${esc(s.label)}" cx="50" cy="50" r="40" pathLength="100" stroke="${s.color}" stroke-dasharray="${len.toFixed(3)} ${(100 - len).toFixed(3)}" stroke-dashoffset="${(-o - gap / 2).toFixed(3)}"><title>${esc(t(s))}</title></circle>`; }).join('');
+  const arcs = slices.map(s => { const a0 = at / total * TAU; at += s.value; const a1 = at / total * TAU, mid = (a0 + a1) / 2, one = slices.length === 1;
+    return `<path class="sl ${sel === s.label ? 'on' : sel != null ? 'dim' : ''}" data-s="${esc(s.label)}" d="${ringPath(a0, a1, R, r)}" fill="${s.color}" fill-rule="evenodd"
+      style="--dx:${one ? 0 : (3 * Math.sin(mid)).toFixed(2)}px;--dy:${one ? 0 : (-3 * Math.cos(mid)).toFixed(2)}px"><title>${esc(t(s))}</title></path>`; }).join('');
   const cur = sel != null ? slices.find(s => s.label === sel) : null;
-  return `<div class="donut"><svg viewBox="0 0 100 100" class="${anim ? 'anim' : ''}" role="img" aria-label="Distribuição do portefólio: ${esc(slices.map(t).join('; '))}">
-    <circle cx="50" cy="50" r="40" fill="none" stroke="var(--card2)" stroke-width="22"/>${arcs}</svg>
+  return `<div class="donut"><svg viewBox="0 0 100 100" class="${anim ? 'anim' : ''}" role="img" aria-label="Distribuição do portefólio: ${esc(slices.map(t).join('; '))}">${arcs}</svg>
     <div class="ctr">${cur ? `<span class="lbl">${esc(cur.label)}</span><b class="num">${money(cur.value, base, 0)}</b><span class="mut num">${fmt(cur.value / total * 100, 1)}%</span>`
       : `<span class="lbl">Total</span><b class="num">${money(total, base, 0)}</b><span class="mut">${slices.length} grupo${slices.length === 1 ? '' : 's'}</span>`}</div></div>`;
 }
@@ -2245,12 +2260,40 @@ function aiContext_() {
   if (hl.length) L.push('MANCHETES RECENTES:\n' + hl.map(i => `- [${i.src}${i.tag ? '/' + i.tag : ''}] ${i.title}`).join('\n'));
   return L.join('\n') + anContext() + wlContext();
 }
-function renderChat(streaming) {
-  $('msgs').innerHTML = (chat.length ? chat.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}</div>`).join('')
+/* Conversa: a lista só é redesenhada quando entra uma mensagem; a resposta em curso atualiza apenas a sua bolha (#aiLive),
+   a um ritmo regular (o texto que chega em rajadas é mostrado aos poucos), com cursor. A janela só acompanha o fim
+   se já lá estavas: se subires para reler, não te puxa para baixo. */
+let chatShown = 0;
+const live = { msg: null, shown: 0, raf: 0, done: false, resolve: null };
+const aiNearBottom = () => { const sc = $('aiScroll'); return sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90; };
+function liveHtml() {
+  const m = live.msg; if (!m) return '';
+  if (!live.shown) return '<span></span><span></span><span></span>';
+  const html = md(m.content.slice(0, live.shown)), end = live.done && live.shown >= m.content.length;
+  if (end) return html;
+  const caret = '<span class="caret"></span>', h2 = html.replace(/<\/(p|li)>(<\/ul>)?$/, caret + '</$1>$2');
+  return h2 === html ? html + caret : h2;
+}
+function liveTick() {
+  live.raf = 0; const m = live.msg; if (!m) return;
+  const total = m.content.length, back = total - live.shown;
+  if (back > 0) live.shown = Math.min(total, live.shown + Math.min(14, Math.max(2, Math.ceil(back / 40))));   // 2 a 14 caracteres por frame (~120 a 840/s): ritmo regular mesmo quando o texto chega em rajadas
+  const el = $('aiLive');
+  if (el) { const stick = aiNearBottom(); el.classList.toggle('typing', !live.shown); el.innerHTML = liveHtml(); if (stick && !$('aiPanel').hidden) $('aiScroll').scrollTop = $('aiScroll').scrollHeight; }
+  if (live.shown < total || !live.done) live.raf = requestAnimationFrame(liveTick);
+  else { const r = live.resolve; live.resolve = null; r && r(); }
+}
+function renderChat() {
+  const last = chat[chat.length - 1], waiting = aiBusy && !(last && last.role === 'assistant'), stick = chat.length > chatShown || aiNearBottom();
+  $('msgs').innerHTML = (chat.length ? chat.map((m, i) => {
+    const isLive = m === live.msg, cl = `msg ${m.role === 'user' ? 'u' : 'a'}${i >= chatShown ? ' in' : ''}${isLive && !live.shown ? ' typing' : ''}`;
+    return `<div class="${cl}"${isLive ? ' id="aiLive"' : ''}>${isLive ? liveHtml() : m.role === 'user' ? esc(m.content).replace(/\n/g, '<br>') : md(m.content)}</div>`; }).join('')
     : '<div class="empty" style="padding:8px 4px 4px;text-align:left">Olá! Tenho acesso ao teu portefólio, posições, risco e manchetes em tempo real. Escolhe uma sugestão abaixo ou escreve a tua pergunta.</div>')
-    + (aiBusy && !(chat.length && chat[chat.length - 1].role === 'assistant' && chat[chat.length - 1].content) ? '<div class="msg a typing"><span></span><span></span><span></span></div>' : '');
+    + (waiting ? '<div class="msg a typing in"><span></span><span></span><span></span></div>' : '');
+  chatShown = chat.length;
   $('aiSug').innerHTML = chat.length ? '' : SUGG().map(x => `<button class="pill">${esc(x)}</button>`).join('');
-  const sc = $('aiScroll'); if (!$('aiPanel').hidden) requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: streaming ? 'auto' : 'smooth' }));
+  $('aiSt').textContent = aiBusy ? (live.shown ? 'A escrever…' : 'A pensar…') : 'Contexto do portefólio ao vivo';
+  const sc = $('aiScroll'); if (!$('aiPanel').hidden && stick) requestAnimationFrame(() => sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }));
 }
 const SUGG = () => ['Analisa o meu portefólio', 'Qual é o meu maior risco agora?', ...(() => { const s = dyPick(); return s ? [`Devo manter a posição em ${dyCoinOf(s)}?`] : []; })(), 'Como me protejo de um crash?', 'Onde alocar capital novo no contexto macro atual?', 'O que dizem as notícias sobre os meus ativos?'];
 async function aiSend(text) {
@@ -2267,25 +2310,29 @@ async function aiSend(text) {
       chat.push({ role: 'assistant', content: d.insight || 'Sem resposta.' });
     } else {
       const msg = { role: 'assistant', content: '' }; chat.push(msg);
-      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', err = null, last = 0;
+      Object.assign(live, { msg, shown: 0, done: false, resolve: null }); renderChat();
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', err = null;
       for (;;) {
         const { value, done } = await rd.read(); if (done) break;
         buf += dec.decode(value, { stream: true });
         const parts = buf.split('\n\n'); buf = parts.pop();
         for (const p of parts) { const l = p.trim(); if (!l.startsWith('data:')) continue; try { const ev = JSON.parse(l.slice(5)); if (ev.t) msg.content += ev.t; if (ev.error) err = ev.error; } catch (e) {} }
-        if (msg.content && Date.now() - last > 80) { last = Date.now(); renderChat(true); }
+        if (msg.content && !live.raf) { $('aiSt').textContent = 'A escrever…'; live.raf = requestAnimationFrame(liveTick); }
       }
       if (err) msg.content += (msg.content ? '\n\n' : '') + `⚠ ${err}`;
       if (!msg.content) msg.content = 'Sem resposta.';
+      live.done = true;   // deixa o texto acabar de aparecer (no máximo 15 s; com a app em segundo plano, logo)
+      await new Promise(res => { live.resolve = res; if (!live.raf) live.raf = requestAnimationFrame(liveTick); setTimeout(res, document.hidden ? 0 : 15000); });
     }
-  } catch (e) { chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.message}` }); }
+  } catch (e) { if (live.msg && !live.msg.content) chat.splice(chat.indexOf(live.msg), 1); chat.push({ role: 'assistant', content: `⚠ Não consegui responder: ${e.message}` }); }
+  if (live.raf) cancelAnimationFrame(live.raf); Object.assign(live, { msg: null, shown: 0, raf: 0, done: false, resolve: null });
   aiBusy = false; $('aiSend').disabled = false; store.set('chat', chat.slice(-30)); renderChat();
   if ($('aiPanel').hidden) { $('aiFab').classList.add('dot'); $('aiHdr').classList.add('dot'); }   // resposta chegou com a janela fechada
 }
 function aiOpen(on) {
   $('aiPanel').hidden = !on; $('aiFab').hidden = on; $('aiFab').setAttribute('aria-expanded', String(on)); $('aiHdr').setAttribute('aria-expanded', String(on));
   document.body.classList.toggle('ai-open', on);
-  if (on) { $('aiFab').classList.remove('dot'); $('aiHdr').classList.remove('dot'); renderChat(); renderBrief(); if (!an.brief) anLoadBrief(); if (matchMedia('(min-width:700px)').matches) $('aiIn').focus({ preventScroll: true }); }
+  if (on) { $('aiFab').classList.remove('dot'); $('aiHdr').classList.remove('dot'); renderChat(); requestAnimationFrame(() => { const sc = $('aiScroll'); sc.scrollTop = sc.scrollHeight; }); renderBrief(); if (!an.brief) anLoadBrief(); if (matchMedia('(min-width:700px)').matches) $('aiIn').focus({ preventScroll: true }); }
   else (matchMedia('(min-width:700px)').matches ? $('aiFab') : $('aiHdr')).focus({ preventScroll: true });
 }
 function aiGrow() { const t = $('aiIn'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 120) + 'px'; }
