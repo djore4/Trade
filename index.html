@@ -98,7 +98,9 @@ button:active{transform:scale(.96)}
 .pgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .pgrid>*{margin:0;min-width:0}
 @media (min-width:900px){
-  .pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .pgrid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}   /* valor atual 60% · alocação 40% */
+  #hero .big{font-size:clamp(44px,4.2vw,64px)}
+  #hero{padding:22px 26px}
   .span2{grid-column:1/-1}
   .card:hover{border-color:color-mix(in srgb,var(--mut) 55%,var(--line))}
 }
@@ -140,8 +142,20 @@ button:active{transform:scale(.96)}
 .cmp .track{height:10px;border-radius:6px;background:var(--card2);overflow:hidden}
 .cmp .fill{height:100%;border-radius:6px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 
-/* Alocação: barra empilhada horizontal */
+/* Alocação: gráfico circular (anel) + legenda */
 .alloc{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@container (min-width:720px){.alloc{grid-template-columns:minmax(220px,300px) minmax(0,1fr);align-items:center;gap:24px}}
+.donut{position:relative;width:100%;max-width:300px;aspect-ratio:1;margin:2px auto 4px;container-type:inline-size}
+@media (max-width:699px){.donut{max-width:230px}}
+.donut svg{display:block;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.donut svg.anim{animation:donutin .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes donutin{from{opacity:0;transform:rotate(-200deg) scale(.92)}to{opacity:1;transform:rotate(-90deg) scale(1)}}
+.donut .sl{fill:none;stroke-width:22;cursor:pointer;transition:stroke-width .2s,opacity .2s}
+.donut .sl:hover{stroke-width:27}.donut .sl.on{stroke-width:31}.donut .sl.dim{opacity:.3}
+.donut .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:22%}
+.donut .ctr .lbl{font-size:10.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.donut .ctr b{font-size:clamp(15px,10cqw,30px);font-weight:760;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.donut .ctr span.mut{font-size:clamp(11px,5cqw,13px)}
 .allocside{min-width:0}
 #alloc{container-type:inline-size}
 @container (min-width:640px){.lg,.lgh{grid-template-columns:12px minmax(0,1fr) 56px 80px 110px}.lg{padding:10px 0;font-size:13.5px}}
@@ -715,7 +729,6 @@ body.ai-open{overflow:hidden}
           <div class="cwrap"><div id="pfChart"></div><div class="pflegend" id="pfLegend"></div><div id="pfMsg">A carregar histórico…</div></div>
           <div class="foot" id="pfNote" style="margin-top:6px;font-size:10.5px"></div></div></section>
       <section class="card" id="alloc"></section>
-      <section class="card span2" id="ppr"></section>
     </div>
   </main>
 
@@ -739,6 +752,7 @@ body.ai-open{overflow:hidden}
     <div class="card" id="tDetail"></div>
     <div id="diaryHold" hidden><div class="dy" id="diary"></div></div>
     <div class="card" id="tCalc" hidden></div>
+    <section class="card" id="ppr"></section>   <!-- gestão do PPR (o valor continua no portefólio, categoria PPR) -->
   </main>
 
   <!-- ══ NOTÍCIAS ══ -->
@@ -1203,6 +1217,18 @@ function buildModel() {
 /* ── gráficos ────────────────────────────────────────────────────────────── */
 const PAL = ['#5b8cff', '#f7931a', '#2ecc8f', '#b08cff', '#ff6b8a', '#39c5d4', '#e8c547', '#8a8a97'];
 const CATCOL = { 'PPR': '#2ecc8f', 'Ações': '#5b8cff', 'ETFs': '#b08cff', 'Cripto': '#f7931a', 'Cash': '#8a8a97', 'Outros': '#39c5d4' };
+// Anel da alocação: um arco por grupo (pathLength 100), com um pequeno intervalo entre grupos; o centro mostra o total ou o grupo escolhido.
+function allocDonut(slices, total, anim, sel) {
+  const t = s => `${s.label} ${fmt(s.value / total * 100, 1)}% · ${money(s.value, base, 0)}`, gap = slices.length > 1 ? 0.6 : 0;
+  let at = 0;
+  const arcs = slices.map(s => { const p = s.value / total * 100, len = Math.max(0.35, p - gap), o = at; at += p;
+    return `<circle class="sl ${sel === s.label ? 'on' : sel != null ? 'dim' : ''}" data-s="${esc(s.label)}" cx="50" cy="50" r="40" pathLength="100" stroke="${s.color}" stroke-dasharray="${len.toFixed(3)} ${(100 - len).toFixed(3)}" stroke-dashoffset="${(-o - gap / 2).toFixed(3)}"><title>${esc(t(s))}</title></circle>`; }).join('');
+  const cur = sel != null ? slices.find(s => s.label === sel) : null;
+  return `<div class="donut"><svg viewBox="0 0 100 100" class="${anim ? 'anim' : ''}" role="img" aria-label="Distribuição do portefólio: ${esc(slices.map(t).join('; '))}">
+    <circle cx="50" cy="50" r="40" fill="none" stroke="var(--card2)" stroke-width="22"/>${arcs}</svg>
+    <div class="ctr">${cur ? `<span class="lbl">${esc(cur.label)}</span><b class="num">${money(cur.value, base, 0)}</b><span class="mut num">${fmt(cur.value / total * 100, 1)}%</span>`
+      : `<span class="lbl">Total</span><b class="num">${money(total, base, 0)}</b><span class="mut">${slices.length} grupo${slices.length === 1 ? '' : 's'}</span>`}</div></div>`;
+}
 function allocBar(slices, total, anim, sel) {
   const t = s => `${s.label} ${fmt(s.value / total * 100, 1)}% · ${money(s.value, base, 0)}`;
   return `<div class="abar${anim ? ' anim' : ''}" role="img" aria-label="Distribuição do portefólio: ${esc(slices.map(t).join('; '))}">${slices.map(s =>
@@ -1351,11 +1377,11 @@ function renderAlloc(loadingFirst) {
   $('alloc').innerHTML = tot > 0 ? `
     <h2>Alocação <span class="seg" id="allocSeg">
       ${[['cat', 'Categoria'], ['asset', 'Ativo'], ['ccy', 'Moeda']].map(([k, l]) => `<button data-a="${k}" class="${allocBy === k ? 'on' : ''}">${l}</button>`).join('')}</span></h2>
-    <div class="alloc">${allocBar(slices, tot, firstDraw, allocSel)}
+    <div class="alloc">${allocDonut(slices, tot, firstDraw, allocSel)}
     <div class="allocside"><div class="lgmode"><span>Variação:</span><span class="seg" id="modeSeg">${[['24h', '24h'], ['avg', 'vs compra']].map(([k, l]) => `<button data-gm="${k}" class="${m === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>
     <div class="lgcols${allocBy === 'asset' ? ' wq' : ''}"><div class="lgh"><i></i><span>Grupo</span><span>Peso</span>${allocBy === 'asset' ? '<span>Qtd.</span>' : ''}<span>Valor</span><span>${m === 'avg' ? 'vs compra' : '24h'}</span></div>
     <div class="legend">${slices.map(s => `<div class="lg${allocSel === s.label ? ' sel' : allocSel != null ? ' dim' : ''}" data-s="${esc(s.label)}"><i class="sw" style="background:${s.color}"></i><span>${esc(s.label)}</span><b class="num">${fmt(s.value / tot * 100, 1)}%</b>${allocBy === 'asset' ? `<span class="mut num">${allocQty(s)}</span>` : ''}<span class="mut num">${money(s.value, base, 0)}</span>${allocChip(s)}</div>`).join('')}</div></div></div></div>`
-    : loadingFirst ? `<div class="sk" style="height:150px"></div>` : '';
+    : loadingFirst ? `<div class="sk" style="height:260px"></div>` : '';
   if (tot > 0) firstDraw = false;
 }
 /* ── Topo do Portefólio: total ou a série isolada na alocação (+ capital depositado dessa fonte) ── */
@@ -2327,13 +2353,36 @@ const prec = p => p >= 100 ? 2 : p >= 1 ? 3 : p >= 0.1 ? 4 : 5;
 const pxFmt = p => fmt(p, prec(Math.abs(p) || 1));                                                     // eixos dos gráficos de preço
 const oscFmt = p => { const a = Math.abs(p); return fmt(p, a >= 10 || a === 0 ? 1 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6); };   // RSI / MACD
 
+/* PnL acumulado: o aberto + o já realizado.
+   Futuros: realizado do trade atual desde a abertura (fechos parciais, menos comissões, mais funding), do am-diary sem narrativa
+   (sem chamadas ao Claude), guardado 10 min. Ações: vendas fechadas registadas em REALIZED (am-fills). */
+const facc = { data: store.get('fut_acc', {}), busy: {}, err: {} };
+async function faccLoad(sym) {
+  const x = facc.data[sym], d = dy.data[sym];
+  if (d && d.open !== false && dySt(sym).at && (!x || dySt(sym).at > x.at)) { facc.data[sym] = { rzd: (d.realized || 0) - (d.fees || 0) + (d.funding || 0), start: d.start, at: dySt(sym).at }; return; }
+  if (facc.busy[sym] || (x && Date.now() - x.at < 600000) || Date.now() - (facc.err[sym] || 0) < 120000) return;
+  facc.busy[sym] = true;
+  try {
+    const r = await amPost('am-diary', { action: 'feed', symbol: sym, narrate: false }, 150000, false);
+    if (r && r.open !== false) { facc.data[sym] = { rzd: (r.realized || 0) - (r.fees || 0) + (r.funding || 0), start: r.start, at: Date.now() }; store.set('fut_acc', facc.data); if (!$('v-trade').hidden) renderTrade(); }
+  } catch (e) { facc.err[sym] = Date.now(); /* fica o aberto; tenta de novo daqui a 2 min */ }
+  finally { facc.busy[sym] = false; }
+}
 function tradeItems() {
   const it = [];
-  ((M && M.fut) || []).forEach(f => it.push({ id: f.id, kind: 'fut', label: f.symbol.replace(/(USDT|USDC)$/, ''), full: f.symbol, tag: `${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×`,
-    pnl: conv(f.upl, 'USD', base), pct: f.im > 0 ? f.upl / f.im * 100 : 0, src: { source: 'bybit', symbol: f.symbol }, f }));
+  ((M && M.fut) || []).forEach(f => {
+    faccLoad(f.symbol);
+    const a = facc.data[f.symbol], rz = a ? a.rzd : null, accUsd = f.upl + (rz || 0);
+    it.push({ id: f.id, kind: 'fut', label: f.symbol.replace(/(USDT|USDC)$/, ''), full: f.symbol, tag: `${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×`,
+      pnl: conv(f.upl, 'USD', base), pct: f.im > 0 ? f.upl / f.im * 100 : 0, src: { source: 'bybit', symbol: f.symbol }, f,
+      acc: conv(accUsd, 'USD', base), accPct: f.im > 0 ? accUsd / f.im * 100 : null, rz: rz == null ? null : conv(rz, 'USD', base), accStart: a ? a.start : null });
+  });
   ((M && M.holdings) || []).filter(h => h.kind === 't212').sort((a, b) => b.value - a.value).forEach(h => {
     const tk = h.id.slice(2), ins = st.instr[tk] || {};
-    it.push({ id: h.id, kind: 'stock', label: h.label, full: h.name, tag: h.cat === 'ETFs' ? 'ETF' : 'AÇÃO', pnl: h.pnl, pct: h.pnlPct, src: { source: 'yahoo', symbol: yahooSym(tk, ins.shortName) }, h });
+    const R = REALIZED.find(r => r.ticker === tk), x = R && rlz[tk] && rlz[tk].since === R.since ? rlz[tk] : null;
+    const rz = x ? conv(x.pnl, x.ccy || (st.acct && st.acct.currency) || 'EUR', base) : 0, acc = h.pnl + (rz || 0);
+    it.push({ id: h.id, kind: 'stock', label: h.label, full: h.name, tag: h.cat === 'ETFs' ? 'ETF' : 'AÇÃO', pnl: h.pnl, pct: h.pnlPct, src: { source: 'yahoo', symbol: yahooSym(tk, ins.shortName) }, h,
+      acc, accPct: h.cost > 0 ? acc / h.cost * 100 : null, rz: rz || null, accStart: x ? x.since : null });
   });
   return it;
 }
@@ -2380,15 +2429,15 @@ function renderTrade() {
     const d = dd.map.get(i.id); if (d == null || !i.h) return null; const prior = i.h.value - d; return { amt: d, pct: prior > 0 ? d / prior * 100 : null }; };
   // switch PnL: últimas 24 h (janela móvel) ou acumulado (desde a compra/abertura), guardado
   const acc = tPnlMode === 'acc';
-  const days = acc ? pos.map(i => i.pnl != null && isFinite(i.pnl) ? { amt: i.pnl, pct: i.pct != null && isFinite(i.pct) ? i.pct : null } : null) : pos.map(dayOf),
+  const days = acc ? pos.map(i => i.acc != null && isFinite(i.acc) ? { amt: i.acc, pct: i.accPct != null && isFinite(i.accPct) ? i.accPct : null } : null) : pos.map(dayOf),
     totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
   const futs = items.filter(i => i.kind === 'fut');
   const nStk = pos.length - futs.length;
   $('tSummary').innerHTML = `<div class="tsum">
     <div class="tsn"><b class="num">${pos.length}</b><span class="lbl">posiç${pos.length === 1 ? 'ão' : 'ões'}</span>
       <span class="mut tss" title="${M && M.effLev != null ? 'Alavancagem efetiva da conta Bybit (nocional / equity)' : ''}">${futs.length} fut.${nStk ? ` · ${nStk} ação/ETF` : ''}${M && M.effLev != null ? ` · alav. ${fmt(M.effLev, 1)}×` : ''}</span></div>
-    <div class="num tsv ${totPnl == null ? 'mut' : cls(totPnl)}" title="${acc ? 'PnL acumulado das posições abertas' : 'PnL das posições abertas nas últimas 24 h'}">${totPnl == null ? '—' : smoney(totPnl)}</div>
-    <div class="seg" id="tPnlSeg" role="group" aria-label="PnL"><button data-pm="day" class="${acc ? '' : 'on'}" title="PnL nas últimas 24 horas">24h</button><button data-pm="acc" class="${acc ? 'on' : ''}" title="PnL desde a compra/abertura">Acum.</button></div></div>`;
+    <div class="num tsv ${totPnl == null ? 'mut' : cls(totPnl)}" title="${acc ? 'PnL acumulado: aberto + já realizado (fechos parciais, comissões e funding do trade; vendas fechadas nas ações)' : 'PnL das posições abertas nas últimas 24 h'}">${totPnl == null ? '—' : smoney(totPnl)}</div>
+    <div class="seg" id="tPnlSeg" role="group" aria-label="PnL"><button data-pm="day" class="${acc ? '' : 'on'}" title="PnL nas últimas 24 horas">24h</button><button data-pm="acc" class="${acc ? 'on' : ''}" title="Aberto + já realizado desde a abertura do trade">Acum.</button></div></div>`;
 
   $('tChips').innerHTML = items.map((i, k) => { const d = days[k]; return `<button class="tchip ${i.id === ui.sel ? 'on' : ''} " data-sel="${esc(i.id)}">
     <b>${esc(i.label)}</b><span class="tg">${esc(i.tag)}</span>${d ? `<span class="pc num ${cls(d.amt)}">${d.pct != null ? pct(d.pct, 1) + ' · ' : ''}${smoney(d.amt)}</span>` : '<span class="pc mut">—</span>'}</button>`; }).join('');
@@ -2400,11 +2449,14 @@ function renderTrade() {
 
   // detalhe da posição selecionada
   const m = (k, v, c) => `<div class="m"><div class="k">${k}</div><div class="v num ${c || ''}">${v}</div></div>`;
+  const accCell = (i, roeOpen) => { const pc = i.accPct != null && isFinite(i.accPct) ? ' · ' + pct(i.accPct, 1) : '';
+    const sub = i.kind === 'fut' && i.rz == null ? 'realizado a carregar' : i.rz ? `aberto ${smoney(i.pnl)} · realizado ${smoney(i.rz)}` : `aberto ${smoney(i.pnl)}${roeOpen != null ? ' · ' + pct(roeOpen, 1) : ''}`;
+    return `<div class="m" title="Aberto + já realizado${i.accStart ? ' desde ' + dShort(Date.parse(i.accStart)) : ''}"><div class="k">PnL acumulado</div><div class="v num ${cls(i.acc)}">${smoney(i.acc)}${pc}</div><div class="mut" style="font-size:10.5px;margin-top:2px">${sub}</div></div>`; };
   if (sel.kind === 'fut') {
     const f = sel.f, roe = f.im > 0 ? f.upl / f.im * 100 : 0;
     const dc = f.liqDist == null ? '' : f.liqDist < 15 ? 'neg' : f.liqDist < 25 ? 'amber' : 'pos';
     $('tDetail').innerHTML = `<h2><span>Posição · ${esc(f.symbol)} <span class="side ${f.long ? 'long' : 'short'}" style="margin:0 0 0 4px">${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×</span></span><button class="pill" data-dyopen="${esc(f.symbol)}" style="text-transform:none;letter-spacing:0;font-size:12px">📓 Diário de bordo</button></h2>
-      <div class="fgrid">${m('PnL aberto', smoney(sel.pnl) + ' · ' + pct(roe, 1), cls(f.upl))}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
+      <div class="fgrid">${accCell(sel, roe)}${m('Tamanho', qv(fmt(f.size, 2)) + ' ' + esc(f.coin))}${m('Nocional', money(f.notional, 'USD', 0))}
       ${m('Entrada', price(f.avg))}${m('Mark', price(f.mark))}${m('Liquidação', f.liq ? price(f.liq) : '—')}
       ${m('Dist. liquidação', f.liqDist != null ? fmt(f.liqDist, 1) + '%' : '—', dc)}${m('Margem', money(f.im, 'USD', 0))}
       ${m('Para empatar', f.mark > 0 && f.avg > 0 ? (f.avg / f.mark >= 1 ? '+' : '') + fmt((f.avg / f.mark - 1) * 100, 1) + '%' : '—', (f.long ? f.avg > f.mark : f.avg < f.mark) ? 'amber' : 'pos')}
@@ -2414,7 +2466,7 @@ function renderTrade() {
     renderMarginCalc(null);
     const h = sel.h, px = h.pxCcy === 'GBX' ? fmt(h.price, 0) + ' p' : price(h.price) + ' ' + h.pxCcy, av = h.pxCcy === 'GBX' ? fmt(h.avg, 0) + ' p' : price(h.avg) + ' ' + h.pxCcy;
     $('tDetail').innerHTML = `<h2>Posição · ${esc(h.label)} <span class="chip" style="margin:0">${esc(sel.tag)}</span></h2>
-      <div class="fgrid">${m('PnL aberto', smoney(h.pnl) + ' · ' + pct(h.pnlPct, 1), cls(h.pnl))}${m('Valor', money(h.value))}${m('Peso', M && M.value ? fmt(h.value / M.value * 100, 1) + '%' : '—')}
+      <div class="fgrid">${accCell(sel, h.pnlPct)}${m('Valor', money(h.value))}${m('Peso', M && M.value ? fmt(h.value / M.value * 100, 1) + '%' : '—')}
       ${m('Quantidade', qv(fmt(h.qty, h.qty % 1 ? 4 : 0)))}${m('Preço médio', av)}${m('Preço', px)}${m('Investido', money(h.cost))}${h.price > 0 && h.avg > 0 ? m('Para empatar', (h.avg / h.price >= 1 ? '+' : '') + fmt((h.avg / h.price - 1) * 100, 1) + '%', h.avg > h.price ? 'amber' : 'pos') : ''}</div>`;
   }
 
@@ -4796,7 +4848,7 @@ function aiListPaint() {
         <div class="num ${o && o.trade && o.trade.R > 0 ? 'pos' : o && o.trade && o.trade.R < 0 ? 'neg' : ''}"><b>${o && o.trade && o.trade.status !== 'sem trade' ? fR2(o.trade.R) : o ? '0 R' : ''}</b></div></div>`; }).join('')}`;
 }
 // Reabre uma análise guardada no gráfico (com o resultado, se já houver).
-async function aiOpen(id) {
+async function aiCallOpen(id) {   // nome próprio: aiOpen é o do assistente (um aiOpen aqui substituía-o e o botão deixava de abrir)
   const c = (ex.aiList || []).find(x => x.id === id); if (!c || c.mode === 'ext' || ex.busy) return;
   exLeave(); ex.busy = true; exStop();
   try {
@@ -4823,7 +4875,7 @@ function exUseAi() {
   ex.tags.add('plano da IA');
   exGo(2);
 }
-$('exAiList').addEventListener('click', e => { const r = e.target.closest('[data-aiopen]'); if (r) aiOpen(+r.dataset.aiopen); });
+$('exAiList').addEventListener('click', e => { const r = e.target.closest('[data-aiopen]'); if (r) aiCallOpen(+r.dataset.aiopen); });
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif', 'bot'];
 function go(t) {
