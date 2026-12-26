@@ -3634,6 +3634,7 @@ async function exStart(sym, now) {
 }
 async function exRandom() {
   if (ex.busy) return; exLeave(); ex.busy = true; exStop(); $('exTitle').textContent = 'A procurar um gráfico…';
+  if (await appUpdateMaybe()) return;   // fica busy até recarregar
   try {
     for (let i = 0; i < 6; i++) {
       const sym = EX_COINS[Math.floor(Math.random() * EX_COINS.length)];
@@ -3745,8 +3746,7 @@ function exPlanPaint() {
       <span class="seg" id="exLevMode"><button data-levmode="fixa" class="${ex.levRnd ? '' : 'on'}"${lock ? ' disabled' : ''}>escolho eu</button><button data-levmode="calhas" class="${ex.levRnd ? 'on' : ''}"${lock ? ' disabled' : ''}>ao calhas</button></span>
       ${ex.levRnd ? '<span class="mut" style="font-size:12px">sorteada neste gráfico, para comparar (não se muda)</span>' : ''}</div>
     ${info ? `<div class="exinfo">${info}</div>` : ''}
-    <div class="exwhy${ex.tags.size ? '' : ' need'}"><b>Porquê?</b> <span class="mut">toca em pelo menos uma razão (podes escolher várias)</span>
-      <div class="extags">${EX_TAGS.map(t => `<button class="pill${ex.tags.has(t) ? ' on' : ''}" data-tag="${esc(t)}"${dis}>${esc(t)}</button>`).join('')}</div></div>
+    ${exCtxHtml()}
     <details class="exdet" id="exDet"${ex.detOpen ? ' open' : ''}><summary>Detalhes <span class="mut">preços exatos, ordem limite, notas</span></summary><div>
       <div class="exbar" style="margin-top:4px"><span class="mut" style="font-size:12px">Entrada:</span><span class="seg" id="exType"><button data-type="mercado" class="${p.type === 'mercado' ? 'on' : ''}"${dis}>A mercado (já)</button><button data-type="limite" class="${p.type === 'limite' ? 'on' : ''}"${dis}>Ordem limite</button></span></div>
       <div class="exgrid">${p.type === 'limite' ? inp('exE', 'Entrada limite', p.entry, '') : ''}${inp('exS', 'Stop', p.stop, '')}${inp('exT1', 'Alvo 1', p.tp1, '')}${inp('exT2', 'Alvo 2 (opcional)', p.tp2, '')}</div>
@@ -3776,7 +3776,27 @@ function exPlanOk() {
   const m = AMX.margin(plan, ref, ex.lev); return !(m && m.liqBeforeStop);   // na Bybit serias liquidado antes do stop
 }
 // Sem o porquê, um exemplo diz o que fizeste mas não porquê, e não dá para tirar dele uma regra: é obrigatório escolher pelo menos uma razão.
-function exWhyOk() { return ex.tags.size > 0; }
+function exWhyOk() { return true; }   // o "porquê" deixou de ser perguntado: a ferramenta lê-o do plano (exAutoCtx)
+/* O que a ferramenta vê no plano, em vez de perguntar o porquê: tendência, nível atrás do stop, RSI, volume, pavio (AMX.planContext).
+   Fica gravado em tags (o mesmo vocabulário dos exemplos antigos) e em extra.ctx (os números). */
+function exAutoCtx() {
+  if (!ex.past.length || !exPlanOk()) return null;
+  const key = ex.sym + ex.tf + ex.now + ':' + ex.past.length;
+  if (!ex.lvCtx || ex.lvCtx.key !== key) ex.lvCtx = { key, lv: AMX.autoLevels(ex.past.slice(-300), { k: 3, tol: 0.5, max: 6 }) };
+  const lv = ex.lvCtx.lv.concat((ex.levels || []).filter(l => Number.isFinite(l.px)).map(l => ({ px: l.px })));
+  return AMX.planContext(ex.past.slice(-300), exPlanObj(), lv);
+}
+function exTagsNow() { const pc = exAutoCtx(); return [...new Set([...ex.tags, ...(pc ? pc.tags : [])])]; }
+function exCtxHtml() {
+  const pc = exAutoCtx();
+  if (!pc || !pc.ctx.trend) return '';
+  const c = pc.ctx, tf = AMX.TF_LABEL[ex.tf] || ex.tf;
+  const bits = [`tendência do ${tf}: <b>${c.trend}</b>, trade <b class="${c.side_vs_trend === 'a favor' ? 'pos' : c.side_vs_trend === 'contra' ? 'neg' : ''}">${c.side_vs_trend}</b>`,
+    c.lv_px != null ? (c.stop_behind_lv ? `stop atrás de um ${ex.plan.side === 'long' ? 'suporte' : 'resistência'} a ${fmt(c.lv_dist_atr, 1)} ATR` : `<span class="neg">stop à frente do nível mais próximo</span>`) : 'sem nível perto da entrada',
+    `stop a ${fmt(c.stop_atr, 1)} ATR`, c.rsi != null ? `RSI ${c.rsi}` : '', c.vol_x ? `volume ${fmt(c.vol_x, 1)}× a mediana` : ''].filter(Boolean);
+  return `<div class="exwhy"><b>O que a ferramenta lê no teu plano</b> <span class="mut">(não precisas de escolher nada)</span>
+    <div class="mut" style="font-size:12.5px;margin-top:4px">${bits.join(' · ')}${pc.tags.length ? `<br>Fica registado como: ${pc.tags.map(esc).join(', ')}` : ''}</div></div>`;
+}
 function exNextMark() { const p = ex.plan; return p.type === 'limite' && p.entry == null ? 'entry' : p.stop == null ? 'stop' : p.tp1 == null ? 'tp1' : null; }
 function exInferSide() {
   const p = ex.plan; if (p.stop == null || !ex.past.length) return;
@@ -3888,7 +3908,7 @@ function exPayload(o) {
   const p = ex.plan, plan = exPlanObj(), out = { ...o }; ['showTo', 'planOnly', 'duel', 'actions', 'ai', 'saving', 'saveErr', 'saved'].forEach(k => delete out[k]);
   return { symbol: ex.sym, tf: ex.mg ? ex.mg.tf0 : ex.tf, tfs_seen: [...ex.seen], t_dec: (ex.mg ? ex.mg.t0 : ex.now) * 1000, ref_px: ex.mg ? ex.mg.ref0 : ex.past[ex.past.length - 1].c,
     side: p.side, order_type: p.type, entry: p.type === 'limite' ? p.entry : o.fill, stop: p.stop, tps: plan.tps, be: p.be, lev: ex.lev,
-    tags: [...ex.tags], notes: ex.notes, blind: ex.blind, outcome: out, extra: exExtra(o) };
+    tags: exTagsNow(), notes: ex.notes, blind: ex.blind, outcome: out, extra: exExtra(o) };
 }
 async function exSave() {
   const o = ex.out; if (!o || o.saved || o.saving || (o.ai && !o.duel)) return;
@@ -3922,7 +3942,7 @@ function exLeave() {
 function exSkipSave(stage) {
   const p = ex.plan, any = p.stop != null || p.tp1 != null || p.entry != null;
   const sk = { symbol: ex.sym, tf: ex.tf, tfs_seen: [...ex.seen], t_load: (ex.tLoad || ex.now) * 1000, t_dec: ex.now * 1000, ref_px: ex.past[ex.past.length - 1].c,
-    stage, plan: any ? { ...exPlanObj(), lev: ex.lev } : null, tags: [...ex.tags], blind: ex.blind,
+    stage, plan: any ? { ...exPlanObj(), lev: ex.lev } : null, tags: any ? exTagsNow() : [...ex.tags], blind: ex.blind,
     dwell_s: ex.wall0 ? Math.round((Date.now() - ex.wall0) / 1000) : null, bars_waited: ex.waited || 0, ai_id: ex.ai && ex.ai.id ? ex.ai.id : null,
     extra: { levels: ex.levels.length ? ex.levels : null, similar: ex.simSum || null, notes: ex.notes ? ex.notes.slice(0, 500) : null } };
   amPost('cs-examples', { action: 'skip', sk }, 15000).then(() => { ex.skipsN = (ex.skipsN || 0) + 1; if (ex.list) exListPaint(); }).catch(() => {});
@@ -4342,7 +4362,7 @@ function exExtra(o0) {
   const o = o0 || ex.out || {};
   return {
     mode: o.duel ? 'duelo' : o.mode || 'revelar', ai_id: ex.ai && ex.ai.id ? ex.ai.id : null, left_at: o.leftAt || null, trio_key: ex.trio ? ex.trio.key : null,
-    lev_mode: ex.levRnd ? 'calhas' : 'fixa',
+    lev_mode: ex.levRnd ? 'calhas' : 'fixa', tags_auto: true, ctx: (exAutoCtx() || {}).ctx || null,
     mgmt: o.planOnly ? { actions: o.actions, plan_only: o.planOnly } : null,
     zoom: ex.zoom, levels: ex.levels.length ? ex.levels : null,
     auto_levels: ex.autoLvCache ? ex.autoLvCache.map(l => ({ px: l.px, touches: l.touches })) : null,
@@ -4479,7 +4499,7 @@ async function trioStart() {
   let P;
   try { P = await exAiPayload(); } catch (e) { trio.err = e.message; models.forEach(m => { trio.calls[m] = { st: 'erro', err: e.message }; }); trioPaint(); return; }
   Object.assign(trio, P.ctx);
-  const up = { ...plan, lev: ex.lev, tags: [...ex.tags], notes: ex.notes.slice(0, 500), trio_key: key, seen_ai: trio.seenAi };
+  const up = { ...plan, lev: ex.lev, tags: exTagsNow(), notes: ex.notes.slice(0, 500), trio_key: key, seen_ai: trio.seenAi };
   const barsP = aiBars(trio.sym, trio.now).catch(() => null);
   const reads = [];
   for (const m of models) {
@@ -4699,7 +4719,41 @@ async function aiResolveDue() {
       await amPost('cs-vision', { action: 'resolve', id: c.id, outcome: out }, 20000); n++;
     } catch (e) {}
   }
+  // "obrigada a entrar" que ficou por pontuar (análise pontuada por uma versão antiga da app): o plano foi gravado antes do resultado
+  const nf = (ex.aiList || []).filter(c => c.outcome && !c.outcome.forced && c.mode !== 'ext' && c.analysis && c.analysis.forcado && c.analysis.trade && c.analysis.trade.acao === 'sem_trade' && !busy.has(c.id));
+  for (const c of nf.slice(0, 8)) {
+    try {
+      const { w, ok } = await aiBars(c.symbol, Date.parse(c.t_dec) / 1000, aiHs(c.thr)); if (!ok) continue;
+      const f = aiTrade(c.analysis.forcado, c.ref_px, w); delete f.legs;
+      await amPost('cs-vision', { action: 'forced', id: c.id, forced: f }, 20000); n++;
+    } catch (e) {}
+  }
   if (n) { const d = await amPost('cs-vision', { action: 'list' }, 20000).catch(() => null); if (d) { ex.aiList = d.calls || []; aiListPaint(); } }
+}
+/* Versão nova publicada com a app aberta: a página antiga continuava a correr e a gravar resultados sem os campos novos.
+   Ao passar para o gráfico seguinte compara o código desta página com o publicado (no máximo de 5 em 5 min) e, se mudou,
+   recarrega (no máximo uma vez a cada 10 min, para nunca entrar em ciclo). */
+const appBoot = { at: 0, stale: false };
+async function appStale() {
+  if (appBoot.stale) return true;
+  if (Date.now() - appBoot.at < 300000) return false;
+  appBoot.at = Date.now();
+  try {
+    const mine = [...document.scripts].filter(x => !x.src).pop().textContent;
+    const t = await (await fetch(location.pathname.replace(/[^/]*$/, '') + 'index.html', { cache: 'no-store' })).text();
+    const all = [...t.matchAll(/<script>([\s\S]*?)<\/script>/g)], theirs = all.length ? all[all.length - 1][1] : null;
+    appBoot.stale = theirs != null && theirs.length > 1000 && theirs !== mine;
+  } catch (e) {}
+  return appBoot.stale;
+}
+async function appUpdateMaybe() {
+  if (!(await appStale())) return false;
+  const last = +(sessionStorage.getItem('am_reload_at') || 0);
+  if (Date.now() - last < 600000) return false;
+  sessionStorage.setItem('am_reload_at', String(Date.now()));
+  $('exTitle').textContent = 'Há uma versão nova da app: a atualizar…';
+  setTimeout(() => location.reload(), 2500);   // dá tempo a que o gráfico anterior acabe de gravar
+  return true;
 }
 function aiListPaint() {
   if (ex.list) exListPaint();   // os exemplos mostram o R das IAs no mesmo gráfico
