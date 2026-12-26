@@ -9,6 +9,8 @@
 //           mode 'hist' | 'live': velas e limiares obrigatórios; 'ext': só a imagem (não é pontuada automaticamente).
 //           Os preços em series/feats já vêm na escala mostrada ao modelo (preço real × scale); thr e ref_px vêm em preço real.
 //   resolve { id, outcome } -> { ok }   (só preenche se ainda estiver vazio: o resultado não se reescreve)
+//   forced { id, forced }   -> { ok }   acrescenta outcome.forced a uma análise já pontuada (app antiga que não o pontuou):
+//                                    só se disse sem_trade, tem analysis.forcado gravado e ainda não tem outcome.forced
 //   list { limit? }         -> { calls } (mais recentes primeiro, sem as velas)
 // Não fala com a Bybit nem abre ordens. A chave Anthropic é o secret ANTHROPIC_API_KEY (o mesmo do trade-advisor).
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
@@ -263,6 +265,18 @@ Deno.serve(async (req) => {
       if (raw.length > 16000) return json({ error: 'outcome demasiado grande' }, 400);
       const outcome = JSON.parse(raw);
       const { data, error } = await supa.from('cs_ai_calls').update({ outcome, resolved_at: new Date().toISOString() }).eq('id', id).is('outcome', null).select('id');
+      if (error) throw error;
+      return json({ ok: true, updated: (data || []).length });
+    }
+    if (action === 'forced') {
+      const id = Number(body?.id), f = body?.forced;
+      if (!Number.isInteger(id) || id <= 0) return json({ error: 'id inválido' }, 400);
+      if (!f || typeof f !== 'object' || typeof f.status !== 'string' || JSON.stringify(f).length > 4000) return json({ error: 'forced inválido' }, 400);
+      const { data: row, error: e1 } = await supa.from('cs_ai_calls').select('outcome,analysis').eq('id', id).single();
+      if (e1) throw e1;
+      const a: any = row?.analysis, o: any = row?.outcome;
+      if (!o || o.forced || !a?.forcado || a?.trade?.acao !== 'sem_trade') return json({ ok: true, updated: 0 });
+      const { data, error } = await supa.from('cs_ai_calls').update({ outcome: { ...o, forced: JSON.parse(JSON.stringify(f)) } }).eq('id', id).is('outcome->forced', null).select('id');
       if (error) throw error;
       return json({ ok: true, updated: (data || []).length });
     }

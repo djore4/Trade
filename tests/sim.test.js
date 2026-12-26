@@ -219,3 +219,22 @@ test('trioSummary: "obrigada a entrar" conta o trade forçado só nos sem trade'
   assert.ok(Math.abs(h.diffF - ((2 + 1) + (-1 - 1) + 0) / 3) < 1e-12);
   assert.deepEqual(S.trioSummary(calls).keys.sort(), ['a', 'b', 'c']);
 });
+
+test('planContext: lê tendência, nível, RSI, volume e pavio sem perguntar', () => {
+  // subida lenta, recuo até um suporte e última vela com pavio de baixo e volume alto
+  const bars = [];
+  for (let i = 0; i < 80; i++) { const c = 100 + i * 0.5; bars.push({ t: i, o: c - 0.2, h: c + 0.4, l: c - 0.6, c, v: 100 }); }
+  const L = bars[bars.length - 1]; L.o = 139.4; L.c = 139.6; L.l = 136; L.h = 139.8; L.v = 400;
+  const long = S.planContext(bars, { side: 'long', type: 'mercado', stop: 135.5 }, [{ px: 139, touches: 3 }]);
+  assert.ok(long.tags.includes('tendência'), JSON.stringify(long));
+  assert.ok(long.tags.includes('suporte'));
+  assert.ok(long.tags.includes('volume alto'));
+  assert.ok(long.tags.includes('rejeição (pavio)'));
+  assert.equal(long.ctx.side_vs_trend, 'a favor'); assert.equal(long.ctx.stop_behind_lv, true);
+  // o short no mesmo gráfico vai contra a tendência e não tem resistência perto
+  const short = S.planContext(bars, { side: 'short', type: 'mercado', stop: 142 }, [{ px: 139, touches: 3 }]);
+  assert.equal(short.ctx.side_vs_trend, 'contra'); assert.ok(!short.tags.includes('tendência')); assert.ok(!short.tags.includes('resistência'));
+  // stop à frente do suporte: o nível não conta
+  assert.ok(!S.planContext(bars, { side: 'long', type: 'mercado', stop: 139.3 }, [{ px: 139 }]).tags.includes('suporte'));
+  assert.deepEqual(S.planContext(bars.slice(0, 10), { side: 'long', stop: 1 }, []).tags, []);
+});

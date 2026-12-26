@@ -165,6 +165,20 @@ Cada leitura dá três probabilidades para as 4 h seguintes: alta (fecho acima d
 
 **Quanto é preciso para concluir:** a diferença entre modelos, ou entre ti e um modelo, só se lê com uns 50 gráficos ou mais. O Opus só é comparado nos gráficos em que o pediste, por isso vai ter menos. Com 3 modelos há 3 comparações; uma delas pode parecer significativa por acaso. Uma diferença só conta se se mantiver nos 50 gráficos seguintes.
 
+## O porquê deixa de ser perguntado (desde 27 dez 2026)
+
+O "Porquê? toca em pelo menos uma razão" saiu. Obrigava a escolher, e a escolha mais frequente era "outro", que não diz nada. Agora a ferramenta lê o plano e o gráfico no momento da decisão (`AMX.planContext`, com teste) e mostra no passo 2 "O que a ferramenta lê no teu plano":
+
+- tendência do tempo gráfico (EMA 20 contra EMA 50 e preço contra EMA 50) e se o trade vai a favor ou contra;
+- se há um suporte (num long) ou resistência (num short) até 1 ATR da entrada, e se o stop está atrás dele;
+- distância do stop em ATR, RSI 14, volume das últimas 3 velas contra a mediana, pavio de rejeição na última vela.
+
+Fica gravado em `tags` (o vocabulário antigo: tendência, suporte, resistência, sobrevenda/sobrecompra, volume alto, rejeição (pavio)) e os números em `extra.ctx`, com `extra.tags_auto = true`. Os exemplos antigos ficam com as etiquetas escolhidas à mão. Limite: só se lê o que se mede sem opinião; padrões como divergência ou quebra de estrutura não são inferidos.
+
+## A app atualiza-se sozinha (desde 27 dez 2026)
+
+Uma app aberta antes de uma publicação continuava a correr a versão antiga: foi assim que os primeiros "obrigada a entrar" ficaram por mostrar e por pontuar. Agora, ao passar para o gráfico seguinte, a app compara o seu código com o publicado (no máximo de 5 em 5 minutos) e, se mudou, recarrega (no máximo uma vez a cada 10 minutos). Os "obrigada a entrar" gravados mas não pontuados são pontuados pela lista (ação `forced` do `cs-vision`, que só acrescenta a pontuação a uma análise que disse "sem trade", tem o plano forçado gravado e ainda não o tem pontuado).
+
 ## O que mudou no backend
 
 - A migração `20261227_cs_sim_extra.sql` acrescenta `cs_examples.extra` (jsonb) e `cs_ai_calls.user_plan` (jsonb).
