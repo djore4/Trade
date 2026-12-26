@@ -614,6 +614,31 @@ body.ai-open{overflow:hidden}
 .aibar{position:relative;height:6px;border-radius:3px;background:var(--card);margin:4px 0}
 .aibar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
 .aibar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.6}
+.bdk{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:10px 0 6px}
+.bdk>div{background:var(--card2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;min-width:0}
+.bdk span{font-size:11px;color:var(--mut)}.bdk b{font-size:18px;font-variant-numeric:tabular-nums}.bdk i{font-style:normal;font-size:11px;color:var(--mut)}
+.bdspark{display:flex;align-items:center;gap:10px;margin:4px 0 2px;font-size:12px}.bdspark svg{flex:1;height:46px;min-width:0}
+.bdspark line{stroke:var(--line);stroke-dasharray:3 3}.bdspark polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.bdspark .up{stroke:var(--green)}.bdspark .dn{stroke:var(--red)}
+.bdt{margin:14px 0 6px;font-size:13.5px}.bdt .mut{font-weight:400;font-size:12px}
+.bdfind{display:flex;flex-direction:column;gap:5px;font-size:12.5px}.bdfind .chip,.bdtab .chip{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:99px;background:var(--card2);border:1px solid var(--line);font-weight:600}
+.chip.pos{color:var(--green)}.chip.neg{color:var(--red)}.chip.mut{color:var(--mut)}
+.bdloss{margin-top:8px;font-size:12.5px;background:var(--card2);border-radius:10px;padding:8px 10px}
+.bdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px 14px}
+.bdd{border-top:1px solid var(--line);padding-top:6px}.bdh{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:2px}.bdh .mut{font-size:11px}
+.bdr{display:grid;grid-template-columns:minmax(0,1fr) 26px 64px 70px 62px;gap:6px;align-items:center;font-size:12px;padding:2px 0;font-variant-numeric:tabular-nums}
+.bdr>span:nth-child(2),.bdr>span:nth-child(3),.bdr>b{text-align:right}.bdr.few{opacity:.5}.bdl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdbar{position:relative;height:8px;background:var(--card2);border-radius:4px}.bdbar::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mut);opacity:.5}
+.bdbar i{position:absolute;top:0;bottom:0;border-radius:4px}.bdbar i.up{background:var(--green)}.bdbar i.dn{background:var(--red)}
+.bdleg{font-size:11.5px;margin-top:6px}
+.bdtw{overflow-x:auto;-webkit-overflow-scrolling:touch}.bdtab{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;margin-top:6px}.bdtab th{font-weight:500;color:var(--mut);font-size:11px;text-align:right;padding:4px 6px}
+.bdtab td{border-top:1px solid var(--line);padding:6px}.bdtab td.num{text-align:right;white-space:nowrap}
+.bdall{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.bdall summary{cursor:pointer;font-weight:600;font-size:13px}
+.bdli{display:grid;grid-template-columns:auto minmax(0,1fr) auto 22px;gap:2px 10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+.bdli>b{grid-column:1;grid-row:1}.bdli>.mut:nth-child(2){grid-column:2;grid-row:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdli .num{grid-column:3;grid-row:1;text-align:right;white-space:nowrap}.bdli>:nth-child(5){grid-column:4;grid-row:1}
+.bdli .bdais{grid-column:1/4;grid-row:2;font-size:11.5px}.bdli .bdais:empty{display:none}
+.bdli .x{color:var(--mut);font-size:16px;padding:0 4px}
+@media (max-width:600px){.bdr{grid-template-columns:minmax(0,1fr) 22px 54px 50px 56px}.bdtab{font-size:12px}.bdtab td,.bdtab th{padding:5px 3px}#exAiList .bdtab td:last-child,#exAiList .bdtab th:last-child{display:none}}
 .exrow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}
 .exrow .x{color:var(--mut);font-size:16px;padding:0 4px}
 .view{animation:viewin .28s ease-out}
@@ -4235,48 +4260,107 @@ async function exListLoad() {
   try { const d = await amPost('cs-examples', { action: 'list' }, 15000); ex.list = d.examples || []; ex.skipsN = d.skips_n || 0; exListPaint(); }
   catch (e) { $('exList').innerHTML = `<div class="empty">Não foi possível carregar os exemplos: ${esc(e.message)}</div>`; }
 }
+/* ── Painéis agregados do Lab: "o que funciona e onde". Em vez de uma linha por trade, números-chave, a curva do R,
+   o que se destaca (grupos que mais se afastam do resto) e uma tabela por dimensão. A lista fica recolhida por baixo. */
+const bdR = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2) + ' R';
+const bdCls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+const bdPct = v => v == null ? '—' : fmt(v * 100, 0) + '%';
+const bdForce = n => n >= 30 ? ['padrão', 'pos'] : n >= 10 ? ['tendência', ''] : ['indício', 'mut'];
+function bdTiles(t) { return `<div class="bdk">${t.map(([l, v, c, s]) => `<div><span>${l}</span><b class="${c || ''}">${v}</b>${s ? `<i>${s}</i>` : ''}</div>`).join('')}</div>`; }
+function bdSpark(vals) {        // curva do R acumulado, pela ordem das decisões
+  if (vals.length < 2) return '';
+  const cum = []; vals.reduce((a, v) => (cum.push(a + v), a + v), 0);
+  const pts = [0, ...cum], lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), W = 300, H = 46, y = v => H - 3 - (v - lo) / ((hi - lo) || 1) * (H - 6);
+  const line = pts.map((v, i) => `${(i / (pts.length - 1) * W).toFixed(1)},${y(v).toFixed(1)}`).join(' '), last = cum[cum.length - 1];
+  return `<div class="bdspark"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/><polyline points="${line}" class="${last >= 0 ? 'up' : 'dn'}"/></svg>
+    <span class="mut">R acumulado, trade a trade: <b class="${bdCls(last)}">${bdR(last)}</b></span></div>`;
+}
+// tabela por dimensão: cada grupo com n, % positivos e o valor médio numa barra centrada no zero
+function bdGrid(bd, o) {
+  const max = Math.max(o.scale || 1, ...bd.dims.flatMap(d => d.groups.map(g => Math.abs(o.v(g) || 0))));
+  return `<div class="bdgrid">${bd.dims.filter(d => d.groups.length).map(d => `<div class="bdd"><div class="bdh"><b>${esc(d.name)}</b>${d.missing ? `<span class="mut">${d.missing} sem dados</span>` : ''}</div>
+    ${d.groups.map(g => { const v = o.v(g), w = v == null ? 0 : Math.min(50, Math.abs(v) / max * 50);
+      return `<div class="bdr${g.n < 3 ? ' few' : ''}"><span class="bdl" title="${esc(g.label)}">${esc(g.label)}</span><span class="mut">${g.n}</span><span class="mut">${o.mid(g)}</span>
+        <span class="bdbar"><i class="${v >= 0 ? 'up' : 'dn'}" style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${w}%"></i></span><b class="${o.cls ? o.cls(g) : bdCls(v)}">${o.fmt(v, g)}</b></div>`; }).join('')}</div>`).join('')}</div>
+    <div class="bdleg mut">${o.legend}</div>`;
+}
+function bdFind(fs, o) {
+  if (!fs.length) return `<div class="bdfind mut">${o.empty}</div>`;
+  return `<div class="bdfind">${fs.map(f => { const [lab, c] = bdForce(f.n);
+    return `<div><span class="chip ${c}">${lab}</span> <b>${esc(f.dim)}: ${esc(f.label)}</b> · ${o.txt(f)}</div>`; }).join('')}</div>`;
+}
+const EX_HOUR = t => { const h = new Date(t).getUTCHours(); return h < 8 ? 'Ásia 0–8h' : h < 16 ? 'Europa 8–16h' : 'EUA 16–24h'; };
+const EX_DIMS = [
+  { key: 'trend', name: 'Tendência do 15m', of: x => x.extra && x.extra.ctx && x.extra.ctx.side_vs_trend, order: ['a favor', 'neutro', 'contra'] },
+  { key: 'stop', name: 'Stop (distância em ATR)', of: x => { const a = x.extra && x.extra.ctx && x.extra.ctx.stop_atr; return a == null ? null : a < 0.25 ? '< 0,25' : a < 0.5 ? '0,25–0,5' : a < 1 ? '0,5–1' : '> 1'; },
+    order: ['< 0,25', '0,25–0,5', '0,5–1', '> 1'] },
+  { key: 'lv', name: 'Stop vs nível mais perto', of: x => { const c = x.extra && x.extra.ctx; return !c || !('stop_behind_lv' in c) ? null : c.stop_behind_lv === true ? 'atrás' : c.stop_behind_lv === false ? 'à frente' : 'sem nível'; },
+    order: ['atrás', 'à frente', 'sem nível'] },
+  { key: 'rsi', name: 'RSI 15m', of: x => { const r = x.extra && x.extra.ctx && x.extra.ctx.rsi; return r == null ? null : r <= 30 ? '≤ 30' : r >= 70 ? '≥ 70' : '30–70'; }, order: ['≤ 30', '30–70', '≥ 70'] },
+  { key: 'vol', name: 'Volume', of: x => { const v = x.extra && x.extra.ctx && x.extra.ctx.vol_x; return v == null ? null : v >= 2 ? 'alto (≥ 2×)' : 'normal'; }, order: ['normal', 'alto (≥ 2×)'] },
+  { key: 'side', name: 'Lado', of: x => x.side, order: ['long', 'short'] },
+  { key: 'type', name: 'Entrada', of: x => x.order_type === 'limite' ? 'limite' : x.order_type ? 'a mercado' : null, order: ['limite', 'a mercado'] },
+  { key: 'tfs', name: 'Tempos vistos', of: x => !Array.isArray(x.tfs_seen) || !x.tfs_seen.length ? null : x.tfs_seen.some(t => ['30', '60', '240', 'D', 'W'].includes(t)) ? 'viu 30m ou mais' : 'só 15m ou menos' },
+  { key: 'hour', name: 'Sessão (UTC)', of: x => x.t_dec ? EX_HOUR(x.t_dec) : null, order: ['Ásia 0–8h', 'Europa 8–16h', 'EUA 16–24h'] },
+  { key: 'lev', name: 'Alavancagem', of: x => x.lev ? fmt(x.lev, 0) + '×' : null },
+  { key: 'coin', name: 'Moeda', of: x => x.symbol ? x.symbol.replace(/USDT$/, '') : null },
+];
+const exRv = x => x.outcome && Number.isFinite(x.outcome.R) ? x.outcome.R : null;
+// perdas: foi a favor antes de bater no stop (gestão) ou nunca andou (entrada/stop)?
+function exLossHtml(L) {
+  const loss = L.filter(x => exRv(x) != null && x.outcome.R < 0); if (!loss.length) return '';
+  const mf = loss.map(x => x.outcome.mfeR).filter(Number.isFinite), ran = mf.filter(v => v >= 1).length, none = mf.filter(v => v < 0.3).length;
+  const sa = loss.map(x => x.extra && x.extra.ctx && x.extra.ctx.stop_atr).filter(Number.isFinite).sort((a, b) => a - b);
+  const wins = L.filter(x => exRv(x) > 0).map(x => x.extra && x.extra.ctx && x.extra.ctx.stop_atr).filter(Number.isFinite).sort((a, b) => a - b);
+  const med = a => a.length ? a[a.length >> 1] : null;
+  return `<div class="bdloss"><b>As ${loss.length} perdas</b>: ${mf.length ? `<b>${ran}</b> chegaram a +1 R a favor antes de voltarem ao stop (o problema foi a gestão: proteger ou realizar)
+    · <b>${none}</b> nunca passaram de +0,3 R (entrada cedo demais ou stop dentro do ruído)` : 'sem dados de excursão'}${sa.length ? ` · stop mediano <b>${fmt(med(sa), 2)} ATR</b>${wins.length ? ` (nos ganhos: ${fmt(med(wins), 2)} ATR)` : ''}` : ''}.</div>`;
+}
 function exListPaint() {
   const L = ex.list || [];
   if (!L.length) { $('exList').innerHTML = '<div class="empty">Sem exemplos guardados. Cada exemplo ajuda a escrever a regra; a regra é depois testada em todo o histórico.</div>'; return; }
-  const s = AMX.summary(L), fR = v => v == null ? '—' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2) + ' R', cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-  const sgn = v => v == null ? '—' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
+  const s = AMX.summary(L), fR = bdR, cls = bdCls, sgn = v => v == null ? '—' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
   // análises das IAs de cada exemplo (mesmo gráfico, às cegas), pela chave da comparação
   const byKey = {};
   for (const c of ex.aiList || []) { const k = c.user_plan && c.user_plan.trio_key; if (!k) continue; const m = TRIO.find(x => (c.model || '').includes(x)); if (m) (byKey[k] = byKey[k] || {})[m] = c; }
   const rOf = t => !t || t.status === 'sem trade' || t.status === 'sem entrada' || !Number.isFinite(t.R) ? 0 : t.R;
   const aiCell = c => { const o = c && c.outcome; if (!c) return null; if (!o) return '<span class="mut">a pontuar</span>';
     const t = o.trade, st = t.status === 'sem trade' ? 'sem trade' : t.status === 'sem entrada' ? 'não entrou' : fR(t.R);
-    return `<b class="${t.status === 'sem trade' || t.status === 'sem entrada' ? '' : cls(t.R)}">${st}</b>${o.forced ? ` <span class="mut">(obrigada: ${o.forced.status === 'sem entrada' ? 'não entrou' : fR(o.forced.R)})</span>` : ''}`; };
-  // resumo: tu contra as IAs nos mesmos gráficos
+    return `<b class="${t.status === 'sem trade' || t.status === 'sem entrada' ? '' : cls(t.R)}">${st}</b>`; };
+  const closed = L.filter(x => exRv(x) != null).sort((a, b) => (a.id || 0) - (b.id || 0));
+  const mg = closed.filter(x => x.outcome.riskPct && x.lev).reduce((a, x) => a + x.outcome.R * x.outcome.riskPct * x.lev * 100, 0);
+  const bd = AMX.breakdown(closed, EX_DIMS, exRv), fs = AMX.findings(bd, exRv, 3, 4);
+  // tu contra as IAs nos mesmos gráficos (tabela compacta)
   const T = AMX.trioSummary(ex.aiList || []), keys = new Set(T.keys || []);
-  const mine = L.filter(x => x.extra && keys.has(x.extra.trio_key) && x.outcome && Number.isFinite(x.outcome.R));
+  const mine = L.filter(x => x.extra && keys.has(x.extra.trio_key) && exRv(x) != null);
   const mR = mine.length ? mine.reduce((a, x) => a + x.outcome.R, 0) / mine.length : null;
-  const trio = T.charts ? `<div class="exhd" style="margin-top:10px"><b>Tu contra as IAs</b><span class="mut">${T.charts} ${T.charts === 1 ? 'gráfico' : 'gráficos'} em comum</span></div>
-    <div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>Tu</b> <span class="mut">resultado real (a tua gestão, até 5 dias)</span></div><div class="num"><b class="${cls(mR)}">${fR(mR)}</b></div><div></div></div>
-    <div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>Tu</b> <span class="mut">o teu plano fechado às ${AMX.AI_HOURS} h, como as IAs</span></div><div class="num"><b class="${cls(T.user.meanR)}">${fR(T.user.meanR)}</b></div><div></div></div>
+  const trow = (who, sub, n, r, extra, vs) => `<tr><td><b>${who}</b>${sub ? ` <span class="mut">${sub}</span>` : ''}</td><td class="num">${n}</td><td class="num"><b class="${cls(r)}">${fR(r)}</b></td><td class="num mut">${extra}</td><td class="num">${vs}</td></tr>`;
+  const trio = T.charts ? `<h4 class="bdt">Tu contra as IAs <span class="mut">${T.charts} ${T.charts === 1 ? 'gráfico' : 'gráficos'} em comum</span></h4>
+    <div class="bdtw"><table class="bdtab"><thead><tr><th></th><th>gráficos</th><th>R médio</th><th>sem trade</th><th>vs tu</th></tr></thead><tbody>
+    ${trow('Tu', 'gestão real', mine.length, mR, '', '')}${trow('Tu', `plano fechado às ${AMX.AI_HOURS} h`, T.charts, T.user.meanR, '', '')}
     ${TRIO.map(m => { const x = T.models[m]; if (!x || !x.n) return ''; const sig2 = x.diffSe != null && Math.abs(x.diff) > 2 * x.diffSe;
-      return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>${esc(AI_MODELS[m])}</b> <span class="mut">${x.n} ${x.n === 1 ? 'gráfico' : 'gráficos'} · ${x.noTrade} sem trade${x.forcedN ? ` · obrigada a entrar: <b class="${cls(x.aiRf)}">${fR(x.aiRf)}</b>` : ''}</span></div>
-        <div class="num"><b class="${cls(x.aiR)}">${fR(x.aiR)}</b></div>
-        <div class="num mut" style="font-size:12px">${sgn(x.diff)} R vs tu${x.diffSe != null ? ` ±${fmt(2 * x.diffSe, 2)}` : ''}${sig2 ? ' <b>*</b>' : ''}</div></div>`; }).join('')}
-    <div class="exinfo">Os mesmos gráficos, lidos pelas IAs às cegas no momento da tua decisão. A comparação justa é com a linha "às ${AMX.AI_HOURS} h" (mesmo tempo para todos). "vs tu" = R da IA menos o teu, gráfico a gráfico; ± é a margem de erro (2 erros-padrão) e <b>*</b> marca uma diferença maior do que ela. "Sem trade" conta 0 R; "obrigada" é o que a IA teria feito se tivesse de entrar. Ficam de fora os gráficos em que viste a IA antes de decidir. Com menos de ~50 gráficos é ruído.</div>` : '';
-  // alavancagem: só aparece quando já usaste mais do que uma
-  const levs = {}; for (const x of L) { if (!x.outcome || !Number.isFinite(x.outcome.R) || !x.lev) continue; (levs[x.lev] = levs[x.lev] || []).push(x); }
-  const lk = Object.keys(levs).map(Number).sort((a, b) => a - b);
-  const levHtml = lk.length > 1 ? `<div class="exhd" style="margin-top:10px"><b>Por alavancagem</b><span class="mut">${L.filter(x => x.extra && x.extra.lev_mode === 'calhas').length} com alavancagem ao calhas</span></div>
-    ${lk.map(v => { const xs = levs[v], n = xs.length, R = xs.reduce((a, x) => a + x.outcome.R, 0) / n, rp = xs.filter(x => x.outcome.riskPct), st = rp.length ? rp.reduce((a, x) => a + x.outcome.riskPct, 0) / rp.length * 100 : null, mg = rp.length ? rp.reduce((a, x) => a + x.outcome.R * x.outcome.riskPct * v, 0) / rp.length * 100 : null;
-      return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto auto"><div><b>${fmt(v, 0)}×</b> <span class="mut">${n} ${n === 1 ? 'trade' : 'trades'}</span></div><div class="num mut" style="font-size:12px">stop ${st != null ? fmt(st, 2) + '%' : '—'}</div><div class="num"><b class="${cls(R)}">${fR(R)}</b></div><div class="num" style="font-size:12px"><b class="${cls(mg)}">${mg != null ? (mg >= 0 ? '+' : '−') + fmt(Math.abs(mg), 1) + '%' : '—'}</b> <span class="mut">margem</span></div></div>`; }).join('')}
-    <div class="exinfo">Em R a alavancagem não muda nada: o R mede o resultado em unidades do risco até ao stop. Muda a margem: a ${lk[lk.length - 1]}× o mesmo stop custa ${fmt(lk[lk.length - 1] / lk[0], 1)}× mais margem do que a ${lk[0]}×. A pergunta útil é se marcas o stop de outra maneira quando a alavancagem sobe (coluna "stop"). Para isso, usa "ao calhas": aí a alavancagem não é escolhida por ti.</div>` : '';
-  $('exList').innerHTML = `<div class="exhd"><b>Os teus exemplos</b><span class="mut">${s.n} guardados · ${s.closed} fechados${s.noFill ? ` · ${s.noFill} sem execução` : ''}${ex.skipsN ? ` · ${ex.skipsN} gráficos passados à frente` : ''}</span></div>
-    <div class="exinfo">R médio <b class="${cls(s.meanR)}">${fR(s.meanR)}</b>${s.se != null ? ` ± ${fmt(2 * s.se, 2)}` : ''} · ${s.win != null ? fmt(s.win * 100, 0) + '% positivos' : ''}
-    <br><span class="mut">Poucos exemplos não provam nada: servem para descobrir a regra. A prova é a regra correr sozinha em milhares de casos.</span></div>
-    ${trio}${levHtml}
-    ${L.map(x => { const o = x.outcome || {}, k = x.extra && x.extra.trio_key, A = k ? byKey[k] : null, mg = Number.isFinite(o.R) && o.riskPct && x.lev ? o.R * o.riskPct * x.lev * 100 : null;
+      return trow(esc(AI_MODELS[m]), '', x.n, x.aiR, `${x.noTrade}`, `<span class="${cls(x.diff)}">${sgn(x.diff)}</span>${x.diffSe != null ? `<span class="mut"> ±${fmt(2 * x.diffSe, 2)}</span>` : ''}${sig2 ? ' <b>*</b>' : ''}`); }).join('')}
+    </tbody></table></div>
+    <div class="bdleg mut">Compara com a linha "às ${AMX.AI_HOURS} h": o mesmo tempo para todos. "vs tu" = R da IA menos o teu, gráfico a gráfico (± = margem de erro; <b>*</b> = maior do que ela). "Sem trade" conta 0 R. Com menos de ~50 gráficos é ruído.</div>` : '';
+  const list = L.map(x => { const o = x.outcome || {}, k = x.extra && x.extra.trio_key, A = k ? byKey[k] : null, mgx = Number.isFinite(o.R) && o.riskPct && x.lev ? o.R * o.riskPct * x.lev * 100 : null;
       const u = A && Object.values(A).map(c => c.outcome && (c.outcome.user_h || c.outcome.user12)).find(Boolean);
       const ais = A ? TRIO.filter(m => A[m]).map(m => `${esc(AI_MODELS[m].split(' ')[0])} ${aiCell(A[m])}`) : [];
-      return `<div class="exrow"><div><b>${esc(x.symbol.replace(/USDT$/, ''))}</b> <span class="mut">${esc(AMX.TF_LABEL[x.tf] || x.tf)} · ${esc(x.side)}${x.extra && x.extra.mode && x.extra.mode !== 'revelar' ? ' · ' + esc(x.extra.mode) : ''}${x.extra && x.extra.zoom ? ' · zoom 3m' : ''} · ${new Date(x.t_dec).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
-        <div class="exais mut"><span>${x.lev ? fmt(x.lev, 0) + '×' + (x.extra && x.extra.lev_mode === 'calhas' ? ' (ao calhas)' : '') : ''}${mg != null ? ` · <b class="${cls(mg)}">${mg >= 0 ? '+' : '−'}${fmt(Math.abs(mg), 1)}%</b> da margem` : ''}</span>
-        ${ais.length ? `<span>às ${AMX.AI_HOURS} h: tu <b class="${cls(u && rOf(u))}">${u ? fR(rOf(u)) : '…'}</b></span>${ais.map(a => `<span>${a}</span>`).join('')}` : ''}</div></div>
-      <div class="mut">${esc(o.status || '—')}</div><div class="num ${cls(o.R)}"><b>${o.R != null ? fR(o.R) : '—'}</b></div><button class="x" data-exdel="${x.id}" aria-label="Apagar exemplo" title="Apagar">×</button></div>`; }).join('')}`;
+      const c = x.extra && x.extra.ctx;
+      return `<div class="bdli"><b>${esc(x.symbol.replace(/USDT$/, ''))}</b><span class="mut">${esc(x.side)} · ${x.order_type === 'limite' ? 'limite' : 'mercado'}${c && c.stop_atr != null ? ` · stop ${fmt(c.stop_atr, 2)} ATR` : ''}${c && c.side_vs_trend ? ' · ' + esc(c.side_vs_trend) : ''} · ${x.lev ? fmt(x.lev, 0) + '×' : ''} · ${new Date(x.t_dec).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
+        <span class="mut bdais">${ais.length ? `às ${AMX.AI_HOURS} h: tu <b class="${cls(u && rOf(u))}">${u ? fR(rOf(u)) : '…'}</b> · ${ais.join(' · ')}` : ''}</span>
+        <span class="num"><b class="${cls(o.R)}">${o.R != null ? fR(o.R) : esc(o.status || '—')}</b>${mgx != null ? ` <span class="mut">${mgx >= 0 ? '+' : '−'}${fmt(Math.abs(mgx), 1)}%</span>` : ''}</span>
+        <button class="x" data-exdel="${x.id}" aria-label="Apagar exemplo" title="Apagar">×</button></div>`; }).join('');
+  $('exList').innerHTML = `<div class="exhd"><b>Os teus exemplos</b><span class="mut">${s.n} guardados${s.noFill ? ` · ${s.noFill} sem execução` : ''}${ex.skipsN ? ` · ${ex.skipsN} gráficos passados à frente` : ''}</span></div>
+    ${bdTiles([['trades fechados', String(closed.length)], ['positivos', bdPct(s.win), s.win != null && s.win >= 0.5 ? 'pos' : ''], ['R médio', fR(s.meanR), cls(s.meanR), s.se != null ? '± ' + fmt(2 * s.se, 2) : ''],
+      ['R total', fR(closed.reduce((a, x) => a + x.outcome.R, 0)), cls(closed.reduce((a, x) => a + x.outcome.R, 0))], ['margem', (mg >= 0 ? '+' : '−') + fmt(Math.abs(mg), 1) + '%', cls(mg), 'soma, à tua alavancagem']])}
+    ${bdSpark(closed.map(exRv))}
+    <h4 class="bdt">O que se destaca</h4>
+    ${bdFind(fs, { empty: 'Ainda não há grupos com 3 ou mais trades para comparar.', txt: f => `${f.n} trades, ${bdPct(f.win)} positivos, <b class="${bdCls(f.mean)}">${bdR(f.mean)}</b> de média; o resto: ${bdR(f.restMean)} (${f.restN})` })}
+    ${exLossHtml(closed)}
+    <h4 class="bdt">Onde funciona e onde não</h4>
+    ${bdGrid(bd, { v: g => g.mean, mid: g => bdPct(g.win), fmt: v => bdR(v), legend: 'Em cada linha: nº de trades · % positivos · R médio (barra: verde a ganhar, vermelho a perder). Linhas apagadas têm menos de 3 trades. Os primeiros exemplos não têm contexto gravado ("sem dados"). Indício &lt; 10 trades, tendência 10–29, padrão ≥ 30, e mesmo assim só a regra testada em todo o histórico prova alguma coisa.' })}
+    ${trio}
+    <details class="bdall"><summary>Todos os exemplos (${L.length})</summary>${list}</details>`;
 }
 $('exCoins').innerHTML = EX_COINS.map(c => `<option value="${c}">`).join('');
 // Ao abrir o separador Lab: carrega as listas e um gráfico (só da primeira vez).
@@ -5454,37 +5538,54 @@ async function appUpdateMaybe() {
   setTimeout(() => location.reload(), 2500);   // dá tempo a que o gráfico anterior acabe de gravar
   return true;
 }
+const AI_MNAME = m => AI_MODELS[Object.keys(AI_MODELS).find(k => (m || '').includes(k))] || m || '—';
+const AI_DIMS = [
+  { key: 'model', name: 'Modelo', of: c => AI_MNAME(c.model) },
+  { key: 'prop', name: 'O que propôs', of: c => { const a = c.analysis && c.analysis.trade && c.analysis.trade.acao; return a === 'sem_trade' ? 'sem trade' : a || null; }, order: ['long', 'short', 'sem trade'] },
+  { key: 'top', name: 'Cenário mais provável', of: c => { const sc = (c.analysis && c.analysis.cenarios) || []; const t = sc.reduce((a, x) => (!a || x.prob > a.prob ? x : a), null); return t ? t.nome : null; }, order: ['alta', 'lateral', 'baixa'] },
+  { key: 'conf', name: 'Confiança no trade', of: c => { const v = c.analysis && c.analysis.trade && c.analysis.trade.confianca; return !Number.isFinite(v) || !v ? null : v < 40 ? '< 40' : v <= 60 ? '40–60' : '> 60'; }, order: ['< 40', '40–60', '> 60'] },
+  { key: 'mode', name: 'Modo', of: c => c.mode === 'live' ? 'ao vivo' : c.mode === 'hist' ? 'histórico' : null },
+  { key: 'hz', name: 'Horizonte', of: c => (c.outcome.horizon_h || 12) + ' h' },
+];
+const aiHit = c => c.outcome && Number.isFinite(c.outcome.brier) ? (c.outcome.topHit ? 1 : 0) : null;
+const aiTradeR = xs => { const r = xs.map(c => c.outcome.trade).filter(t => t && fin2(t.R) && t.status !== 'sem trade' && t.status !== 'sem entrada' && t.status !== 'em aberto').map(t => t.R);
+  return { n: r.length, mean: r.length ? r.reduce((a, v) => a + v, 0) / r.length : null }; };
+const fin2 = v => typeof v === 'number' && isFinite(v);
 function aiListPaint() {
   if (ex.list) exListPaint();   // os exemplos mostram o R das IAs no mesmo gráfico
   const L = ex.aiList || [];
   if (!L.length) { $('exAiList').innerHTML = '<div class="empty">Sem leituras da IA. Cada leitura fica registada antes de se saber o resultado; para dizer alguma coisa são precisas umas 100 por modelo.</div>'; return; }
   const scored = L.filter(c => c.outcome), cost = L.reduce((s, c) => s + (+c.cost_usd || 0), 0), H = AMX.AI_HOURS;
-  const pc = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v * 100), 0) + '%';
-  const line = (lab, xs, h = H) => { const s = AMX.aiSummary(xs, h); if (!s.n) return '';
-    const lat = (AMX.SCEN_BASES[h] || AMX.SCEN_BASE).lateral, sk = s.skill, ci = s.gainSe != null && s.brierBase ? 2 * s.gainSe / s.brierBase : null;
-    const verdict = s.n < 30 ? 'ainda poucas para concluir' : ci != null && sk - ci > 0 ? '<b class="pos">sabe alguma coisa</b>' : ci != null && sk + ci < 0 ? '<b class="neg">pior do que as médias</b>' : 'ainda não se distingue do acaso';
-    return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto auto"><div><b>${esc(lab)}</b> <span class="mut">${s.n} ${s.n === 1 ? 'leitura' : 'leituras'} · ${verdict}</span></div>
-      <div class="num">acertou <b class="${s.topHit > lat ? 'pos' : s.topHit < lat ? 'neg' : ''}">${fmt(s.topHit * 100, 0)}%</b> <span class="mut">vs ${fmt(lat * 100, 0)}%</span></div>
-      <div class="num">probabilidades <b class="${sk > 0 ? 'pos' : sk < 0 ? 'neg' : ''}">${sk != null ? pc(sk) : '—'}</b>${ci != null ? `<span class="mut"> ±${fmt(ci * 100, 0)}</span>` : ''}</div>
-      <div class="num">${s.closed} ${s.closed === 1 ? 'trade' : 'trades'}: <b class="${s.meanR > 0 ? 'pos' : s.meanR < 0 ? 'neg' : ''}">${fR2(s.meanR)}</b></div></div>`; };
-  const byModel = [...new Set(scored.map(c => c.model))];
+  const pc = v => (v >= 0 ? '+' : '−') + fmt(Math.abs(v * 100), 0) + '%', lat = (AMX.SCEN_BASES[H] || AMX.SCEN_BASE).lateral;
+  const row = (lab, xs, h = H) => { const s = AMX.aiSummary(xs, h); if (!s.n) return '';
+    const l0 = (AMX.SCEN_BASES[h] || AMX.SCEN_BASE).lateral, sk = s.skill, ci = s.gainSe != null && s.brierBase ? 2 * s.gainSe / s.brierBase : null;
+    const verdict = s.n < 30 ? '<span class="chip mut">poucas leituras</span>' : ci != null && sk - ci > 0 ? '<span class="chip pos">sabe alguma coisa</span>' : ci != null && sk + ci < 0 ? '<span class="chip neg">pior do que as médias</span>' : '<span class="chip">igual ao acaso</span>';
+    return `<tr><td><b>${esc(lab)}</b></td><td class="num">${s.n}</td><td class="num"><b class="${s.topHit > l0 ? 'pos' : s.topHit < l0 ? 'neg' : ''}">${fmt(s.topHit * 100, 0)}%</b><span class="mut"> vs ${fmt(l0 * 100, 0)}</span></td>
+      <td class="num"><b class="${bdCls(sk)}">${sk != null ? pc(sk) : '—'}</b>${ci != null ? `<span class="mut"> ±${fmt(ci * 100, 0)}</span>` : ''}</td><td class="num">${s.closed ? `<b class="${bdCls(s.meanR)}">${fR2(s.meanR)}</b><span class="mut"> (${s.closed})</span>` : '<span class="mut">—</span>'}</td><td>${verdict}</td></tr>`; };
+  const models = [...new Set(scored.map(c => c.model))];
+  const sc = scored.filter(c => Number.isFinite(c.outcome.brier)), bd = AMX.breakdown(sc, AI_DIMS, aiHit), fs = AMX.findings(bd, aiHit, 4, 3);
   const b = AMX.SCEN_BASE, b3 = ['alta', 'lateral', 'baixa'].map(k => Math.round(b[k] * 100)).join(' / ');
-  $('exAiList').innerHTML = `<div class="exhd"><b>As IAs acertam?</b><span class="mut">${L.length} leituras · ${scored.length} com resultado · gasto ${fmt(cost, 2)} $</span></div>
-    <details class="exdet"><summary>Como ler isto</summary><div class="exinfo">
-      Cada leitura dá três probabilidades para as ${H} h seguintes: <b>alta</b> (o preço fecha acima de preço + ${String(AMX.SCEN_K[H]).replace('.', ',')} ATR do 1h), <b>baixa</b> (abaixo de preço − ${String(AMX.SCEN_K[H]).replace('.', ',')} ATR) e <b>lateral</b> (entre os dois). E propõe um trade, ou nenhum. Passadas as ${H} h:
-      <br>• <b>Acertou</b>: em quantas leituras o cenário com mais probabilidade foi o que aconteceu. A referência ("vs") é dizer sempre "lateral", que acerta ${Math.round(b.lateral * 100)}% das vezes sem saber nada.
-      <br>• <b>Probabilidades</b>: se as probabilidades foram melhores do que repetir sempre as médias históricas (${b3}). +10% quer dizer 10% menos erro do que as médias; 0% quer dizer que não sabe mais do que elas; negativo é pior. O erro mede-se com o índice de Brier (soma dos quadrados dos desvios). O ± é a margem de erro: enquanto o intervalo apanhar o 0, não se pode dizer que a IA sabe alguma coisa.
-      <br>• <b>Trades</b>: o R médio dos trades que propôs e que entraram, com custos, fechados às ${H} h.
-      <br>Com menos de ~100 leituras por modelo, nada disto é conclusivo. A comparação contigo, gráfico a gráfico, está em "Os teus exemplos".</div></details>
-    ${line('Todas', scored)}${byModel.length > 1 ? byModel.map(m => line(AI_MODELS[Object.keys(AI_MODELS).find(k => m.includes(k))] || m, scored.filter(c => c.model === m))).join('') : ''}${line('Antigas, a 12 h', scored, 12)}
-    ${L.slice(0, 60).map(c => { const o = c.outcome, r = c.analysis || {}, top = (r.cenarios || []).reduce((a, x) => (!a || x.prob > a.prob ? x : a), null), t = r.trade || {};
+  const list = L.slice(0, 80).map(c => { const o = c.outcome, r = c.analysis || {}, top = (r.cenarios || []).reduce((a, x) => (!a || x.prob > a.prob ? x : a), null), t = r.trade || {};
       const due = c.t_dec ? new Date(Date.parse(c.t_dec) + aiHs(c.thr) * 1000) : null, hideSym = c.blind && !o;
-      return `<div class="exrow" data-aiopen="${c.id}" style="cursor:${c.mode === 'ext' ? 'default' : 'pointer'}"><div><b>${esc(c.mode === 'ext' ? 'Imagem' : hideSym ? 'Às cegas' : (c.symbol || '').replace(/USDT$/, ''))}</b>
-        <span class="mut">${esc(AI_MODELS[Object.keys(AI_MODELS).find(k => (c.model || '').includes(k))] || c.model)} · ${c.mode === 'live' ? 'ao vivo' : c.mode === 'hist' ? 'histórico' : 'externa'} · ${new Date(c.created_at).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })}</span>
-        <div class="mut" style="font-size:11px">${esc(t.acao === 'sem_trade' ? 'sem trade' : (t.acao || '') + ' · ' + (t.setup || ''))}${top ? ` · ${esc(top.nome)} ${fmt(top.prob, 0)}%` : ''}</div></div>
-        <div class="mut">${o ? 'deu ' + esc(o.real) : c.mode === 'ext' ? '—' : due && due > new Date() ? 'às ' + due.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : 'por resolver'}</div>
-        <div class="num ${o && o.topHit ? 'pos' : o ? 'neg' : ''}" style="font-size:12px">${o ? (o.topHit ? '✓ acertou' : '✗ falhou') + (Number.isFinite(o.pReal) ? ` <span class="mut">(dava ${fmt(o.pReal * 100, 0)}%)</span>` : '') : ''}</div>
-        <div class="num ${o && o.trade && o.trade.R > 0 ? 'pos' : o && o.trade && o.trade.R < 0 ? 'neg' : ''}"><b>${o && o.trade && o.trade.status !== 'sem trade' ? fR2(o.trade.R) : o ? '0 R' : ''}</b></div></div>`; }).join('')}`;
+      return `<div class="bdli" data-aiopen="${c.id}" style="cursor:${c.mode === 'ext' ? 'default' : 'pointer'}"><b>${esc(c.mode === 'ext' ? 'Imagem' : hideSym ? 'Às cegas' : (c.symbol || '').replace(/USDT$/, ''))}</b>
+        <span class="mut">${esc(AI_MNAME(c.model).split(' ')[0])} · ${esc(t.acao === 'sem_trade' ? 'sem trade' : (t.acao || ''))}${top ? ` · ${esc(top.nome)} ${fmt(top.prob, 0)}%` : ''} · ${new Date(c.created_at).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })}</span>
+        <span class="mut bdais">${o ? 'deu ' + esc(o.real) + (o.topHit ? ' · <b class="pos">✓</b>' : ' · <b class="neg">✗</b>') : c.mode === 'ext' ? '' : due && due > new Date() ? 'resultado às ' + due.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : 'por resolver'}</span>
+        <span class="num"><b class="${o && o.trade ? bdCls(o.trade.R) : ''}">${o && o.trade && o.trade.status !== 'sem trade' ? fR2(o.trade.R) : o ? '0 R' : ''}</b></span><span></span></div>`; }).join('');
+  $('exAiList').innerHTML = `<div class="exhd"><b>As IAs acertam?</b><span class="mut">${L.length} leituras · ${scored.length} com resultado · gasto ${fmt(cost, 2)} $</span></div>
+    <div class="bdtw"><table class="bdtab"><thead><tr><th></th><th>leituras</th><th>acertou</th><th>probabilidades</th><th>trades</th><th></th></tr></thead><tbody>
+      ${models.length > 1 ? models.map(m => row(AI_MNAME(m), scored.filter(c => c.model === m))).join('') : ''}${row(models.length > 1 ? 'Todas' : AI_MNAME(models[0]), scored)}${row('Antigas, a 12 h', scored, 12)}</tbody></table></div>
+    <h4 class="bdt">O que se destaca</h4>
+    ${bdFind(fs, { empty: 'Ainda não há grupos com 4 ou mais leituras para comparar.', txt: f => `${f.n} leituras, acertou <b class="${f.mean > lat ? 'pos' : 'neg'}">${bdPct(f.mean)}</b>; o resto: ${bdPct(f.restMean)} (${f.restN})` })}
+    <h4 class="bdt">Onde acertam e onde não</h4>
+    ${bdGrid(bd, { scale: 0.3, v: g => g.mean - lat, mid: g => { const t = aiTradeR(g.items); return t.n ? `<span class="${bdCls(t.mean)}">${fR2(t.mean)}</span> (${t.n})` : '—'; }, fmt: (v, g) => bdPct(g.mean), cls: g => g.mean > lat ? 'pos' : g.mean < lat ? 'neg' : '',
+      legend: `Em cada linha: nº de leituras · R médio dos trades que entraram (nº) · % em que o cenário mais provável aconteceu. A barra mede contra dizer sempre "lateral" (${fmt(lat * 100, 0)}%): verde acima, vermelho abaixo. Linhas apagadas têm menos de 3 leituras.` })}
+    <details class="exdet"><summary>Como ler isto</summary><div class="exinfo">
+      Cada leitura dá três probabilidades para as ${H} h seguintes: <b>alta</b> (o preço fecha acima de preço + ${String(AMX.SCEN_K[H]).replace('.', ',')} ATR do 1h), <b>baixa</b> (abaixo de preço − ${String(AMX.SCEN_K[H]).replace('.', ',')} ATR) e <b>lateral</b> (entre os dois), e propõe um trade ou nenhum.
+      <br>• <b>Acertou</b>: em quantas leituras o cenário mais provável foi o que aconteceu, contra dizer sempre "lateral" (${Math.round(b.lateral * 100)}% sem saber nada).
+      <br>• <b>Probabilidades</b>: quanto menos erram do que repetir as médias históricas (${b3}), pelo índice de Brier. 0% = não sabe mais do que as médias; enquanto o ± apanhar o 0 não se pode dizer que sabe.
+      <br>• <b>Trades</b>: R médio dos trades propostos que entraram, com custos, fechados às ${H} h (entre parênteses, quantos).
+      <br>Com menos de ~100 leituras por modelo, nada disto é conclusivo.</div></details>
+    <details class="bdall"><summary>Todas as leituras (${L.length})</summary>${list}</details>`;
 }
 // Reabre uma análise guardada no gráfico (com o resultado, se já houver).
 async function aiCallOpen(id) {   // nome próprio: aiOpen é o do assistente (um aiOpen aqui substituía-o e o botão deixava de abrir)
