@@ -11,6 +11,9 @@ const corsHeaders = {
 //        interval: 1 3 5 15 30 60 120 240 360 720 D W M   (categoria linear/inverse deduzida do simbolo)
 //   ?source=yahoo&symbol=MSTR&interval=5m&range=5d
 //        interval: 1m 2m 5m 15m 30m 60m 1d 1wk 1mo ; range: 1d 5d 1mo 3mo 6mo 1y 2y 5y 10y max
+//   ?source=bybit&kind=oi&symbol=APTUSDT&interval=60&limit=600[&start=ms][&end=ms]   open interest (até 1000 pontos, páginas de 200)
+//        -> { oi: [{ t (s), oi }] } ascendente; interval 3 e 5 usam 5min, 15 → 15min, 60 → 1h, 240 → 4h, D → 1d
+//   ?source=bybit&kind=funding&symbol=APTUSDT[&start=ms][&end=ms]   histórico de funding (até 200 pontos) -> { funding: [{ t (s), rate }] }
 // Resposta: { source, symbol, candles: [{t (segundos UTC), o, h, l, c, v}] (ascendente), currency?, name?, prevClose? }
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -34,6 +37,35 @@ async function bybit(symbol: string, interval: string, limit: number, start = 0,
     t: Math.floor(Number(k[0]) / 1000), o: Number(k[1]), h: Number(k[2]), l: Number(k[3]), c: Number(k[4]), v: Number(k[5]),
   })).reverse();
   return { candles };
+}
+
+const OI_INTERVAL: Record<string, string> = { '1': '5min', '3': '5min', '5': '5min', '15': '15min', '30': '30min', '60': '1h', '120': '1h', '240': '4h', 'D': '1d' };
+async function bybitGet(path: string) {
+  const r = await fetch(`https://api.bybit.com${path}`, { signal: AbortSignal.timeout(8000) });
+  const d = await r.json();
+  if (d?.retCode !== 0) throw new Error(`Bybit ${d?.retCode}: ${d?.retMsg}`);
+  return d.result ?? {};
+}
+// open interest: a Bybit devolve no máximo 200 por pedido, do mais recente para trás; segue o cursor até `limit`
+async function bybitOi(symbol: string, interval: string, limit: number, start = 0, end = 0) {
+  const it = OI_INTERVAL[interval]; if (!it) throw new Error('interval inválido para open interest');
+  const out: { t: number; oi: number }[] = [];
+  let cursor = '';
+  for (let page = 0; page < 5 && out.length < limit; page++) {
+    const q = `category=linear&symbol=${encodeURIComponent(symbol)}&intervalTime=${it}&limit=200` + (start ? `&startTime=${start}` : '') + (end ? `&endTime=${end}` : '') + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '');
+    const res = await bybitGet(`/v5/market/open-interest?${q}`);
+    for (const x of res.list ?? []) out.push({ t: Math.floor(Number(x.timestamp) / 1000), oi: Number(x.openInterest) });
+    cursor = res.nextPageCursor ?? '';
+    if (!cursor || !(res.list ?? []).length) break;
+  }
+  const seen = new Set<number>();
+  return out.filter((x) => Number.isFinite(x.oi) && !seen.has(x.t) && (seen.add(x.t), true)).sort((a, b) => a.t - b.t).slice(-limit);
+}
+async function bybitFunding(symbol: string, start = 0, end = 0) {
+  const q = `category=linear&symbol=${encodeURIComponent(symbol)}&limit=200` + (start ? `&startTime=${start}` : '') + (end ? `&endTime=${end}` : '');
+  const res = await bybitGet(`/v5/market/funding/history?${q}`);
+  return (res.list ?? []).map((x: any) => ({ t: Math.floor(Number(x.fundingRateTimestamp) / 1000), rate: Number(x.fundingRate) }))
+    .filter((x: any) => Number.isFinite(x.rate)).sort((a: any, b: any) => a.t - b.t);
 }
 
 async function yahoo(symbol: string, interval: string, range: string) {
@@ -69,6 +101,9 @@ Deno.serve(async (req: Request) => {
       if (!BYBIT_INTERVALS.has(interval)) return json({ error: 'interval invalido' }, 400);
       const limit = Math.min(1000, Math.max(1, Number(q.get('limit')) || 500));
       const ms = (k: string) => { const v = Number(q.get(k)); return Number.isFinite(v) && v > 1e12 && v < 4e12 ? Math.floor(v) : 0; };
+      const kind = q.get('kind') || 'kline';
+      if (kind === 'oi') return json({ source, symbol, oi: await bybitOi(symbol, interval, limit, ms('start'), ms('end')) });
+      if (kind === 'funding') return json({ source, symbol, funding: await bybitFunding(symbol, ms('start'), ms('end')) });
       return json({ source, symbol, ...(await bybit(symbol, interval, limit, ms('start'), ms('end'))) });
     }
     if (source === 'yahoo') {

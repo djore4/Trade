@@ -1,7 +1,8 @@
 // cs-examples — exemplos de entradas marcados no simulador do Lab (tabela cs_examples).
 // POST { action }:
 //   list { limit? }   -> { examples } (mais recentes primeiro)
-//   save { ex }       -> { id }   ex = { symbol, tf, tfs_seen, t_dec (ms), ref_px, side, order_type, entry, stop, tps, be, lev, tags, notes, blind, outcome }
+//   save { ex }       -> { id }   ex = { symbol, tf, tfs_seen, t_dec (ms), ref_px, side, order_type, entry, stop, tps, be, lev, tags, notes, blind, outcome, extra }
+//                     extra = { mode: 'revelar'|'gerir'|'duelo', mgmt: { actions, plan_only }, zoom, levels, auto_levels, similar, duel_ai_id }
 //   delete { id }     -> { ok }
 // Só guarda o que o utilizador marcou e o resultado calculado no browser (lib/sim.js); não fala com a Bybit nem abre ordens.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
@@ -30,13 +31,19 @@ function clean(ex: any): Record<string, unknown> | string {
   if (ex.entry != null && (!fin(ex.entry) || ex.entry <= 0)) return 'entry inválido';
   const tps = Array.isArray(ex.tps) ? ex.tps.slice(0, 5).filter((t: any) => fin(t?.px) && fin(t?.frac)).map((t: any) => ({ px: t.px, frac: t.frac })) : [];
   if (!tps.length) return 'tps em falta';
-  const outcome = ex.outcome && typeof ex.outcome === 'object' ? JSON.parse(JSON.stringify(ex.outcome).slice(0, 8000)) : null;
+  const obj = (v: unknown, max: number) => {
+    if (!v || typeof v !== 'object') return null;
+    const raw = JSON.stringify(v);
+    return raw.length <= max ? JSON.parse(raw) : undefined;
+  };
+  const outcome = obj(ex.outcome, 16000), extra = obj(ex.extra, 20000);
+  if (outcome === undefined || extra === undefined) return 'exemplo demasiado grande';
   return {
     symbol, tf: String(ex.tf), tfs_seen: (Array.isArray(ex.tfs_seen) ? ex.tfs_seen : []).map(String).filter((t: string) => TFS.has(t)).slice(0, 6),
     t_dec: new Date(ex.t_dec).toISOString(), ref_px: ex.ref_px, side: ex.side, order_type: ex.order_type,
     entry: ex.entry ?? null, stop: ex.stop, tps, be: !!ex.be, lev: fin(ex.lev) ? ex.lev : null,
     tags: (Array.isArray(ex.tags) ? ex.tags : []).map((t: unknown) => str(t, 40)).filter(Boolean).slice(0, 12),
-    notes: str(ex.notes, 2000) || null, blind: ex.blind !== false, outcome,
+    notes: str(ex.notes, 2000) || null, blind: ex.blind !== false, outcome, extra,
   };
 }
 
