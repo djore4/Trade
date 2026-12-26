@@ -68,3 +68,36 @@ test('summary: média, sem entrada e etiquetas', () => {
     { outcome: { status: 'sem entrada', R: null } }]);
   assert.equal(s.n, 3); assert.equal(s.closed, 2); assert.equal(s.noFill, 1); assert.equal(s.meanR, 0.5); assert.equal(s.byTag.div.n, 2);
 });
+
+test('resolve closeAtEnd: o que sobra no horizonte fecha por tempo; limite por executar fica sem entrada', () => {
+  const b = flat(4);
+  const r = S.resolve(b, { side: 'short', type: 'mercado', entry: 100, stop: 101, tps: [{ px: 97, frac: 1 }] }, { closeAtEnd: true });
+  assert.equal(r.status, 'tempo'); assert.ok(r.R < 0);
+  const l = S.resolve(b, { side: 'long', type: 'limite', entry: 95, stop: 94, tps: [{ px: 99, frac: 1 }] }, { fillBars: 48, closeAtEnd: true });
+  assert.equal(l.status, 'sem entrada');
+});
+
+test('atr: Wilder 14 em velas de amplitude constante', () => {
+  const b = Array.from({ length: 30 }, (_, i) => ({ h: 101, l: 99, c: 100 }));
+  assert.ok(Math.abs(S.atr(b) - 2) < 1e-9); assert.equal(S.atr(b.slice(0, 10)), null);
+});
+
+test('scoreScen: cenário realizado, Brier e acerto do mais provável', () => {
+  const thr = { up: 110, dn: 90 };
+  const a = S.scoreScen({ alta: 60, lateral: 30, baixa: 10 }, thr, 111);
+  assert.equal(a.real, 'alta'); assert.equal(a.top, 'alta'); assert.equal(a.topHit, true);
+  assert.ok(Math.abs(a.brier - (0.16 + 0.09 + 0.01)) < 1e-9);
+  assert.ok(Math.abs(a.brierBase - ((0.29 - 1) ** 2 + 0.41 ** 2 + 0.3 ** 2)) < 1e-9);
+  assert.equal(S.scoreScen({ alta: 60, lateral: 30, baixa: 10 }, thr, 100).real, 'lateral');
+  assert.equal(S.scoreScen({ alta: 60, lateral: 30, baixa: 10 }, thr, 90).real, 'baixa');
+  assert.equal(S.scoreScen(null, thr, 100), null);
+});
+
+test('aiSummary: skill contra as frequências e trades', () => {
+  const o = (brier, brierBase, topHit, trade) => ({ outcome: { brier, brierBase, topHit, trade } });
+  const s = S.aiSummary([o(0.4, 0.6, true, { status: 'alvo', R: 2, gross: 2.2 }), o(0.8, 0.6, false, { status: 'stop', R: -1, gross: -0.9 }),
+    o(0.5, 0.7, true, { status: 'sem trade' }), o(0.5, 0.7, false, { status: 'sem entrada', R: null }), { outcome: null }]);
+  assert.equal(s.n, 4); assert.ok(Math.abs(s.skill - (1 - 0.55 / 0.65)) < 1e-9);
+  assert.equal(s.topHit, 0.5); assert.equal(s.trades, 3); assert.equal(s.noTrade, 1); assert.equal(s.noFill, 1);
+  assert.equal(s.closed, 2); assert.equal(s.meanR, 0.5); assert.equal(s.win, 0.5);
+});
