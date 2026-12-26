@@ -91,6 +91,8 @@ test('scoreScen: cenário realizado, Brier e acerto do mais provável', () => {
   assert.equal(S.scoreScen({ alta: 60, lateral: 30, baixa: 10 }, thr, 100).real, 'lateral');
   assert.equal(S.scoreScen({ alta: 60, lateral: 30, baixa: 10 }, thr, 90).real, 'baixa');
   assert.equal(S.scoreScen(null, thr, 100), null);
+  const b = S.scoreScen({ alta: 60, lateral: 30, baixa: 10 }, { up: 110, dn: 90, h: 4, k: 0.6 }, 111);   // a 4 h: base 28/44/28
+  assert.ok(Math.abs(b.brierBase - ((0.28 - 1) ** 2 + 0.44 ** 2 + 0.28 ** 2)) < 1e-9);
 });
 
 test('aiSummary: skill contra as frequências e trades', () => {
@@ -156,12 +158,12 @@ test('features: valores dentro dos limites e divergência', () => {
 });
 
 test('simPlanStats: geometria do plano aplicada às situações parecidas', () => {
-  const N = null, row = (z12, up, dn) => ({ z12, up, dn });
+  const N = null, row = (zh, up, dn) => ({ zh, up, dn });
   // k: 0.5 1 1.5 2 3 4 — stop 1 ATR (índice 1), alvo 2 ATR (índice 3)
   const rows = [row(2.5, [5, 10, 20, 30, N, N], [N, N, N, N, N, N]),   // long ganha 2R
     row(-1.2, [N, N, N, N, N, N], [5, 30, N, N, N, N]),                 // long perde
     row(0.3, [10, N, N, N, N, N], [20, N, N, N, N, N])];                // fecha às 12 h: +0,3R
-  const s = S.simPlanStats(rows, { side: 'long', sAtr: 1.1, tAtr: 1.9, costR: 0 });
+  const s = S.simPlanStats(rows, { side: 'long', sAtr: 1.1, tAtr: 1.9, costR: 0, kScen: 1 });
   assert.equal(s.kStop, 1); assert.equal(s.kTgt, 2); assert.equal(s.n, 3);
   assert.ok(Math.abs(s.meanR - (2 - 1 + 0.3) / 3) < 1e-9, s.meanR);
   assert.ok(Math.abs(s.scen.alta - 1 / 3) < 1e-9 && Math.abs(s.scen.baixa - 1 / 3) < 1e-9);
@@ -182,7 +184,7 @@ test('trioSummary: comparação emparelhada tu vs cada modelo, sem os gráficos 
   const sc = (b) => ({ brier: b, brierBase: 0.64 });
   const mk = (id, model, key, aiR, uR, extra = {}) => ({ id, model, user_plan: { trio_key: key, ...(extra.seen ? { seen_ai: true } : {}) },
     outcome: { ...sc(extra.b ?? 0.6), trade: aiR == null ? { status: 'sem trade', R: 0 } : { status: aiR > 0 ? 'alvo' : 'stop', R: aiR },
-      user12: { status: uR > 0 ? 'alvo' : 'stop', R: uR, rnd: -0.1 } } });
+      horizon_h: 4, user_h: { status: uR > 0 ? 'alvo' : 'stop', R: uR, rnd: -0.1 } } });
   const calls = [
     mk(1, 'claude-opus-5-6', 'a', 2, 1), mk(2, 'claude-sonnet-5-6', 'a', -1, 1), mk(3, 'claude-haiku-5-5', 'a', null, 1),
     mk(4, 'claude-opus-5-6', 'b', 1, -1), mk(5, 'claude-sonnet-5-6', 'b', -1, -1), mk(6, 'claude-haiku-5-5', 'b', null, -1),
@@ -197,4 +199,9 @@ test('trioSummary: comparação emparelhada tu vs cada modelo, sem os gráficos 
   assert.equal(s.models.haiku.aiR, 0); assert.equal(s.models.haiku.noTrade, 2); assert.equal(s.models.haiku.diff, 0);
   assert.ok(Math.abs(s.models.opus.skill - (1 - 0.6 / 0.64)) < 1e-9);
   assert.equal(s.rnd.meanR, -0.1);
+  // as antigas, a 12 h, não se misturam com as de 4 h
+  const old = { id: 9, model: 'claude-opus-5-6', user_plan: { trio_key: 'z' }, outcome: { brier: 0.5, brierBase: 0.6, trade: { status: 'alvo', R: 4 }, user12: { status: 'stop', R: -1 } } };
+  assert.equal(S.trioSummary([...calls, old]).charts, 2);
+  assert.equal(S.trioSummary([old], null, 12).charts, 1);
+  assert.equal(S.aiSummary([old], 4).n, 0); assert.equal(S.aiSummary([old], 12).n, 1);
 });

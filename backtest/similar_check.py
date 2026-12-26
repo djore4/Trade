@@ -2,7 +2,8 @@
 similar_check.py — as "situações parecidas" preveem alguma coisa? Teste de vizinhos mais próximos sobre data/similar.bin.gz.
 
 Para 3000 momentos ao acaso: os 150 vizinhos mais próximos (distância nas 8 características padronizadas) dão probabilidades
-alta/lateral/baixa a 12 h; compara-se o Brier com as frequências gerais (29/41/30).
+alta/lateral/baixa ao horizonte da base (hdr['h']: 4 h desde 26/12/2026, com ±0,6 ATR e base 28/44/28; antes 12 h, ±1 ATR,
+29/41/30); compara-se o Brier com essas frequências gerais.
   A) exclui só a mesma moeda a ±10 dias        → parece haver skill (≈ +2%), mas é contaminação: as moedas mexem juntas
   B) exclui também TODAS as moedas a ±48 h      → skill ≈ 0 (o número honesto, e o que o Lab usa)
 Uso: python3 backtest/similar_check.py
@@ -16,7 +17,9 @@ hl = struct.unpack('<I', raw[:4])[0]; hdr = json.loads(raw[4:4 + hl])
 dt = np.dtype([('hr', '<u4'), ('c', 'u1'), ('z', '<i2'), ('f', '<i2', (8,)), ('up', 'u1', (6,)), ('dn', 'u1', (6,))])
 a = np.frombuffer(raw[4 + hl:], dtype=dt)
 F = a['f'].astype('f4') / 1000; z = a['z'] / 100; hr = a['hr'].astype('i8'); c = a['c']
-y = np.where(z >= 1, 0, np.where(z <= -1, 2, 1)); base = np.array([.29, .41, .30])
+H = hdr.get('h', 12); KZ = 0.6 if H == 4 else 1.0
+y = np.where(z >= KZ, 0, np.where(z <= -KZ, 2, 1)); base = np.array([.28, .44, .28]) if H == 4 else np.array([.29, .41, .30])
+print(f'horizonte {H} h, limiar ±{KZ} ATR, base {base}, frequências na base: {np.bincount(y, minlength=3) / len(y)}')
 Q = np.random.default_rng(1).choice(len(a), 3000, replace=False)
 for name, cross in (('A: só a mesma moeda ±10 dias', False), ('B: + todas as moedas ±48 h', True)):
     bs, b0, hit, R = [], [], [], []

@@ -815,7 +815,7 @@ body.ai-open{overflow:hidden}
             <datalist id="exCoins"></datalist></div>
           <div class="exbar"><span class="mut" style="font-size:12px">IA:</span>
             <input id="exAiNote" placeholder="Pergunta ou foco para a IA (opcional)" maxlength="1000" style="flex:1;min-width:160px">
-            <button class="pill" id="exLive" title="Mercado de agora; o resultado sai 12 h depois">📡 Ao vivo</button>
+            <button class="pill" id="exLive" title="Mercado de agora; o resultado sai 4 h depois">📡 Ao vivo</button>
             <label class="pill" for="exAiFile" style="cursor:pointer" title="Print de outra aplicação: só leitura, não é pontuada">📷 Imagem externa</label><input type="file" id="exAiFile" accept="image/*" hidden></div>
         </details>
       </section>
@@ -3613,7 +3613,7 @@ async function exStart(sym, now) {
   ex.sym = sym; ex.now = now; ex.seen = new Set(); ex.out = null; ex.mark = null; ex.tags = new Set(); ex.notes = '';
   ex.levels = []; ex.zone = {}; ex.zoom = null; ex.mg = null; ex.duel = null; ex.sim = null; ex.oi = null; $('exSim').innerHTML = ''; $('exMg').innerHTML = ''; $('exOut').innerHTML = '';
   ex.step = 1; ex.duelErr = ''; ex.zoneMsg = ''; ex.gen = (ex.gen || 0) + 1; ex.simBusy = null;
-  ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; $('exTrio').innerHTML = '';
+  ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; ex.trioOpus = false; $('exTrio').innerHTML = '';
   ex.live = false; if (ex.ai) { ex.ai = null; aiLinesClear(); $('exAiOut').innerHTML = ''; }
   ex.plan = { side: 'long', type: 'mercado', entry: null, stop: null, tp1: null, tp2: null, be: false };
   await exLoadTf(ex.tf);
@@ -3696,7 +3696,7 @@ function exMarkers(o) {
   const m = [], up = ex.plan.side === 'long', snap = t => { const S = exTfS(ex.tf); return Math.floor(t / S) * S; };
   if (o.fillT) m.push({ time: snap(o.fillT), position: up ? 'belowBar' : 'aboveBar', color: cv('--blue'), shape: up ? 'arrowUp' : 'arrowDown', text: 'entrada' });
   (o.legs || []).forEach(l => m.push({ time: snap(l.t), position: up ? 'aboveBar' : 'belowBar', color: /stop/.test(l.kind) ? cv('--red') : /alvo/.test(l.kind) ? cv('--green') : cv('--mut'), shape: 'circle', text: l.kind }));
-  if (o.horizonT) m.push({ time: snap(o.horizonT - 1), position: 'aboveBar', color: cv('--mut'), shape: 'square', text: '12 h' });
+  if (o.horizonT) m.push({ time: snap(o.horizonT - 1), position: 'aboveBar', color: cv('--mut'), shape: 'square', text: (o.horizonH || 12) + ' h' });
   return m.sort((a, b) => a.time - b.time);
 }
 function exStep(n) {
@@ -3788,7 +3788,7 @@ function exUi() {
 function exGuideHtml(st, ok) {
   const b = (id, t, cls = 'pill', dis = false, title = '') => `<button class="${cls}" ${id.startsWith('go') ? `data-go="${id.slice(2)}"` : `id="${id}"`}${dis ? ' disabled' : ''}${title ? ` title="${esc(title)}"` : ''}>${t}</button>`;
   if (st === 1) {
-    if (ex.live) return `<div class="exguide"><p><b>Ao vivo.</b> O futuro ainda não existe: pede a leitura da IA e o resultado sai daqui a 12 h, quando voltares ao Lab.</p><div class="exact">${b('exNext', '🎲 Voltar ao histórico')}</div></div>`;
+    if (ex.live) return `<div class="exguide"><p><b>Ao vivo.</b> O futuro ainda não existe: pede a leitura da IA e o resultado sai daqui a 4 h, quando voltares ao Lab.</p><div class="exact">${b('exNext', '🎲 Voltar ao histórico')}</div></div>`;
     return `<div class="exguide"><p><b>1 · Ler.</b> Olha para a estrutura do gráfico: as linhas cinzentas são preços onde o mercado já reagiu várias vezes. Se ainda não é o momento, espera umas velas. Se não vês trade, passa ao seguinte: não entrar também é uma decisão.</p>
       <div class="exact">${b('exToMark', 'Vejo um trade: marcar →', 'btn big')}${b('exNext', '🎲 Não vejo nada, outro gráfico')}</div></div>`;
   }
@@ -3812,7 +3812,9 @@ function exGuideHtml(st, ok) {
   if (ex.mg) return '';
   return `<div class="exguide"><p><b>3 · Jogar.</b> Como queres ver o que acontece a seguir?</p>
     <div class="exact">${b('exMgGo', '▶ Vela a vela', 'btn big', !ok, 'Avanças tu e decides: mover o stop, fechar metade, sair')}${b('exReveal', '⏭ Ver o resultado já', 'pill', !ok)}${b('go2', '← Mudar o plano')}</div>
-    <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="exTrioOn"${trioOn() ? ' checked' : ''}> comparar com as 3 IAs (Opus, Sonnet e Haiku leem o mesmo gráfico às cegas; ≈ 0,20 $ por trade)</label>
+    <div class="mut" style="font-size:12.5px;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioOn"${trioOn() ? ' checked' : ''}> comparar com as IAs (Sonnet e Haiku leem o mesmo gráfico às cegas; ≈ 0,07 $)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioOpus"${ex.trioOpus ? ' checked' : ''}${trioOn() && !ex.trio ? '' : ' disabled'}> + Opus neste trade (≈ 0,13 $)</label></div>
     <p class="exhint" style="margin-top:8px"><b>Vela a vela:</b> avanças tu e podes mover o stop, fechar metade ou sair; no fim vês se a tua gestão ajudou ou estragou. <b>Resultado já:</b> o plano corre sozinho até ao fim.${ex.ai ? ' <b>Já viste a leitura de uma IA neste gráfico:</b> a comparação faz-se na mesma, mas fica fora da conta limpa.' : ''}</p></div>`;
 }
 // Velas de 5 min (3 min se a entrada for em 3m) a partir do momento da decisão: até `pages` × 1000.
@@ -3899,12 +3901,12 @@ function exSkipSave(stage) {
     extra: { levels: ex.levels.length ? ex.levels : null, similar: ex.simSum || null, notes: ex.notes ? ex.notes.slice(0, 500) : null } };
   amPost('cs-examples', { action: 'skip', sk }, 15000).then(() => { ex.skipsN = (ex.skipsN || 0) + 1; if (ex.list) exListPaint(); }).catch(() => {});
 }
-// Pontua uma análise da IA (histórico) em segundo plano: cenários a 12 h e o trade que ela propôs. Só preenche se estiver vazio.
+// Pontua uma análise da IA (histórico) em segundo plano: cenários ao horizonte dela (4 h; as antigas 12 h) e o trade que ela propôs. Só preenche se estiver vazio.
 async function aiResolveBg(a) {
   if (!a || a.mode !== 'hist' || a.out || a.resolving || !a.id) return;
   a.resolving = true;
   try {
-    const { w, ok } = await aiBars(a.sym, a.now); if (!ok) return;
+    const { w, ok } = await aiBars(a.sym, a.now, aiHs(a.thr)); if (!ok) return;
     const out = aiScore(a, w);
     await amPost('cs-vision', { action: 'resolve', id: a.id, outcome: out }, 20000);
     a.out = a.out || out; aiListLoad();
@@ -3967,7 +3969,8 @@ $('exBody').addEventListener('change', e => {
   if (k) { ex.plan[k] = exNum(e.target.value); if (k === 'stop' || k === 'entry') exInferSide(); exPlanPaint(); }
   else if (id === 'exLev') { const v = exNum(e.target.value); ex.lev = v && v > 0 && v <= 100 ? v : 10; exPlanPaint(); }
   else if (id === 'exBe') { ex.plan.be = e.target.checked; }
-  else if (id === 'exTrioOn') { store.set('ex_trio', e.target.checked); }
+  else if (id === 'exTrioOn') { store.set('ex_trio', e.target.checked); exUi(); }
+  else if (id === 'exTrioOpus') { ex.trioOpus = e.target.checked; }
 });
 $('exBody').addEventListener('input', e => { if (e.target.id === 'exNotes') ex.notes = e.target.value.slice(0, 2000); });
 $('exList').addEventListener('click', async e => {
@@ -4198,7 +4201,7 @@ function duelScore(w, a) {
 }
 function duelHtml(d) {
   const row = (lab, s, R) => `<div>${lab}</div><div class="mut">${esc(s || '')}</div><div class="num"><b class="${R > 0 ? 'pos' : R < 0 ? 'neg' : ''}">${fRs(R)}</b></div>`;
-  return `<div style="margin-top:8px"><b>Duelo a 12 h</b><div class="exduel">${row('Tu', d.user.status, d.user.R)}${row('IA', d.ai.status, d.ai.R)}${row('Acaso (média long/short)', `long ${fRs(d.rnd.long)} · short ${fRs(d.rnd.short)}`, d.rnd.R)}</div>
+  return `<div style="margin-top:8px"><b>Duelo a ${d.horizon_h || 12} h</b><div class="exduel">${row('Tu', d.user.status, d.user.R)}${row('IA', d.ai.status, d.ai.R)}${row('Acaso (média long/short)', `long ${fRs(d.rnd.long)} · short ${fRs(d.rnd.short)}`, d.rnd.R)}</div>
     <span class="mut" style="font-size:12px">Um duelo não diz nada; o que conta é a média de dezenas. O acaso usa o teu stop e os teus alvos com o sentido ao calhas.</span></div>`;
 }
 
@@ -4208,7 +4211,7 @@ function duelHtml(d) {
 // moedas mexem juntas) e os da mesma moeda a menos de 10 dias.
 async function simBase() {
   if (ex.simDb) return ex.simDb;
-  const r = await fetch('data/similar.bin.gz?v=1'); if (!r.ok) throw new Error('base de situações em falta (' + r.status + ')');
+  const r = await fetch('data/similar.bin.gz?v=2'); if (!r.ok) throw new Error('base de situações em falta (' + r.status + ')');
   let buf = new Uint8Array(await r.arrayBuffer());
   if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), hl = dv.getUint32(0, true);
@@ -4239,7 +4242,7 @@ async function simGo() {
     }
     const K = 200, idx = Array.from(d.keys()).filter(i => isFinite(d[i])).sort((a, b) => d[a] - d[b]).slice(0, K);
     const mins = (arr, i) => Array.from({ length: 6 }, (_, j) => { const v = arr[i * 6 + j]; return v === 255 ? null : v * 5; });
-    const rows = idx.map(i => ({ i, z12: db.z[i], up: mins(db.up, i), dn: mins(db.dn, i) }));
+    const rows = idx.map(i => ({ i, zh: db.z[i], up: mins(db.up, i), dn: mins(db.dn, i) }));
     if (ex.gen !== gen) return;   // entretanto mudou de gráfico
     ex.sim = { f, a1, rows, ref: h1[h1.length - 1].c, db, now };
     simPaint();
@@ -4254,22 +4257,23 @@ function simPlanGeo() {
 }
 function simPaint() {
   const s = ex.sim; if (!s) { $('exSim').innerHTML = ''; return; }
-  const H = s.db.hdr, g = simPlanGeo(), st = AMX.simPlanStats(s.rows, g || { side: 'long', sAtr: 1, tAtr: 2, costR: 0 });
+  const H = s.db.hdr, hh = H.h || 12, kz = AMX.SCEN_K[hh] || 1, g = simPlanGeo(), st = AMX.simPlanStats(s.rows, { ...(g || { side: 'long', sAtr: 1, tAtr: 2, costR: 0 }), kScen: kz });
+  const bpc = k => Math.round((AMX.SCEN_BASES[hh] || AMX.SCEN_BASE)[k] * 100), base3 = `${bpc('alta')} / ${bpc('lateral')} / ${bpc('baixa')}`;
   const bar = (k, c) => `<i style="width:${(st.scen[k] || 0) * 100}%;background:${c}"></i>`;
-  const near = s.rows.slice(0, 6).map(r => { const t = new Date(s.db.hr[r.i] * 3600e3); return `${esc(H.coins[s.db.coin[r.i]].replace(/USDT$/, ''))} ${t.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })} <b class="${r.z12 >= 1 ? 'pos' : r.z12 <= -1 ? 'neg' : ''}">${r.z12 >= 0 ? '+' : ''}${fmt(r.z12, 1)} ATR</b>`; }).join(' · ');
+  const near = s.rows.slice(0, 6).map(r => { const t = new Date(s.db.hr[r.i] * 3600e3); return `${esc(H.coins[s.db.coin[r.i]].replace(/USDT$/, ''))} ${t.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })} <b class="${r.zh >= kz ? 'pos' : r.zh <= -kz ? 'neg' : ''}">${r.zh >= 0 ? '+' : ''}${fmt(r.zh, 1)} ATR</b>`; }).join(' · ');
   const ff = s.f;
   ex.simSum = { n: st.n, scen: st.scen, plan: g ? { kStop: st.kStop, kTgt: st.kTgt, meanR: st.meanR, seR: st.seR, win: st.win, rnd: st.rnd } : null, feat: ff };
   const stale = s.now !== ex.now, pc = k => fmt(st.scen[k] * 100, 0) + '%';
-  const line = `<div class="exsim1">🔎 Em ${st.n} momentos parecidos (${H.coins.length} moedas, ${new Date(H.from * 1000).getFullYear()}–2026), 12 h depois: <b class="pos">↗ ${pc('alta')}</b> · <b>→ ${pc('lateral')}</b> · <b class="neg">↘ ${pc('baixa')}</b> <span class="mut">(o normal é 29 / 41 / 30; isto não prevê, é só a referência)</span>${stale ? ' · <span class="mut">de antes de avançares</span> <button data-simre>atualizar</button>' : ''} <button data-simmore>${ex.simOpen ? 'menos' : 'detalhe'}</button></div>`;
+  const line = `<div class="exsim1">🔎 Em ${st.n} momentos parecidos (${H.coins.length} moedas, ${new Date(H.from * 1000).getFullYear()}–2026), ${hh} h depois: <b class="pos">↗ ${pc('alta')}</b> · <b>→ ${pc('lateral')}</b> · <b class="neg">↘ ${pc('baixa')}</b> <span class="mut">(o normal é ${base3}; isto não prevê, é só a referência)</span>${stale ? ' · <span class="mut">de antes de avançares</span> <button data-simre>atualizar</button>' : ''} <button data-simmore>${ex.simOpen ? 'menos' : 'detalhe'}</button></div>`;
   if (!ex.simOpen) { $('exSim').innerHTML = line; return; }
   $('exSim').innerHTML = line + `<div class="exout"><b>Situações parecidas</b> <span class="mut">· ${st.n} momentos mais próximos em ${H.coins.length} moedas (${new Date(H.from * 1000).getFullYear()}–mai/2026)</span>
     <div class="mut" style="font-size:12px;margin-top:4px">Agora: RSI 1h ${fmt(ff.rsi1h, 0)} · RSI 4h ${fmt(ff.rsi4h, 0)} · 24 h ${ff.ret24 >= 0 ? '+' : ''}${fmt(ff.ret24, 1)} ATR · 7 dias ${ff.ret7d >= 0 ? '+' : ''}${fmt(ff.ret7d, 1)} ATR(4h) · ${fmt(ff.pos20 * 100, 0)}% do intervalo de 20 velas 4h · volume 4h ×${fmt(Math.exp(ff.vol4), 1)} da mediana · volatilidade ×${fmt(Math.exp(ff.atrx), 1)}${ff.div4h ? ` · divergência ${ff.div4h > 0 ? 'de alta' : 'de baixa'} no 4h` : ''}</div>
-    <div style="margin-top:6px">12 h depois: ↗ alta <b>${fmt(st.scen.alta * 100, 0)}%</b> · → lateral <b>${fmt(st.scen.lateral * 100, 0)}%</b> · ↘ baixa <b>${fmt(st.scen.baixa * 100, 0)}%</b> <span class="mut">(histórico geral 29 / 41 / 30)</span></div>
+    <div style="margin-top:6px">${hh} h depois: ↗ alta <b>${fmt(st.scen.alta * 100, 0)}%</b> · → lateral <b>${fmt(st.scen.lateral * 100, 0)}%</b> · ↘ baixa <b>${fmt(st.scen.baixa * 100, 0)}%</b> <span class="mut">(histórico geral ${base3})</span></div>
     <div class="exsimb">${bar('alta', 'var(--green)')}${bar('lateral', 'var(--mut)')}${bar('baixa', 'var(--red)')}</div>
     ${g ? `<div>Com o teu plano (stop ≈ ${fmt(g.sAtr, 2)} ATR 1h → ${fmt(st.kStop, 1)}, alvo 1 ≈ ${fmt(g.tAtr, 2)} → ${fmt(st.kTgt, 1)}, ${esc(g.side)}): R médio <b class="${st.meanR > 0 ? 'pos' : 'neg'}">${fRs(st.meanR)}</b>${st.seR != null ? ` ± ${fmt(2 * st.seR, 2)}` : ''} · ${fmt(st.win * 100, 0)}% positivos · mesma geometria ao acaso <b>${fRs(st.rnd)}</b></div>`
       : '<div class="mut">Marca stop e alvo 1 e carrega outra vez para ver o teu plano aplicado a estes momentos.</div>'}
     <div class="mut" style="font-size:12px;margin-top:4px">Mais parecidas: ${near}</div>
-    <div class="mut" style="font-size:12px;margin-top:4px">Leitura honesta: num teste fora da amostra (3000 momentos, sem sobreposição no tempo) estas características não previram a direção a 12 h — o ganho sobre as frequências gerais foi ≈ 0. Usa isto como taxa de base (o que costuma acontecer com esta geometria neste tipo de mercado), não como sinal. Stop e alvo arredondados à grelha 0,5 / 1 / 1,5 / 2 / 3 / 4 ATR; entrada ao fecho; custos incluídos.</div></div>`;
+    <div class="mut" style="font-size:12px;margin-top:4px">Leitura honesta: num teste fora da amostra (3000 momentos, sem sobreposição no tempo) estas características não previram a direção a ${hh} h — o ganho sobre as frequências gerais foi ≈ 0${hh === 4 ? ' (−0,6% ± 1,3, com 2 erros-padrão)' : ''}. Usa isto como taxa de base (o que costuma acontecer com esta geometria neste tipo de mercado), não como sinal. Stop e alvo arredondados à grelha 0,5 / 1 / 1,5 / 2 / 3 / 4 ATR; entrada ao fecho; custos incluídos.</div></div>`;
 }
 
 function exExtra(o0) {
@@ -4301,12 +4305,14 @@ function mgClick(k) {
 }
 /* ── Analista IA (Lab) ─────────────────────────────────────────────────────────────────────────────────────────────
    Tira um snapshot do gráfico (com as velas em números de 4h, 1h, 15m e 5m), pede ao modelo uma leitura, 3 cenários para
-   as 12 h seguintes e um trade (ou nenhum), desenha os níveis no gráfico e depois acompanha o que aconteceu.
+   as 4 h seguintes (12 h até 26/12/2026) e um trade (ou nenhum), desenha os níveis no gráfico e depois acompanha o que aconteceu.
    Cada análise é guardada em cs_ai_calls no momento em que é feita; o resultado é preenchido depois (uma vez) e entra
-   na calibração: Brier dos cenários contra as frequências históricas (29/41/30) e R do trade com custos.
+   na calibração: Brier dos cenários contra as frequências históricas (28/44/28 a 4 h; 29/41/30 a 12 h) e R do trade com custos.
    Às cegas: moeda, data e escala escondidas do modelo (preços normalizados para último = 1000, também na imagem). */
 const AI_MODELS = { opus: 'Opus 5.6', sonnet: 'Sonnet 5.6', haiku: 'Haiku 5.5' };
-const AI_H = 12 * 3600;   // horizonte dos cenários e do trade (s)
+const AI_H = AMX.AI_HOURS * 3600;   // horizonte dos cenários e do trade (s): 4 h desde 26/12/2026
+const aiHs = thr => ((thr && thr.h) || 12) * 3600;   // horizonte de uma análise (as antigas, sem thr.h, eram a 12 h)
+const aiHl = thr => ((thr && thr.h) || 12) + ' h';
 const AI_LVL = { suporte: '--green', resistencia: '--red', liquidez: '--amber', invalidacao: '#a78bfa' };
 const raf2 = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 const sig = v => +(+v).toPrecision(6);
@@ -4383,7 +4389,7 @@ async function exAiPayload() {
     const tfs = ['240', '60', '15', '5'], got = await Promise.all(tfs.map(tf => tf === tf0 ? past0 : exFetch(sym, tf, 0, (now - AMX.TF[tf]) * 1000, 150)));
     const raw = Object.fromEntries(tfs.map((tf, i) => [tf, got[i].filter(c => c.t + AMX.TF[tf] <= now).slice(-150)]));
     const a1 = AMX.atr(raw['60']); if (!a1) throw new Error('sem velas de 1 h suficientes para o ATR');
-    const thr = { atr1h: a1, up: ref + a1, dn: ref - a1 };
+    const kz = AMX.SCEN_K[AMX.AI_HOURS], thr = { atr1h: a1, up: ref + kz * a1, dn: ref - kz * a1, h: AMX.AI_HOURS, k: kz };
     const series = {}, feats = { rsi14: {}, vol_x_mediana: {} };
     for (const tf of tfs) {
       if (raw[tf].length < 20) continue;
@@ -4397,37 +4403,38 @@ async function exAiPayload() {
 /* ── Tu contra as 3 IAs ─────────────────────────────────────────────────────────────────────────────────────────────
    Ao jogar um trade, o mesmo gráfico (imagem e velas no momento da decisão, às cegas) vai para o Opus, o Sonnet e o Haiku
    em paralelo. Os modelos não veem o teu plano; ele fica registado com cada análise (user_plan) antes de se saber o
-   resultado. Cada análise é pontuada nas 12 h seguintes, e o teu plano também é resolvido nessas mesmas 12 h, para
+   resultado. Cada análise é pontuada nas 4 h seguintes, e o teu plano também é resolvido nessas mesmas 4 h, para
    comparar no mesmo horizonte. As respostas só aparecem quando o teu trade acaba, para não influenciarem a gestão. */
-const TRIO = ['opus', 'sonnet', 'haiku'];
+const TRIO = ['opus', 'sonnet', 'haiku'];   // ordem de apresentação; o Opus só entra quando pedido no passo 3 (antes do resultado)
 const trioOn = () => store.get('ex_trio', true);
 async function trioStart() {
   if (!trioOn() || ex.live || ex.revisit || ex.trio || !ex.past.length) return;
   const plan = exPlanObj(), key = (crypto.randomUUID && crypto.randomUUID()) || ('t' + Date.now() + Math.random().toString(36).slice(2));
-  const trio = ex.trio = { key, sym: ex.sym, plan, seenAi: !!ex.ai, calls: {}, err: null };
-  TRIO.forEach(m => { trio.calls[m] = { st: 'a preparar' }; });
+  const models = TRIO.filter(m => m !== 'opus' || ex.trioOpus);
+  const trio = ex.trio = { key, sym: ex.sym, plan, seenAi: !!ex.ai, calls: {}, err: null, models };
+  models.forEach(m => { trio.calls[m] = { st: 'a preparar' }; });
   let P;
-  try { P = await exAiPayload(); } catch (e) { trio.err = e.message; TRIO.forEach(m => { trio.calls[m] = { st: 'erro', err: e.message }; }); trioPaint(); return; }
+  try { P = await exAiPayload(); } catch (e) { trio.err = e.message; models.forEach(m => { trio.calls[m] = { st: 'erro', err: e.message }; }); trioPaint(); return; }
   Object.assign(trio, P.ctx);
   const up = { ...plan, lev: ex.lev, tags: [...ex.tags], notes: ex.notes.slice(0, 500), trio_key: key, seen_ai: trio.seenAi };
   const barsP = aiBars(trio.sym, trio.now).catch(() => null);
-  for (const m of TRIO) {
+  for (const m of models) {
     trio.calls[m] = { st: 'a ler' };
     amPost('cs-vision', { action: 'analyze', model: m, ...P.payload, user_plan: up }, 170000)
       .then(async d => {
         const c = trio.calls[m]; Object.assign(c, { st: 'lido', id: d.id, res: d.analysis, cost: d.cost_usd, served: d.model_served });
         const b = await barsP; if (!b || !b.ok) { c.st = 'sem velas'; return; }
-        const out = aiScore({ res: d.analysis, thr: trio.thr, ref: trio.ref, now: trio.now }, b.w);
-        out.user12 = trioUser12(trio, b.w); c.out = out; c.st = 'ok';
+        const out = aiScore({ res: d.analysis, thr: d.thr || trio.thr, ref: trio.ref, now: trio.now }, b.w);
+        out.user_h = trioUserH(trio, b.w); c.out = out; c.st = 'ok';
         await amPost('cs-vision', { action: 'resolve', id: d.id, outcome: out }, 20000).catch(() => {});
       })
       .catch(e => { Object.assign(trio.calls[m], { st: 'erro', err: e.message }); })
-      .finally(() => { if (ex.trio === trio) trioPaint(); if (TRIO.every(k => !['a ler', 'lido'].includes(trio.calls[k].st))) aiListLoad(); });
+      .finally(() => { if (ex.trio === trio) trioPaint(); if (models.every(k => !['a ler', 'lido'].includes(trio.calls[k].st))) aiListLoad(); });
   }
   trioPaint();
 }
-// O teu plano nas mesmas 12 h que as IAs (fecho a mercado às 12 h) e o acaso com a mesma geometria.
-function trioUser12(trio, w) {
+// O teu plano nas mesmas 4 h que as IAs (fecho a mercado às 4 h) e o acaso com a mesma geometria.
+function trioUserH(trio, w) {
   const o = { fillBars: w.length, maxBars: 1e9, closeAtEnd: true }, u = AMX.resolve(w, trio.plan, o), rnd = AMX.randomBench(w, trio.plan, trio.ref, o);
   return { status: u.status, R: u.R, rnd: rnd.R };
 }
@@ -4436,25 +4443,25 @@ function trioPaint() {
   if (!t || ex.step !== 3) { el.innerHTML = ''; return; }
   const lab = m => AI_MODELS[m];
   if (!ex.out) {   // trade ainda a decorrer: só o estado, sem o conteúdo
-    const st = TRIO.map(m => { const c = t.calls[m]; return `${lab(m)} ${c.st === 'erro' ? '<span class="neg">falhou</span>' : ['lido', 'ok', 'sem velas'].includes(c.st) ? '✓' : '…'}`; }).join(' · ');
-    el.innerHTML = `<div class="exout mut" style="font-size:12.5px">As 3 IAs estão a ler este gráfico às cegas, sem ver o teu plano: ${st}. A comparação aparece quando o teu trade acabar.</div>`;
+    const st = t.models.map(m => { const c = t.calls[m]; return `${lab(m)} ${c.st === 'erro' ? '<span class="neg">falhou</span>' : ['lido', 'ok', 'sem velas'].includes(c.st) ? '✓' : '…'}`; }).join(' · ');
+    el.innerHTML = `<div class="exout mut" style="font-size:12.5px">${t.models.length === 3 ? 'As 3 IAs estão' : 'O Sonnet e o Haiku estão'} a ler este gráfico às cegas, sem ver o teu plano: ${st}. A comparação aparece quando o teu trade acabar.</div>`;
     return;
   }
-  const u = TRIO.map(m => t.calls[m].out && t.calls[m].out.user12).find(Boolean);
+  const u = t.models.map(m => t.calls[m].out && t.calls[m].out.user_h).find(Boolean);
   const rR = (st, R) => st === 'sem trade' || st === 'sem entrada' || R == null ? 0 : R;
   const cell = (st, R) => `<div class="mut">${esc(st || '')}</div><div class="num"><b class="${R > 0 ? 'pos' : R < 0 ? 'neg' : ''}">${fRs(R)}</b></div>`;
   const rows = [`<div><b>Tu</b> <span class="mut">resultado real</span></div>${cell(ex.out.status, ex.out.R)}<div></div>`];
-  if (u) rows.push(`<div><b>Tu</b> <span class="mut">nas mesmas 12 h</span></div>${cell(u.status, rR(u.status, u.R))}<div></div>`);
-  for (const m of TRIO) {
+  if (u) rows.push(`<div><b>Tu</b> <span class="mut">nas mesmas ${AMX.AI_HOURS} h</span></div>${cell(u.status, rR(u.status, u.R))}<div></div>`);
+  for (const m of t.models) {
     const c = t.calls[m];
     if (c.st === 'erro') { rows.push(`<div><b>${lab(m)}</b></div><div class="neg" style="grid-column:span 3;font-size:12px">${esc(c.err || 'falhou')}</div>`); continue; }
-    if (!c.out) { rows.push(`<div><b>${lab(m)}</b></div><div class="mut" style="grid-column:span 3">${c.st === 'sem velas' ? 'faltam velas de 5 min nestas 12 h' : 'a ler…'}</div>`); continue; }
+    if (!c.out) { rows.push(`<div><b>${lab(m)}</b></div><div class="mut" style="grid-column:span 3">${c.st === 'sem velas' ? `faltam velas de 5 min nestas ${AMX.AI_HOURS} h` : 'a ler…'}</div>`); continue; }
     const tr = c.res.trade, o = c.out, st = o.trade.status, p = aiPlan(tr);
     const desc = tr.acao === 'sem_trade' ? 'sem trade' : `${tr.acao} ${p && p.type === 'limite' ? 'limite ' + pxFmt(p.entry) : 'a mercado'} · stop ${pxFmt(tr.stop)}${tr.setup ? ' · ' + esc(tr.setup) : ''}`;
     rows.push(`<div><b>${lab(m)}</b> <span class="mut" style="font-size:11.5px">${desc}</span><div class="mut" style="font-size:11px">cenários: ${esc(o.real)} tinha ${fmt(o.pReal * 100, 0)}% · Brier ${fmt(o.brier, 2)} (base ${fmt(o.brierBase, 2)})</div></div>${cell(st, rR(st, o.trade.R))}<div></div>`);
   }
   if (u && u.rnd != null) rows.push(`<div><b>Acaso</b> <span class="mut">o teu stop e alvos, sentido ao calhas</span></div><div></div><div class="num"><b class="${u.rnd > 0 ? 'pos' : u.rnd < 0 ? 'neg' : ''}">${fRs(u.rnd)}</b></div><div></div>`);
-  el.innerHTML = `<div class="exout"><b>Tu contra as 3 IAs</b> <span class="mut">· mesmo gráfico, às cegas · as IAs fecham às 12 h</span>
+  el.innerHTML = `<div class="exout"><b>Tu contra as IAs</b> <span class="mut">· mesmo gráfico, às cegas · as IAs fecham às ${AMX.AI_HOURS} h</span>
     <div class="exduel" style="grid-template-columns:minmax(0,1fr) auto auto 0">${rows.join('')}</div>
     <span class="mut" style="font-size:12px">${t.seenAi ? '<b>Viste a leitura de uma IA antes de decidir</b>: este gráfico fica fora da comparação limpa. ' : ''}Um gráfico não diz nada; o resumo de todos está em baixo, na calibração do analista IA.</span></div>`;
 }
@@ -4471,7 +4478,7 @@ async function exAiExt(file) {
   } catch (e) { $('exAiOut').innerHTML = `<div class="exout neg">A análise falhou: ${esc(e.message)}</div>`; }
 }
 async function exLive() {
-  const v = await dialog({ title: 'Análise ao vivo', text: 'Moeda (futuro perpétuo USDT). O resultado fica pronto 12 h depois e é calculado quando voltares ao Lab.', input: ex.live ? ex.sym : 'BTCUSDT', ok: 'Carregar', max: 24 });
+  const v = await dialog({ title: 'Análise ao vivo', text: 'Moeda (futuro perpétuo USDT). O resultado fica pronto 4 h depois e é calculado quando voltares ao Lab.', input: ex.live ? ex.sym : 'BTCUSDT', ok: 'Carregar', max: 24 });
   if (v == null) return;
   const sym = String(v).trim().toUpperCase(), S = sym.endsWith('USDT') ? sym : sym + 'USDT';
   if (!/^[A-Z0-9]{2,20}USDT$/.test(S)) { $('exTitle').textContent = 'Moeda inválida.'; return; }
@@ -4494,9 +4501,9 @@ function aiLinesPaint() {
     if (p.type === 'limite') add(p.entry, cv('--blue'), 'IA entrada', 1);
     add(p.stop, cv('--red'), 'IA stop', 1); p.tps.forEach((t, i) => add(t.px, cv('--green'), 'IA alvo ' + (i + 1), 1));
   }
-  if (a.out) { add(a.thr.up, cv('--mut'), '12 h: alta ≥', 3); add(a.thr.dn, cv('--mut'), '12 h: baixa ≤', 3); }
+  if (a.out) { add(a.thr.up, cv('--mut'), aiHl(a.thr) + ': alta ≥', 3); add(a.thr.dn, cv('--mut'), aiHl(a.thr) + ': baixa ≤', 3); }
 }
-// Resultado de uma análise: cenário às 12 h e o trade resolvido em velas de 5 min (w = velas de 5 min de t_dec a t_dec + 12 h).
+// Resultado de uma análise: cenário ao horizonte dela (4 h; 12 h nas antigas) e o trade resolvido em velas de 5 min (w = velas de 5 min de t_dec ao horizonte).
 function aiScore(a, w) {
   const probs = Object.fromEntries((a.res.cenarios || []).map(c => [c.nome, c.prob]));
   const sc = AMX.scoreScen(probs, a.thr, w[w.length - 1].c);
@@ -4505,24 +4512,24 @@ function aiScore(a, w) {
   if (!p) trade = { status: 'sem trade', R: 0 };
   else if (err) trade = { status: 'sem trade', R: 0, invalid: err };
   else {
-    const o = AMX.resolve(w, p, { fillBars: Math.max(1, Math.round((a.res.trade.validade_h || 4) * 12)), maxBars: 1e9, closeAtEnd: true });
+    const o = AMX.resolve(w, p, { fillBars: Math.max(1, Math.round((a.res.trade.validade_h || 2) * 12)), maxBars: 1e9, closeAtEnd: true });
     trade = { status: o.status, R: o.R, gross: o.gross, mfeR: o.mfeR, maeR: o.maeR, fill: o.fill, fillT: o.fillT, exitT: o.exitT, riskPct: o.riskPct, ambig: o.ambig, legs: o.legs };
   }
-  return { ...sc, horizon_h: 12, trade };
+  return { ...sc, horizon_h: (a.thr && a.thr.h) || 12, trade };
 }
-async function aiBars(sym, now) {
+async function aiBars(sym, now, hs = AI_H) {
   const b = await exFetch(sym, '5', now * 1000, (now + 999 * 300) * 1000, 1000);
-  const all = b.filter(c => c.t >= now), w = all.filter(c => c.t < now + AI_H);
-  return { all, w, ok: w.length >= 140 && w[w.length - 1].t >= now + AI_H - 600 };
+  const all = b.filter(c => c.t >= now), w = all.filter(c => c.t < now + hs);
+  return { all, w, ok: w.length >= Math.floor(hs / 300 * 0.97) && w[w.length - 1].t >= now + hs - 600 };
 }
-// Revela as 12 h seguintes no gráfico e regista o resultado (só no histórico; ao vivo resolve-se quando as 12 h passarem).
+// Revela as horas seguintes no gráfico e regista o resultado (só no histórico; ao vivo resolve-se quando o horizonte passar).
 async function exAiReveal(stored) {
   const a = ex.ai; if (!a || a.mode === 'ext' || ex.busy) return;
   ex.busy = true; exStop();
   const btn = $('exAiRev'); if (btn) { btn.disabled = true; btn.textContent = 'A revelar…'; }
   try {
-    const { w, ok } = await aiBars(a.sym, a.now);
-    if (!ok) throw new Error(a.mode === 'live' ? 'ainda não passaram 12 h' : 'faltam velas de 5 min nestas 12 h');
+    const hs = aiHs(a.thr), { w, ok } = await aiBars(a.sym, a.now, hs);
+    if (!ok) throw new Error(a.mode === 'live' ? `ainda não passaram ${aiHl(a.thr)}` : `faltam velas de 5 min nestas ${aiHl(a.thr)}`);
     const out = stored || aiScore(a, w);
     if (!stored) { await amPost('cs-vision', { action: 'resolve', id: a.id, outcome: out }, 20000); }
     a.out = out;
@@ -4532,18 +4539,18 @@ async function exAiReveal(stored) {
       du.duel.ai = { status: t.status, R: t.status === 'sem trade' ? 0 : t.R };
       const u = du.u;
       ex.out = { status: u.status, R: u.R, gross: u.gross, mfeR: u.mfeR, maeR: u.maeR, fill: u.fill, fillT: u.fillT, exitT: u.exitT, riskPct: u.riskPct, ambig: u.ambig, legs: u.legs,
-        rtf: '5', ai: true, duel: du.duel, mode: 'duelo', horizonT: a.now + AI_H, showTo: Math.max(a.now + AI_H, u.exitT || 0) + 12 * S };
+        rtf: '5', ai: true, duel: du.duel, mode: 'duelo', horizonT: a.now + hs, horizonH: hs / 3600, showTo: Math.max(a.now + hs, u.exitT || 0) + 12 * S };
       ex.duel = null;
     } else if (p && !t.invalid) { const r6 = v => v == null ? null : sig(v); ex.plan = { side: p.side, type: p.type, entry: r6(p.entry), stop: r6(p.stop), tp1: p.tps[0] ? r6(p.tps[0].px) : null, tp2: p.tps[1] ? r6(p.tps[1].px) : null, be: p.be }; }
-    if (!du) ex.out = { ...(t.status === 'sem trade' ? { status: 'sem trade', R: null, legs: [] } : t), rtf: '5', ai: true, horizonT: a.now + AI_H,
-      showTo: Math.max(a.now + AI_H, t.exitT || 0) + 12 * S, mfeR: t.mfeR || 0, maeR: t.maeR || 0 };
+    if (!du) ex.out = { ...(t.status === 'sem trade' ? { status: 'sem trade', R: null, legs: [] } : t), rtf: '5', ai: true, horizonT: a.now + hs, horizonH: hs / 3600,
+      showTo: Math.max(a.now + hs, t.exitT || 0) + 12 * S, mfeR: t.mfeR || 0, maeR: t.maeR || 0 };
     if (!ex.fut.length || ex.fut[ex.fut.length - 1].t < ex.out.showTo) { try { await exLoadTf(ex.tf); } catch (e) {} }
     exPaint(false); exPlanPaint(); if (du || t.status !== 'sem trade') exOutPaint(); else $('exOut').innerHTML = '';
     if (du) exSave();
     aiLinesPaint(); exAiPaint(); if (!stored) aiListLoad();
     const n = ex.past.length + ex.fut.filter(c => c.t <= ex.out.showTo).length;
     ex.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 160), to: n + 6 });
-  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '⏭ Só ver o que aconteceu (12 h)'; } $('exAiOut').insertAdjacentHTML('beforeend', `<div class="exout neg">${esc(e.message)}</div>`); }
+  } catch (e) { if (btn) { btn.disabled = false; btn.textContent = `⏭ Só ver o que aconteceu (${aiHl(a.thr)})`; } $('exAiOut').insertAdjacentHTML('beforeend', `<div class="exout neg">${esc(e.message)}</div>`); }
   finally { ex.busy = false; }
 }
 function exAiPaint() {
@@ -4559,17 +4566,17 @@ function exAiPaint() {
     </div>${p.be ? '<div class="mut" style="font-size:12px">Stop para a entrada depois do 1.º alvo.</div>' : ''}
     ${err ? `<div class="exout neg">Plano inválido (${esc(err)}): conta como sem trade.</div>` : ''}` : '';
   const scen = (r.cenarios || []).map(c => {
-    const base = AMX.SCEN_BASE[c.nome] * 100, real = o && o.real === c.nome;
+    const base = AMX.scenBase(a.thr)[c.nome] * 100, real = o && o.real === c.nome;
     const lim = a.thr ? (c.nome === 'alta' ? `fecho ≥ ${pxFmt(a.thr.up)}` : c.nome === 'baixa' ? `fecho ≤ ${pxFmt(a.thr.dn)}` : `entre ${pxFmt(a.thr.dn)} e ${pxFmt(a.thr.up)}`) : '';
     return `<div class="aisc${real ? ' real' : ''}"><div class="aisch"><b>${c.nome === 'alta' ? '↗ Alta' : c.nome === 'baixa' ? '↘ Baixa' : '→ Lateral'}</b><span class="mut">${esc(lim)}</span><b>${fmt(c.prob, 0)}%</b></div>
       <div class="aibar"><i style="width:${Math.min(100, c.prob)}%;background:${c.nome === 'alta' ? 'var(--green)' : c.nome === 'baixa' ? 'var(--red)' : 'var(--mut)'}"></i><s style="left:${base}%" title="Frequência histórica: ${fmt(base, 0)}%"></s></div>
       <div class="mut" style="font-size:12px">${esc(c.caminho)}${c.gatilho ? ` <b>Gatilho:</b> ${esc(c.gatilho)}` : ''}${real ? ' <b class="pos">← aconteceu</b>' : ''}</div></div>`;
   }).join('');
-  const res = o ? `<div class="exout"><b>Às 12 h: ${esc(o.real)}</b> · fecho ${pxFmt(o.c12)} · a IA dava ${fmt(o.pReal * 100, 0)}% a este cenário (histórico ${fmt(AMX.SCEN_BASE[o.real] * 100, 0)}%)
+  const res = o ? `<div class="exout"><b>Às ${aiHl(a.thr)}: ${esc(o.real)}</b> · fecho ${pxFmt(o.c12)} · a IA dava ${fmt(o.pReal * 100, 0)}% a este cenário (histórico ${fmt(AMX.scenBase(a.thr)[o.real] * 100, 0)}%)
       <br><span class="mut">Brier ${fmt(o.brier, 3)} vs ${fmt(o.brierBase, 3)} das frequências (${o.brier < o.brierBase ? '<b class="pos">melhor</b>' : '<b class="neg">pior</b>'}, menos é melhor) · trade: <b class="${o.trade.R > 0 ? 'pos' : o.trade.R < 0 ? 'neg' : ''}">${esc(o.trade.status)}${o.trade.status !== 'sem trade' && o.trade.R != null ? ' ' + fR2(o.trade.R) : ''}</b>${o.trade.invalid ? ' (plano inválido)' : ''}</span></div>` : '';
   const act = a.mode === 'ext' ? '<div class="mut" style="font-size:12px">Imagem externa: não há velas para acompanhar, por isso não entra na calibração.</div>'
-    : o ? '' : a.mode === 'live' ? `<div class="mut" style="font-size:12px">Ao vivo: o resultado é calculado a partir de ${new Date((a.now + AI_H) * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}, quando voltares ao Lab.</div>`
-    : ex.duel ? '' : `<div class="exact">${p && !err && !ex.out && !ex.mg ? '<button class="btn" id="exUseAi">Usar este plano →</button>' : ''}<button class="pill" id="exAiRev">⏭ Só ver o que aconteceu (12 h)</button></div>`;
+    : o ? '' : a.mode === 'live' ? `<div class="mut" style="font-size:12px">Ao vivo: o resultado é calculado a partir de ${new Date((a.now + aiHs(a.thr)) * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}, quando voltares ao Lab.</div>`
+    : ex.duel ? '' : `<div class="exact">${p && !err && !ex.out && !ex.mg ? '<button class="btn" id="exUseAi">Usar este plano →</button>' : ''}<button class="pill" id="exAiRev">⏭ Só ver o que aconteceu (${aiHl(a.thr)})</button></div>`;
   $('exAiOut').innerHTML = `<div class="aicard">
     <div class="aihd2"><span class="aidir ${dir[1]}">${dir[0]}</span><div style="flex:1;min-width:0"><b>${esc(t.setup || (t.acao === 'sem_trade' ? 'Sem entrada clara' : ''))}</b>
       <div class="mut" style="font-size:12px">${esc(AI_MODELS[Object.keys(AI_MODELS).find(k => a.model.includes(k)) || ''] || a.model)} · ${a.cost != null ? fmt(+a.cost, 3) + ' $' : ''}${a.mode === 'ext' ? ' · imagem externa' : a.mode === 'live' ? ' · ao vivo' : ''}</div></div>
@@ -4578,11 +4585,11 @@ function exAiPaint() {
     ${t.porque ? `<p class="aitx"><b>Porquê:</b> ${esc(t.porque)}</p>` : ''}${t.invalidacao ? `<p class="aitx"><b>Invalidação:</b> ${esc(t.invalidacao)}</p>` : ''}
     <p class="aitx">${esc(r.resumo)}</p>${r.estrutura ? `<p class="aitx mut">${esc(r.estrutura)}</p>` : ''}
     ${(r.pontos || []).length ? `<div class="aipts">${r.pontos.map(x => `<div><i class="w-${esc(x.peso)}"></i><b>${esc(x.titulo)}</b> ${esc(x.texto)}</div>`).join('')}</div>` : ''}
-    <div class="aiscs"><div class="mut" style="font-size:12px;margin-bottom:4px">Próximas 12 h · o traço marca a frequência histórica</div>${scen}</div>
+    <div class="aiscs"><div class="mut" style="font-size:12px;margin-bottom:4px">Próximas ${aiHl(a.thr)} · o traço marca a frequência histórica</div>${scen}</div>
     ${(r.riscos || []).length ? `<div class="mut" style="font-size:12px"><b>Riscos:</b> ${r.riscos.map(esc).join(' · ')}</div>` : ''}
     ${res}${act}</div>`;
 }
-// Lista e calibração. Ao carregar, resolve as análises que já passaram as 12 h e ainda não têm resultado (todas contam).
+// Lista e calibração. Ao carregar, resolve as análises que já passaram o horizonte (4 h; 12 h nas antigas) e ainda não têm resultado (todas contam).
 async function aiListLoad() {
   try {
     const d = await amPost('cs-vision', { action: 'list' }, 20000); ex.aiList = d.calls || [];
@@ -4590,13 +4597,18 @@ async function aiListLoad() {
   } catch (e) { $('exAiList').innerHTML = `<div class="empty">Não foi possível carregar as análises: ${esc(e.message)}</div>`; }
 }
 async function aiResolveDue() {
-  const due = (ex.aiList || []).filter(c => !c.outcome && c.mode !== 'ext' && c.t_dec && Date.parse(c.t_dec) / 1000 + AI_H + 600 < Date.now() / 1000 && !(ex.ai && ex.ai.id === c.id));
+  const busy = new Set(ex.trio ? Object.values(ex.trio.calls).map(c => c.id).filter(Boolean) : []);   // a comparação em curso pontua as suas
+  const due = (ex.aiList || []).filter(c => !c.outcome && c.mode !== 'ext' && c.t_dec && Date.parse(c.t_dec) / 1000 + aiHs(c.thr) + 600 < Date.now() / 1000 && !(ex.ai && ex.ai.id === c.id)
+    && !busy.has(c.id) && !(ex.trio && c.user_plan && c.user_plan.trio_key === ex.trio.key));
   let n = 0;
   for (const c of due.slice(0, 8)) {
     try {
       const a = { res: c.analysis, thr: c.thr, ref: c.ref_px, now: Date.parse(c.t_dec) / 1000 };
-      const { w, ok } = await aiBars(c.symbol, a.now); if (!ok) continue;
-      await amPost('cs-vision', { action: 'resolve', id: c.id, outcome: aiScore(a, w) }, 20000); n++;
+      const { w, ok } = await aiBars(c.symbol, a.now, aiHs(c.thr)); if (!ok) continue;
+      const out = aiScore(a, w), up = c.user_plan;
+      // análise de uma comparação que ficou por pontuar (app fechada a meio): o plano do utilizador nas mesmas horas
+      if (up && up.trio_key && up.side && Number.isFinite(up.stop) && Array.isArray(up.tps)) { try { out.user_h = trioUserH({ plan: up, ref: c.ref_px }, w); } catch (e) {} }
+      await amPost('cs-vision', { action: 'resolve', id: c.id, outcome: out }, 20000); n++;
     } catch (e) {}
   }
   if (n) { const d = await amPost('cs-vision', { action: 'list' }, 20000).catch(() => null); if (d) { ex.aiList = d.calls || []; aiListPaint(); } }
@@ -4605,26 +4617,26 @@ function aiListPaint() {
   const L = ex.aiList || [];
   if (!L.length) { $('exAiList').innerHTML = '<div class="empty">Sem análises da IA. Cada análise fica registada antes de se saber o resultado; a calibração precisa de umas 100 a 200 para dizer alguma coisa.</div>'; return; }
   const scored = L.filter(c => c.outcome), cost = L.reduce((s, c) => s + (+c.cost_usd || 0), 0);
-  const line = (lab, xs) => { const s = AMX.aiSummary(xs); if (!s.n) return ''; const sk = s.skill;
+  const line = (lab, xs, h = AMX.AI_HOURS) => { const s = AMX.aiSummary(xs, h); if (!s.n) return ''; const sk = s.skill;
     return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto auto"><div><b>${esc(lab)}</b> <span class="mut">${s.n} pontuadas</span></div>
       <div class="num">skill <b class="${sk > 0 ? 'pos' : sk < 0 ? 'neg' : ''}">${sk != null ? (sk >= 0 ? '+' : '') + fmt(sk * 100, 1) + '%' : '—'}</b>${s.gainSe != null ? `<span class="mut"> ±${fmt(2 * s.gainSe / s.brierBase * 100, 1)}</span>` : ''}</div>
       <div class="num">mais provável certo <b>${fmt(s.topHit * 100, 0)}%</b></div>
       <div class="num">trades ${s.closed}: <b class="${s.meanR > 0 ? 'pos' : s.meanR < 0 ? 'neg' : ''}">${fR2(s.meanR)}</b>${s.seR != null ? `<span class="mut"> ±${fmt(2 * s.seR, 2)}</span>` : ''}</div></div>`; };
   const byModel = [...new Set(scored.map(c => c.model))];
   const T = AMX.trioSummary(L), sgn = v => v == null ? '—' : (v >= 0 ? '+' : '−') + fmt(Math.abs(v), 2);
-  const trio = T.charts ? `<div class="exhd" style="margin-top:6px"><b>Tu contra as 3 IAs</b><span class="mut">${T.charts} ${T.charts === 1 ? 'gráfico' : 'gráficos'} · tu nas mesmas 12 h: <b class="${T.user.meanR > 0 ? 'pos' : T.user.meanR < 0 ? 'neg' : ''}">${fR2(T.user.meanR)}</b>${T.user.seR != null ? ' ± ' + fmt(2 * T.user.seR, 2) : ''}${T.rnd.meanR != null ? ` · acaso ${fR2(T.rnd.meanR)}` : ''}</span></div>
+  const trio = T.charts ? `<div class="exhd" style="margin-top:6px"><b>Tu contra as IAs</b><span class="mut">${T.charts} ${T.charts === 1 ? 'gráfico' : 'gráficos'} · tu nas mesmas ${AMX.AI_HOURS} h: <b class="${T.user.meanR > 0 ? 'pos' : T.user.meanR < 0 ? 'neg' : ''}">${fR2(T.user.meanR)}</b>${T.user.seR != null ? ' ± ' + fmt(2 * T.user.seR, 2) : ''}${T.rnd.meanR != null ? ` · acaso ${fR2(T.rnd.meanR)}` : ''}</span></div>
     ${TRIO.map(m => { const x = T.models[m]; if (!x.n) return ''; const sig2 = x.diffSe != null && Math.abs(x.diff) > 2 * x.diffSe;
       return `<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto auto"><div><b>${esc(AI_MODELS[m])}</b> <span class="mut">${x.n} ${x.n === 1 ? 'gráfico' : 'gráficos'} · ${x.noTrade} sem trade</span></div>
         <div class="num">R médio <b class="${x.aiR > 0 ? 'pos' : x.aiR < 0 ? 'neg' : ''}">${fR2(x.aiR)}</b></div>
         <div class="num">IA − tu <b class="${x.diff > 0 ? 'pos' : x.diff < 0 ? 'neg' : ''}">${sgn(x.diff)} R</b>${x.diffSe != null ? `<span class="mut"> ±${fmt(2 * x.diffSe, 2)}</span>` : ''}${sig2 ? ' <b>*</b>' : ''}</div>
         <div class="num">cenários: skill <b class="${x.skill > 0 ? 'pos' : x.skill < 0 ? 'neg' : ''}">${x.skill != null ? (x.skill >= 0 ? '+' : '') + fmt(x.skill * 100, 1) + '%' : '—'}</b></div></div>`; }).join('')}
-    <div class="exinfo">Mesmos gráficos, mesmo horizonte (12 h, fecho a mercado). "IA − tu" positivo quer dizer que o modelo fez mais R do que tu nesses gráficos; ± = 2 erros-padrão; <b>*</b> = diferença maior do que o erro. Sem trade conta 0 R. Ficam de fora os gráficos em que viste uma IA antes de decidir. Com menos de ~50 gráficos isto é ruído.</div>` : '';
+    <div class="exinfo">Mesmos gráficos, mesmo horizonte (${AMX.AI_HOURS} h, fecho a mercado). "IA − tu" positivo quer dizer que o modelo fez mais R do que tu nesses gráficos; ± = 2 erros-padrão; <b>*</b> = diferença maior do que o erro. Sem trade conta 0 R. Ficam de fora os gráficos em que viste uma IA antes de decidir. Com menos de ~50 gráficos isto é ruído.</div>` : '';
   $('exAiList').innerHTML = `<div class="exhd"><b>Calibração do analista IA</b><span class="mut">${L.length} análises · ${scored.length} pontuadas · gasto ${fmt(cost, 2)} $</span></div>
-    <div class="exinfo">Skill = quanto o Brier da IA é melhor do que dizer sempre 29/41/30 (positivo é bom; ± = 2 erros-padrão). “Mais provável certo” compara com 41% de dizer sempre “lateral”.
+    <div class="exinfo">Cenários a ${AMX.AI_HOURS} h (alta/baixa = fecho a mais de ${String(AMX.SCEN_K[AMX.AI_HOURS]).replace('.', ',')} ATR do 1h). Skill = quanto o Brier da IA é melhor do que dizer sempre ${['alta', 'lateral', 'baixa'].map(k => Math.round(AMX.SCEN_BASE[k] * 100)).join('/')} (positivo é bom; ± = 2 erros-padrão). “Mais provável certo” compara com ${Math.round(AMX.SCEN_BASE.lateral * 100)}% de dizer sempre “lateral”. As análises de antes de 26/12, a 12 h, ficam numa linha à parte.
       Trades em R líquido de custos; uma entrada ao acaso dá ≈ 0 R bruto. Com menos de ~100 análises, nada disto é conclusivo.</div>
-    ${trio}${line('Todas', scored)}${byModel.length > 1 ? byModel.map(m => line(AI_MODELS[Object.keys(AI_MODELS).find(k => m.includes(k))] || m, scored.filter(c => c.model === m))).join('') : ''}
+    ${trio}${line('Todas', scored)}${byModel.length > 1 ? byModel.map(m => line(AI_MODELS[Object.keys(AI_MODELS).find(k => m.includes(k))] || m, scored.filter(c => c.model === m))).join('') : ''}${line('Antigas, a 12 h', scored, 12)}
     ${L.slice(0, 60).map(c => { const o = c.outcome, r = c.analysis || {}, top = (r.cenarios || []).reduce((a, x) => (!a || x.prob > a.prob ? x : a), null), t = r.trade || {};
-      const due = c.t_dec ? new Date(Date.parse(c.t_dec) + AI_H * 1000) : null, hideSym = c.blind && !o;
+      const due = c.t_dec ? new Date(Date.parse(c.t_dec) + aiHs(c.thr) * 1000) : null, hideSym = c.blind && !o;
       return `<div class="exrow" data-aiopen="${c.id}" style="cursor:${c.mode === 'ext' ? 'default' : 'pointer'}"><div><b>${esc(c.mode === 'ext' ? 'Imagem' : hideSym ? 'Às cegas' : (c.symbol || '').replace(/USDT$/, ''))}</b>
         <span class="mut">${esc(AI_MODELS[Object.keys(AI_MODELS).find(k => (c.model || '').includes(k))] || c.model)} · ${c.mode === 'live' ? 'ao vivo' : c.mode === 'hist' ? 'histórico' : 'externa'} · ${new Date(c.created_at).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' })}</span>
         <div class="mut" style="font-size:11px">${esc(t.acao === 'sem_trade' ? 'sem trade' : (t.acao || '') + ' · ' + (t.setup || ''))}${top ? ` · ${esc(top.nome)} ${fmt(top.prob, 0)}%` : ''}</div></div>
