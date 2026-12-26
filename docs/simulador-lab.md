@@ -272,3 +272,7 @@ Cada leitura (sozinha ou na comparação "tu contra as IAs") leva agora **5 imag
 - Não conta como "tempos vistos" do utilizador (`tfs_seen` continua a medir só o que tu abriste).
 - Servidor (`cs-vision`): campo novo `images: [{ tf, media_type, data }]` (até 6); cada imagem vai ao modelo precedida do nome do tempo gráfico. Clientes antigos que só mandam `image` continuam a funcionar.
 - Custo: ≈ +7 mil tokens de entrada por leitura (≈ +0,04 $ no Opus, +0,02 $ no Sonnet, ~0 no Haiku). O custo de cada leitura continua a aparecer no resultado.
+
+## Só a IA mais barata por defeito (desde 27 dez 2026)
+
+Para poupar saldo, a comparação em cada trade corre só o **Haiku** (≈ 0,005 $ com as 5 imagens). Sonnet (≈ 0,07 $) e Opus (≈ 0,15 $) passam a ser caixas a marcar no passo 3, trade a trade. O pedido avulso de leitura começa sempre no Haiku e volta a ele depois de cada pedido. Os gráficos ficam gravados (moeda, momento, plano do utilizador), por isso o exercício pode ser refeito mais tarde com o Sonnet nos mesmos gráficos.
