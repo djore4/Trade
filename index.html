@@ -886,7 +886,7 @@ body.ai-open{overflow:hidden}
           <div id="exTrio"></div>
           <div class="aibox" id="exAi">
           <div class="exbar" id="exAiBar"><button class="pill" id="exAiGo" title="A IA lê este gráfico (às cegas) e propõe um trade ou nenhum">🧠 Pedir a leitura da IA</button>
-            <select id="exAiModel" aria-label="Modelo"><option value="opus">Opus 5.6 · ≈0,11 $</option><option value="sonnet">Sonnet 5.6 · ≈0,05 $</option><option value="haiku">Haiku 5.5 · ≈0,003 $</option></select></div>
+            <select id="exAiModel" aria-label="Modelo"><option value="opus">Opus 5.6 · ≈0,15 $</option><option value="sonnet">Sonnet 5.6 · ≈0,07 $</option><option value="haiku">Haiku 5.5 · ≈0,005 $</option></select></div>
           <div id="exAiOut"></div>
         </div>
           <div id="exSim"></div>
@@ -3875,7 +3875,7 @@ async function exStart(sym, now) {
   ex.sym = sym; ex.now = now; ex.seen = new Set(); ex.out = null; ex.mark = null; ex.tags = new Set(); ex.notes = '';
   ex.levels = []; ex.zone = {}; ex.zoom = null; ex.mg = null; ex.duel = null; ex.sim = null; ex.oi = null; $('exSim').innerHTML = ''; $('exMg').innerHTML = ''; $('exOut').innerHTML = '';
   ex.step = 1; ex.duelErr = ''; ex.zoneMsg = ''; ex.gen = (ex.gen || 0) + 1; ex.simBusy = null;
-  ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; ex.trioOpus = false; ex.trioWaiting = false; $('exTrio').innerHTML = '';
+  ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; ex.trioOpus = false; ex.trioSonnet = false; ex.trioWaiting = false; $('exTrio').innerHTML = '';
   ex.levRnd = levMode() === 'calhas'; ex.lev = ex.levRnd ? levPick() : store.get('ex_lev', 10);
   ex.live = false; if (ex.ai) { ex.ai = null; aiLinesClear(); $('exAiOut').innerHTML = ''; }
   ex.plan = { side: 'long', type: 'limite', entry: null, stop: null, tp1: null, tp2: null, be: false };   // entrada limite por defeito: a mercado paga taker e chega tarde
@@ -4156,8 +4156,9 @@ function exGuideHtml(st, ok) {
   return `<div class="exguide"><p><b>3 · Simular.</b> Como queres ver o que acontece a seguir? <span class="mut">A <b>${fmt(ex.lev, 0)}×</b>${ex.levRnd ? ' (ao calhas)' : ''}${m3 ? `: no stop perdes ${fmt(Math.abs(m3.lossMargin), 1)}% da margem` : ''}.</span></p>
     <div class="exact">${b('exMgGo', '▶ Vela a vela', 'btn big', !ok, 'Avanças tu e decides: mover o stop, fechar metade, sair')}${b('exReveal', '⏭ Ver o resultado já', 'pill', !ok)}${b('go2', '← Mudar o plano')}</div>
     <div class="mut" style="font-size:12.5px;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 14px">
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioOn"${trioOn() ? ' checked' : ''}> comparar com as IAs (Sonnet e Haiku leem o mesmo gráfico às cegas; ≈ 0,07 $)</label>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioOpus"${ex.trioOpus ? ' checked' : ''}${trioOn() && !ex.trio ? '' : ' disabled'}> + Opus neste trade (≈ 0,13 $)</label></div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioOn"${trioOn() ? ' checked' : ''}> comparar com a IA (o Haiku lê o mesmo gráfico às cegas; ≈ 0,005 $)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioSonnet"${ex.trioSonnet ? ' checked' : ''}${trioOn() && !ex.trio ? '' : ' disabled'}> + Sonnet neste trade (≈ 0,07 $)</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="exTrioOpus"${ex.trioOpus ? ' checked' : ''}${trioOn() && !ex.trio ? '' : ' disabled'}> + Opus neste trade (≈ 0,15 $)</label></div>
     <p class="exhint" style="margin-top:8px"><b>Vela a vela:</b> avanças tu e podes mover o stop, fechar metade ou sair; no fim vês se a tua gestão ajudou ou estragou. <b>Resultado já:</b> o plano corre sozinho até ao fim.${ex.ai ? ' <b>Já viste a leitura de uma IA neste gráfico:</b> a comparação faz-se na mesma, mas fica fora da conta limpa.' : ''}</p></div>`;
 }
 // Velas de 5 min (3 min se a entrada for em 3m) a partir do momento da decisão: até `pages` × 1000.
@@ -4421,6 +4422,7 @@ $('exBody').addEventListener('change', e => {
   else if (id === 'exBe') { ex.plan.be = e.target.checked; }
   else if (id === 'exTrioOn') { store.set('ex_trio', e.target.checked); exUi(); }
   else if (id === 'exTrioOpus') { ex.trioOpus = e.target.checked; }
+  else if (id === 'exTrioSonnet') { ex.trioSonnet = e.target.checked; }
 });
 $('exBody').addEventListener('input', e => { if (e.target.id === 'exNotes') ex.notes = e.target.value.slice(0, 2000); });
 $('exList').addEventListener('click', async e => {
@@ -5273,7 +5275,7 @@ async function exAiGo(opts = {}) {
     aiLinesPaint(); exAiPaint(); aiListLoad();
     return true;
   } catch (e) { $('exAiOut').innerHTML = `<div class="exout neg">A análise falhou: ${esc(e.message)}</div>`; return false; }
-  finally { ex.busy = false; btn.disabled = false; btn.textContent = '🧠 Pedir a leitura da IA'; if (!ex.duel) exUi(); }
+  finally { ex.busy = false; btn.disabled = false; btn.textContent = '🧠 Pedir a leitura da IA'; $('exAiModel').value = 'haiku'; if (!ex.duel) exUi(); }
 }
 // O que a IA recebe: imagens de 1D, 4h, 1h, 15m e 5m e as velas desses tempos em números, até ao momento da decisão (sem o futuro).
 // A imagem é tirada primeiro: o resto pode chegar depois, mas o gráfico tem de estar ainda no momento da decisão.
@@ -5300,12 +5302,12 @@ async function exAiPayload() {
    em paralelo. Os modelos não veem o teu plano; ele fica registado com cada análise (user_plan) antes de se saber o
    resultado. Cada análise é pontuada nas 4 h seguintes, e o teu plano também é resolvido nessas mesmas 4 h, para
    comparar no mesmo horizonte. As respostas só aparecem quando o teu trade acaba, para não influenciarem a gestão. */
-const TRIO = ['opus', 'sonnet', 'haiku'];   // ordem de apresentação; o Opus só entra quando pedido no passo 3 (antes do resultado)
+const TRIO = ['opus', 'sonnet', 'haiku'];   // ordem de apresentação. Desde 27/12/2026 só o Haiku corre sozinho (poupar saldo); Sonnet e Opus só quando pedidos no passo 3
 const trioOn = () => store.get('ex_trio', true);
 async function trioStart() {
   if (!trioOn() || ex.live || ex.revisit || ex.trio || !ex.past.length) return;
   const plan = exPlanObj(), key = (crypto.randomUUID && crypto.randomUUID()) || ('t' + Date.now() + Math.random().toString(36).slice(2));
-  const models = TRIO.filter(m => m !== 'opus' || ex.trioOpus);
+  const models = TRIO.filter(m => m === 'haiku' || (m === 'opus' && ex.trioOpus) || (m === 'sonnet' && ex.trioSonnet));
   const trio = ex.trio = { key, sym: ex.sym, plan, seenAi: !!ex.ai, calls: {}, err: null, models };
   models.forEach(m => { trio.calls[m] = { st: 'a preparar' }; });
   let P;
@@ -5357,7 +5359,7 @@ function trioPaint() {
   const lab = m => AI_MODELS[m];
   if (!ex.out) {   // trade ainda a decorrer: só o estado, sem o conteúdo
     const st = t.models.map(m => { const c = t.calls[m]; return `${lab(m)} ${c.st === 'erro' ? '<span class="neg">falhou</span>' : ['lido', 'ok', 'sem velas'].includes(c.st) ? '✓' : '…'}`; }).join(' · ');
-    el.innerHTML = `<div class="exout mut" style="font-size:12.5px">${t.models.length === 3 ? 'As 3 IAs estão' : 'O Sonnet e o Haiku estão'} a ler este gráfico às cegas, sem ver o teu plano: ${st}. A comparação aparece quando o teu trade acabar.</div>`;
+    el.innerHTML = `<div class="exout mut" style="font-size:12.5px">${t.models.length === 1 ? 'O ' + esc(AI_MODELS[t.models[0]].split(' ')[0]) + ' está' : t.models.length === 3 ? 'As 3 IAs estão' : 'O ' + t.models.map(m => esc(AI_MODELS[m].split(' ')[0])).join(' e o ') + ' estão'} a ler este gráfico às cegas, sem ver o teu plano: ${st}. A comparação aparece quando o teu trade acabar.</div>`;
     return;
   }
   const u = t.models.map(m => t.calls[m].out && t.calls[m].out.user_h).find(Boolean);
@@ -5630,7 +5632,7 @@ async function aiCallOpen(id) {   // nome próprio: aiOpen é o do assistente (u
   finally { ex.busy = false; }
   if (c.outcome) exAiReveal(c.outcome);
 }
-$('exAiModel').value = AI_MODELS[store.get('ex_ai_model', 'opus')] ? store.get('ex_ai_model', 'opus') : 'opus';
+$('exAiModel').value = 'haiku';   // começa sempre no mais barato (poupar saldo); escolher outro vale só para esse pedido
 $('exAiGo').onclick = () => exAiGo();
 $('exLive').onclick = () => exLive();
 $('exAiFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) exAiExt(f); };
