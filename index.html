@@ -5185,8 +5185,35 @@ ex.ai = null; ex.aiLines = []; ex.aiList = null; ex.live = false;
 
 // Imagem do gráfico atual (velas + volume por cima, RSI por baixo). Com `k`, o eixo dos preços sai normalizado (preço × k).
 async function exSnap(k) {
-  const vPrev = ex.vtf; if (vPrev !== '15') { ex.vtf = '15'; exPaint(true); await raf2(); }   // a IA lê sempre o gráfico de 15m
+  const vPrev = ex.vtf; if (vPrev !== '15') { ex.vtf = '15'; exPaint(true); await raf2(); }   // imagem só do 15m (imagem externa, compatibilidade)
   try { return await exSnap15(k); } finally { if (vPrev !== '15') { ex.vtf = vPrev; exPaint(true); exPlanPaint(); } }
+}
+/* A IA vê os mesmos tempos gráficos que um trader veria: 1D, 4h, 1h, 15m (o da decisão) e 5m, cada um com volume e RSI,
+   sempre do mesmo tamanho (1200 px, também no telemóvel). Só velas fechadas até ao momento da decisão; nos tempos maiores a
+   vela em curso é feita com as de 15m já vistas (como nas vistas). Não conta como "tempos vistos" do utilizador. */
+const AI_VIEWS = ['D', '240', '60', '15', '5'];
+async function exSnapMulti(k) {
+  const gen = ex.gen, vPrev = ex.vtf, out = [];
+  await Promise.all(AI_VIEWS.filter(tf => tf !== '15' && !(ex.vcs[tf] && ex.vcs[tf].gen === gen)).map(async tf => {
+    try { const bars = await exFetch(ex.sym, tf, 0, (ex.now - VTF[tf]) * 1000, 1000); if (gen === ex.gen && bars.length) ex.vcs[tf] = { tf, gen, bars, tried: ex.now }; } catch (e) {}
+  }));
+  if (gen !== ex.gen) throw new Error('o gráfico mudou a meio');
+  const W = 1200;
+  ex.chart.applyOptions({ autoSize: false }); ex.rchart.applyOptions({ autoSize: false });
+  ex.chart.resize(W, 560, true); ex.rchart.resize(W, 110, true);
+  try {
+    for (const tf of AI_VIEWS) {
+      if (tf !== '15' && !(ex.vcs[tf] && ex.vcs[tf].gen === gen && ex.vcs[tf].bars.length)) continue;
+      ex.vtf = tf; exPaint(true); await raf2();
+      if (ex.vshown !== tf) continue;                     // sem velas suficientes neste tempo: fica de fora
+      out.push({ tf, ...(await exSnap15(k)) });
+    }
+  } finally {
+    ex.chart.applyOptions({ autoSize: true }); ex.rchart.applyOptions({ autoSize: true });
+    ex.vtf = vPrev; exPaint(true); exPlanPaint();
+  }
+  if (!out.some(x => x.tf === '15')) throw new Error('não consegui tirar a imagem do 15m');
+  return out;
 }
 async function exSnap15(k) {
   ex.lines.forEach(l => { try { ex.candle.removePriceLine(l); } catch (e) {} }); ex.lines = [];
@@ -5248,13 +5275,14 @@ async function exAiGo(opts = {}) {
   } catch (e) { $('exAiOut').innerHTML = `<div class="exout neg">A análise falhou: ${esc(e.message)}</div>`; return false; }
   finally { ex.busy = false; btn.disabled = false; btn.textContent = '🧠 Pedir a leitura da IA'; if (!ex.duel) exUi(); }
 }
-// O que a IA recebe: a imagem do gráfico à vista e as velas de 4h, 1h, 15m e 5m até ao momento da decisão (sem o futuro).
+// O que a IA recebe: imagens de 1D, 4h, 1h, 15m e 5m e as velas desses tempos em números, até ao momento da decisão (sem o futuro).
 // A imagem é tirada primeiro: o resto pode chegar depois, mas o gráfico tem de estar ainda no momento da decisão.
 async function exAiPayload() {
     const now = ex.now, ref = ex.past[ex.past.length - 1].c, blind = ex.blind && !ex.live, k = blind ? 1000 / ref : 1, sym = ex.sym, tf0 = ex.tf, past0 = ex.past.slice(-150);
-    const image = await exSnap(blind ? k : 0);
-    const tfs = ['240', '60', '15', '5'], got = await Promise.all(tfs.map(tf => tf === tf0 ? past0 : exFetch(sym, tf, 0, (now - AMX.TF[tf]) * 1000, 150)));
-    const raw = Object.fromEntries(tfs.map((tf, i) => [tf, got[i].filter(c => c.t + AMX.TF[tf] <= now).slice(-150)]));
+    const images = await exSnapMulti(blind ? k : 0), image = images.find(x => x.tf === '15');
+    const tfs = ['D', '240', '60', '15', '5'], NB = { D: 120, 240: 150, 60: 150, 15: 150, 5: 150 };
+    const got = await Promise.all(tfs.map(tf => tf === tf0 ? past0 : exFetch(sym, tf, 0, (now - AMX.TF[tf]) * 1000, NB[tf])));
+    const raw = Object.fromEntries(tfs.map((tf, i) => [tf, got[i].filter(c => c.t + AMX.TF[tf] <= now).slice(-NB[tf])]));
     const a1 = AMX.atr(raw['60']); if (!a1) throw new Error('sem velas de 1 h suficientes para o ATR');
     const kz = AMX.SCEN_K[AMX.AI_HOURS], thr = { atr1h: a1, up: ref + kz * a1, dn: ref - kz * a1, h: AMX.AI_HOURS, k: kz };
     const series = {}, feats = { rsi14: {}, vol_x_mediana: {} };
@@ -5265,7 +5293,7 @@ async function exAiPayload() {
       feats.rsi14[AMX.TF_LABEL[tf]] = rs[rs.length - 1] != null ? Math.round(rs[rs.length - 1]) : null;
       feats.vol_x_mediana[AMX.TF_LABEL[tf]] = vr[vr.length - 1] != null ? +vr[vr.length - 1].toFixed(1) : null;
     }
-    return { ctx: { now, ref, thr, sym }, payload: { mode: ex.live ? 'live' : 'hist', image, symbol: sym, tf: tf0, t_dec: now * 1000, blind, scale: k, ref_px: ref, thr, series, feats } };
+    return { ctx: { now, ref, thr, sym }, payload: { mode: ex.live ? 'live' : 'hist', image, images, symbol: sym, tf: tf0, t_dec: now * 1000, blind, scale: k, ref_px: ref, thr, series, feats } };
 }
 /* ── Tu contra as 3 IAs ─────────────────────────────────────────────────────────────────────────────────────────────
    Ao simular um trade, o mesmo gráfico (imagem e velas no momento da decisão, às cegas) vai para o Opus, o Sonnet e o Haiku
