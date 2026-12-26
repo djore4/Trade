@@ -76,7 +76,7 @@ O botão é **⚔️ Duelo com a IA**. Com o teu plano marcado, a IA analisa o m
 O que acontece:
 - O teu plano fica registado em `cs_ai_calls.user_plan` antes de se saber o resultado. O modelo não o vê.
 - O acaso usa o teu stop e os teus alvos, em múltiplos de R, entrando a mercado. A referência é a média do long e do short (`AMX.randomBench`).
-- Os três são resolvidos nas mesmas 12 h, em velas de 5 min, com fecho a mercado às 12 h.
+- Os três são resolvidos nas mesmas 12 h, em velas de 5 min, com fecho a mercado às 12 h (era o horizonte até 26/12/2026; o duelo saiu nesse dia).
 - Guarda-se em `extra.duel`, que inclui o id da análise da IA.
 - Precisa de créditos na API da Anthropic. Hoje a conta não tem créditos, por isso o duelo falha até serem carregados.
 
@@ -96,7 +96,7 @@ Como funciona:
 - A base é `data/similar.bin.gz`, com 3 MB. É gerada por `backtest/similar_build.py` a partir das velas de 1 min da Binance (data.binance.vision).
 - A conta em Python é a mesma do browser. A diferença foi verificada em 4 momentos ao acaso e é menor do que 0,01.
 - Ficam de fora os momentos a menos de 48 h da decisão (em todas as moedas) e os da mesma moeda a menos de 10 dias.
-- Mostra a distribuição alta, lateral e baixa a 12 h (±1 ATR do 1h) face às frequências gerais (29 / 41 / 30).
+- Mostra a distribuição alta, lateral e baixa a 4 h (±0,6 ATR do 1h) face às frequências gerais (28 / 44 / 28). Até 26/12/2026 era a 12 h (±1 ATR, 29 / 41 / 30); a base foi refeita a 4 h (cabeçalho `h: 4`).
 - Mostra também o teu plano aplicado aos 200 momentos: stop e alvo 1 em ATR, arredondados à grelha 0,5 / 1 / 1,5 / 2 / 3 / 4 ATR, com custos (`AMX.simPlanStats`). Ao lado aparece a mesma geometria com o sentido ao calhas.
 
 **Leitura honesta** (`backtest/similar_check.py`, 3000 momentos de teste):
@@ -106,7 +106,9 @@ Como funciona:
 | só a mesma moeda, ±10 dias | +2,1% ± 0,7% | +0,22 ± 0,09 |
 | também todas as moedas, ±48 h | +0,07% ± 0,7% | +0,03 ± 0,09 |
 
-O primeiro número parecia edge, mas era contaminação: as moedas mexem juntas, por isso um vizinho de outra moeda no mesmo dia já "sabe" o resultado. Sem essa sobreposição, estas 8 características não preveem a direção a 12 h.
+Refeito a 4 h (26/12/2026): só a mesma moeda +1,1% ± 0,6% e +0,13 ± 0,05 ATR; também todas as moedas ±48 h **−0,6% ± 0,6%** (1 erro-padrão) e +0,02 ± 0,05 ATR.
+
+O primeiro número parecia edge, mas era contaminação: as moedas mexem juntas, por isso um vizinho de outra moeda no mesmo dia já "sabe" o resultado. Sem essa sobreposição, estas 8 características não preveem a direção, nem a 12 h nem a 4 h.
 
 A ferramenta serve como taxa de base: o que costuma acontecer a esta geometria neste tipo de mercado. Não é um sinal.
 
@@ -120,19 +122,28 @@ Os primeiros 12 trades tinham zero etiquetas, zero notas e zero decisões de ges
 - **A leitura da IA é pontuada mesmo que jogues o teu trade.** Antes só era pontuada quando revelavas a IA ou quando voltavas ao Lab. Agora é pontuada logo, e o teu exemplo guarda `extra.ai_id` para se comparar o teu trade com o dela no mesmo gráfico.
 - Reabrir uma análise antiga da IA não conta como gráfico passado à frente (é uma revisita, não uma decisão nova).
 
-## Tu contra as 3 IAs (desde 26 dez 2026)
+## Horizonte de 4 h (desde 26 dez 2026)
 
-Cada trade que jogas (resultado já ou vela a vela) manda o mesmo gráfico ao Opus 5.6, ao Sonnet 5.6 e ao Haiku 5.5, em paralelo:
+O analista IA e a comparação passaram de 12 h para **4 h**, o horizonte dos trades intradiários do utilizador:
+
+- **Cenários:** alta se o fecho às 4 h ≥ preço + 0,6 × ATR14(1h), baixa se ≤ preço − 0,6 × ATR, lateral entre os dois. Frequências históricas **28 / 44 / 28**, medidas por `backtest/scen_calib.py`: 30 moedas, 44 mil momentos, 2021–mai/2026, estáveis entre as duas metades do período. O k de 0,6 foi escolhido para manter uma divisão parecida à de 12 h (com ±1 ATR a 4 h, a lateral seria 64%, e a IA ganharia pontos só por dizer "lateral").
+- **Trade da IA:** fecha à força às 4 h; uma entrada limite vale no máximo 3 h.
+- **O servidor (`cs-vision`) fixa os limiares** a partir do ATR (`thr = { up, dn, atr1h, h: 4, k: 0.6 }`), mesmo que um cliente antigo mande outros.
+- **As análises antigas** (sem `thr.h`) continuam a ser pontuadas e mostradas a 12 h, com a base de 12 h, numa linha à parte ("Antigas, a 12 h"). Não se misturam com as de 4 h.
+
+## Tu contra as IAs (desde 26 dez 2026)
+
+Cada trade que jogas (resultado já ou vela a vela) manda o mesmo gráfico ao Sonnet 5.6 e ao Haiku 5.5, em paralelo. **O Opus 5.6 só entra quando o pedes** no passo 3 ("+ Opus neste trade"), antes de veres o resultado. A caixa volta a desligado em cada gráfico novo. Escolher antes do resultado evita o enviesamento de só pedir o Opus nos gráficos que correram mal.
 
 - **O que recebem:** a imagem do gráfico e as velas de 4h, 1h, 15m e 5m no momento da tua decisão, às cegas (moeda, data e escala escondidas). A imagem é tirada antes de o futuro aparecer. Os modelos **não veem o teu plano**; ele fica registado com cada análise (`user_plan`, com `trio_key`) antes de se saber o resultado.
-- **Mesmo horizonte:** cada IA é avaliada nas 12 h seguintes (fecho a mercado às 12 h). O teu plano também é resolvido nessas mesmas 12 h (`outcome.user12`), e o acaso com a tua geometria serve de base. O teu resultado real (até 5 dias, com a tua gestão) aparece à parte.
+- **Mesmo horizonte:** cada IA é avaliada nas 4 h seguintes (fecho a mercado às 4 h). O teu plano também é resolvido nessas mesmas 4 h (`outcome.user_h`; `user12` nas antigas), e o acaso com a tua geometria serve de base. Se a app fechar antes de a comparação pontuar, a lista pontua-a depois, também com o teu plano. O teu resultado real (até 5 dias, com a tua gestão) aparece à parte.
 - **Sem influência na gestão:** as respostas só aparecem quando o teu trade acaba. Durante o vela a vela vês só o estado ("a ler", ✓, falhou).
 - **Comparação limpa:** se pediste a leitura de uma IA no passo 1, o gráfico é comparado na mesma, mas fica fora do resumo (`seen_ai`), porque já não decidiste sozinho.
 - **Resumo** (na calibração do analista IA): por modelo, o R médio, a diferença emparelhada **IA − tu** nos mesmos gráficos (± 2 erros-padrão; `*` quando a diferença é maior do que o erro) e o skill dos cenários. "Sem trade" conta 0 R. A conta está em `AMX.trioSummary` (lib/sim.js), com teste.
-- **Custo:** ≈ 0,20 $ por trade (Opus ≈ 0,13, Sonnet ≈ 0,06, Haiku ≈ 0,004). Desliga-se no passo 3, com "comparar com as 3 IAs"; a escolha fica guardada.
-- O botão "⚔️ Contra a IA" (duelo com 1 modelo) saiu: a comparação com os 3 substitui-o. Os duelos antigos continuam a aparecer nos exemplos.
+- **Custo:** ≈ 0,07 $ por trade com o Sonnet e o Haiku (≈ 0,06 + 0,004), mais ≈ 0,13 $ quando pedes o Opus. Desliga-se no passo 3, com "comparar com as IAs"; a escolha fica guardada.
+- O botão "⚔️ Contra a IA" (duelo com 1 modelo) saiu: a comparação com as IAs substitui-o. Os duelos antigos continuam a aparecer nos exemplos.
 
-**Quanto é preciso para concluir:** a diferença entre modelos, ou entre ti e um modelo, só se lê com uns 50 gráficos ou mais. Com 3 modelos há 3 comparações; uma delas pode parecer significativa por acaso. Uma diferença só conta se se mantiver nos 50 gráficos seguintes.
+**Quanto é preciso para concluir:** a diferença entre modelos, ou entre ti e um modelo, só se lê com uns 50 gráficos ou mais. O Opus só é comparado nos gráficos em que o pediste, por isso vai ter menos. Com 3 modelos há 3 comparações; uma delas pode parecer significativa por acaso. Uma diferença só conta se se mantiver nos 50 gráficos seguintes.
 
 ## O que mudou no backend
 

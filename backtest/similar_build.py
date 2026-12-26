@@ -3,12 +3,12 @@ similar_build.py — base de "situações parecidas" do simulador do Lab (data/s
 
 Para 30 moedas (as do simulador), em cada fecho de 4h às 00, 08 e 16 UTC, desde que há histórico até 31/05/2026:
   - as 8 características do gráfico no momento da decisão (iguais a AMX.features em lib/sim.js — se mudar lá, muda aqui);
-  - o que veio nas 12 h seguintes: z12 = (fecho às 12 h − fecho na decisão) / ATR14(1h) e, para k ∈ {0,5; 1; 1,5; 2; 3; 4},
-    o passo de 5 min em que o preço tocou pela 1.ª vez decisão ± k·ATR (255 = não tocou).
+  - o que veio nas H horas seguintes (H = 4 desde 26/12/2026; antes 12): zH = (fecho às H h − fecho na decisão) / ATR14(1h) e,
+    para k ∈ {0,5; 1; 1,5; 2; 3; 4}, o passo de 5 min em que o preço tocou pela 1.ª vez decisão ± k·ATR (255 = não tocou).
 Dados: velas de 1 min da Binance (data.binance.vision), cache em backtest/.cache/m1. Junho de 2026 em diante fica de fora.
 
 Formato (little-endian): uint32 tamanho do cabeçalho JSON, cabeçalho JSON, depois linhas de 35 bytes:
-  uint32 hora (t/3600) · uint8 moeda · int16 z12×100 · int16[8] características padronizadas ×1000 · uint8[6] up · uint8[6] dn
+  uint32 hora (t/3600) · uint8 moeda · int16 zH×100 · int16[8] características padronizadas ×1000 · uint8[6] up · uint8[6] dn
 Uso: python3 backtest/similar_build.py
 """
 import gzip, json, math, os, struct, sys, time
@@ -24,7 +24,8 @@ COINS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVA
 FEAT = ['rsi1h', 'rsi4h', 'ret24', 'ret7d', 'pos20', 'vol4', 'atrx', 'div4h']
 K = [0.5, 1, 1.5, 2, 3, 4]
 END = pd.Timestamp('2026-06-01', tz='UTC').value // 10**6   # ms; nada de junho em diante (fica limpo para testes)
-H12 = 12 * 60
+H_HOURS = 4
+HMIN = H_HOURS * 60
 
 
 def rsi(c, p=14):
@@ -97,8 +98,8 @@ def build_coin(sym):
              math.log(a1 / medA) if medA > 0 else 0.0,
              div4h(ll4, hh4, r4, q)]
         if any(isinstance(x, float) and math.isnan(x) for x in f): continue
-        i0 = np.searchsorted(mt, T); i1 = np.searchsorted(mt, T + H12 * 60000)
-        if i1 - i0 < 700 or i1 >= len(mt) + 1: continue
+        i0 = np.searchsorted(mt, T); i1 = np.searchsorted(mt, T + HMIN * 60000)
+        if i1 - i0 < int(HMIN * 0.97) or i1 >= len(mt) + 1: continue
         wh = mh[i0:i1]; wl = ml[i0:i1]; wt = mt[i0:i1]
         z12 = (mc[i1 - 1] - C) / a1
         step = ((wt - T) // 300000).astype(int)
@@ -118,7 +119,7 @@ def main():
         print(f'{sym}: {len(r)}  ({time.time() - t0:.0f}s)', flush=True)
     F = np.array([x[3] for x in allr], dtype='f8')
     mean = F.mean(0); sd = F.std(0); sd[sd == 0] = 1
-    hdr = {'v': 1, 'coins': COINS, 'feat': FEAT, 'mean': mean.round(6).tolist(), 'sd': sd.round(6).tolist(), 'K': K, 'rows': len(allr),
+    hdr = {'v': 2, 'h': H_HOURS, 'coins': COINS, 'feat': FEAT, 'mean': mean.round(6).tolist(), 'sd': sd.round(6).tolist(), 'K': K, 'rows': len(allr),
            'step_min': 5, 'from': min(x[1] for x in allr) * 3600, 'to': max(x[1] for x in allr) * 3600, 'built': time.strftime('%Y-%m-%d')}
     hb = json.dumps(hdr, separators=(',', ':')).encode()
     buf = bytearray(struct.pack('<I', len(hb)) + hb)

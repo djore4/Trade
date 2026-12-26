@@ -1,10 +1,10 @@
 // cs-vision — analista IA do Lab: lê um gráfico (imagem + velas em números), aponta o que importa, dá 3 cenários para as
-// próximas 12 h e propõe um trade (ou nenhum). Cada análise fica registada em cs_ai_calls ANTES de se saber o resultado.
+// próximas 4 h e propõe um trade (ou nenhum). Cada análise fica registada em cs_ai_calls ANTES de se saber o resultado.
 //
 // POST { action }:
 //   analyze { model, mode, image: { media_type, data }, symbol?, tf?, t_dec?, blind?, scale?, ref_px?, thr?, series?, feats?, note?, user_plan? }
 //           user_plan: num duelo, o plano do utilizador fica registado com a análise (antes de se saber o resultado)
-//           -> { id, analysis, usage, cost_usd, model_served }
+//           -> { id, analysis, usage, cost_usd, model_served, thr }   (thr = limiares usados: ref ± 0,6·ATR, h = 4)
 //           mode 'hist' | 'live': velas e limiares obrigatórios; 'ext': só a imagem (não é pontuada automaticamente).
 //           Os preços em series/feats já vêm na escala mostrada ao modelo (preço real × scale); thr e ref_px vêm em preço real.
 //   resolve { id, outcome } -> { ok }   (só preenche se ainda estiver vazio: o resultado não se reescreve)
@@ -34,12 +34,15 @@ const TFS = new Set(['3', '5', '15', '60', '240', 'D']);
 const TF_LABEL: Record<string, string> = { '3': '3m', '5': '5m', '15': '15m', '60': '1h', '240': '4h', 'D': '1D' };
 const SYMBOL_RE = /^[A-Z0-9]{2,20}USDT$/;
 const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const BASE = { alta: 29, lateral: 41, baixa: 30 };   // frequências a 12 h com ±1 ATR(1h): 30 moedas, 2021–mai/2026
+// Horizonte dos cenários e do trade. Passou de 12 h para 4 h em 26/12/2026 (o horizonte do utilizador). Frequências medidas por
+// backtest/scen_calib.py com ±0,6 ATR(1h) a 4 h: 30 moedas, 44 mil momentos, 2021–mai/2026 (a 12 h eram 29/41/30 com ±1 ATR).
+const H = 4, K_ATR = 0.6, VALID_MAX = 3;
+const BASE = { alta: 28, lateral: 44, baixa: 28 };
 
 const SYSTEM = `És o analista técnico de um sistema que está a ser calibrado com dinheiro a sério em mente. Recebes o gráfico de velas de um futuro perpétuo cripto (imagem) e, quase sempre, as mesmas velas em números em vários tempos gráficos. Tens de:
 1. ler a estrutura do mercado;
 2. apontar o que importa (e dizer o que parece importante mas não é);
-3. dar 3 cenários para as próximas 12 horas, com probabilidades;
+3. dar 3 cenários para as próximas ${H} horas, com probabilidades;
 4. propor um trade concreto OU dizer que não há trade.
 
 Como és avaliado (cada análise é registada antes de se saber o resultado):
@@ -48,9 +51,9 @@ Como és avaliado (cada análise é registada antes de se saber o resultado):
 
 Regras do trade:
 - Stop na invalidação estrutural: do outro lado do nível que, se for quebrado, anula a ideia, com folga para os pavios. Não há valores fixos, mas um stop a menos de ~0,3% do preço é comido pelos custos e pelo ruído (ida e volta custa ≈ 0,15% do nocional com taxa taker e slippage).
-- Entrada "limite": abaixo do preço atual num long, acima num short; tem de executar dentro de validade_h (máximo 6 h). Entrada "mercado": abertura da vela seguinte (entrada = null).
+- Entrada "limite": abaixo do preço atual num long, acima num short; tem de executar dentro de validade_h (máximo ${VALID_MAX} h). Entrada "mercado": abertura da vela seguinte (entrada = null).
 - Até 3 alvos em níveis estruturais; as frações somam 1. stop_para_entrada = true move o stop para a entrada depois do 1.º alvo.
-- O trade fecha à força 12 h depois da decisão. Depois de um stop não se volta a entrar.
+- O trade fecha à força ${H} h depois da decisão: escolhe alvos que se possam atingir nesse tempo. Depois de um stop não se volta a entrar.
 - Com "sem_trade": tipo "mercado", entrada, stop = null, alvos vazios, validade_h 0, confianca 0.
 
 Leitura:
@@ -99,7 +102,7 @@ function prompt(b: any): string {
   const L: string[] = [];
   if (b.mode === 'ext') {
     L.push('Imagem de outra aplicação: não tens as velas em números. Lê os preços do eixo com cuidado e diz se não os conseguires ler.',
-      'Define os cenários a 12 h assim: alta se o preço subir mais do que cerca de 1 ATR do gráfico de 1 h (estimado), baixa se cair o mesmo, lateral entre os dois.');
+      `Define os cenários a ${H} h assim: alta se o preço subir mais do que cerca de ${String(K_ATR).replace('.', ',')} ATR do gráfico de 1 h (estimado), baixa se cair o mesmo, lateral entre os dois.`);
   } else {
     const k = b.scale, up = b.thr.up * k, dn = b.thr.dn * k, ref = b.ref_px * k, atr = b.thr.atr1h * k;
     L.push(b.blind
@@ -107,7 +110,7 @@ function prompt(b: any): string {
       : `Moeda: ${b.symbol} (futuro perpétuo USDT). ${b.mode === 'live' ? 'Ao vivo. ' : ''}Momento da decisão: ${new Date(b.t_dec).toISOString().slice(0, 16)} UTC.`);
     L.push(`Imagem: gráfico de ${TF_LABEL[b.tf] || b.tf} com volume (barras âmbar = volume ≥ 2× a mediana) e RSI 14 por baixo.`,
       `Último preço: ${fmtN(ref)}. ATR 14 do 1h: ${fmtN(atr)}.`,
-      `Cenários (objetivos, não os alteres): alta = fecho daqui a 12 h ≥ ${fmtN(up)}; baixa = fecho ≤ ${fmtN(dn)}; lateral = entre os dois.`);
+      `Cenários (objetivos, não os alteres): alta = fecho daqui a ${H} h ≥ ${fmtN(up)}; baixa = fecho ≤ ${fmtN(dn)}; lateral = entre os dois.`);
     if (b.feats && typeof b.feats === 'object') L.push('Indicadores no fecho: ' + str(JSON.stringify(b.feats), 600));
     for (const tf of ['240', '60', '15', '5', '3', 'D']) {
       const rows: Row[] | undefined = b.series?.[tf];
@@ -131,7 +134,9 @@ function validIn(b: any): string | null {
   if (!fin(b.t_dec) || b.t_dec < 1.4e12 || b.t_dec > Date.now() + 36e5) return 't_dec inválido';
   if (!fin(b.scale) || b.scale <= 0 || !fin(b.ref_px) || b.ref_px <= 0) return 'escala/preço inválidos';
   const t = b.thr;
-  if (!t || !fin(t.atr1h) || t.atr1h <= 0 || !fin(t.up) || !fin(t.dn) || !(t.dn < b.ref_px && b.ref_px < t.up)) return 'limiares inválidos';
+  if (!t || !fin(t.atr1h) || t.atr1h <= 0 || t.atr1h > b.ref_px * 0.5) return 'limiares inválidos';
+  // Os limiares são sempre os do servidor (ref ± K_ATR·ATR, a H horas), mesmo que um cliente antigo mande outros.
+  b.thr = { atr1h: t.atr1h, up: b.ref_px + K_ATR * t.atr1h, dn: b.ref_px - K_ATR * t.atr1h, h: H, k: K_ATR };
   if (!b.series || typeof b.series !== 'object') return 'velas em falta';
   let n = 0;
   for (const [tf, rows] of Object.entries(b.series)) {
@@ -159,7 +164,7 @@ function tidy(a: any, scale: number) {
     ? { acao, tipo: 'mercado', entrada: null, stop: null, alvos: [], stop_para_entrada: false, validade_h: 0, setup: str(t.setup, 120), invalidacao: str(t.invalidacao, 400), porque: str(t.porque, 1200), confianca: 0 }
     : { acao, tipo: t.tipo === 'limite' ? 'limite' : 'mercado', entrada: t.tipo === 'limite' ? px(t.entrada) : null, stop,
         alvos: alvos.map((x: any) => ({ preco: px(x.preco), fracao: Math.round((x.fracao / ft) * 1000) / 1000 })),
-        stop_para_entrada: !!t.stop_para_entrada, validade_h: Math.max(0.25, Math.min(6, fin(t.validade_h) ? t.validade_h : 4)),
+        stop_para_entrada: !!t.stop_para_entrada, validade_h: Math.max(0.25, Math.min(VALID_MAX, fin(t.validade_h) ? t.validade_h : 2)),
         setup: str(t.setup, 120), invalidacao: str(t.invalidacao, 400), porque: str(t.porque, 1200), confianca: Math.max(0, Math.min(100, fin(t.confianca) ? Math.round(t.confianca) : 50)) };
   if (trade.tipo === 'limite' && trade.entrada == null) trade.tipo = 'mercado';
   return {
@@ -227,7 +232,7 @@ Deno.serve(async (req) => {
       };
       const { data, error } = await supa.from('cs_ai_calls').insert(row).select('id').single();
       if (error) throw error;
-      return json({ id: data.id, analysis, usage: r.usage, cost_usd: r.cost, model_served: r.served });
+      return json({ id: data.id, analysis, usage: r.usage, cost_usd: r.cost, model_served: r.served, thr: row.thr });
     }
     if (action === 'resolve') {
       const id = Number(body?.id);
