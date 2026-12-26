@@ -120,6 +120,20 @@ Os primeiros 12 trades tinham zero etiquetas, zero notas e zero decisões de ges
 - **A leitura da IA é pontuada mesmo que jogues o teu trade.** Antes só era pontuada quando revelavas a IA ou quando voltavas ao Lab. Agora é pontuada logo, e o teu exemplo guarda `extra.ai_id` para se comparar o teu trade com o dela no mesmo gráfico.
 - Reabrir uma análise antiga da IA não conta como gráfico passado à frente (é uma revisita, não uma decisão nova).
 
+## Tu contra as 3 IAs (desde 26 dez 2026)
+
+Cada trade que jogas (resultado já ou vela a vela) manda o mesmo gráfico ao Opus 5.6, ao Sonnet 5.6 e ao Haiku 5.5, em paralelo:
+
+- **O que recebem:** a imagem do gráfico e as velas de 4h, 1h, 15m e 5m no momento da tua decisão, às cegas (moeda, data e escala escondidas). A imagem é tirada antes de o futuro aparecer. Os modelos **não veem o teu plano**; ele fica registado com cada análise (`user_plan`, com `trio_key`) antes de se saber o resultado.
+- **Mesmo horizonte:** cada IA é avaliada nas 12 h seguintes (fecho a mercado às 12 h). O teu plano também é resolvido nessas mesmas 12 h (`outcome.user12`), e o acaso com a tua geometria serve de base. O teu resultado real (até 5 dias, com a tua gestão) aparece à parte.
+- **Sem influência na gestão:** as respostas só aparecem quando o teu trade acaba. Durante o vela a vela vês só o estado ("a ler", ✓, falhou).
+- **Comparação limpa:** se pediste a leitura de uma IA no passo 1, o gráfico é comparado na mesma, mas fica fora do resumo (`seen_ai`), porque já não decidiste sozinho.
+- **Resumo** (na calibração do analista IA): por modelo, o R médio, a diferença emparelhada **IA − tu** nos mesmos gráficos (± 2 erros-padrão; `*` quando a diferença é maior do que o erro) e o skill dos cenários. "Sem trade" conta 0 R. A conta está em `AMX.trioSummary` (lib/sim.js), com teste.
+- **Custo:** ≈ 0,20 $ por trade (Opus ≈ 0,13, Sonnet ≈ 0,06, Haiku ≈ 0,004). Desliga-se no passo 3, com "comparar com as 3 IAs"; a escolha fica guardada.
+- O botão "⚔️ Contra a IA" (duelo com 1 modelo) saiu: a comparação com os 3 substitui-o. Os duelos antigos continuam a aparecer nos exemplos.
+
+**Quanto é preciso para concluir:** a diferença entre modelos, ou entre ti e um modelo, só se lê com uns 50 gráficos ou mais. Com 3 modelos há 3 comparações; uma delas pode parecer significativa por acaso. Uma diferença só conta se se mantiver nos 50 gráficos seguintes.
+
 ## O que mudou no backend
 
 - A migração `20261227_cs_sim_extra.sql` acrescenta `cs_examples.extra` (jsonb) e `cs_ai_calls.user_plan` (jsonb).

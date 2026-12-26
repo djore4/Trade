@@ -177,3 +177,24 @@ test('randomBench: mesma geometria nos dois sentidos', () => {
   const r = S.randomBench(b, p, 100, { closeAtEnd: true });
   assert.ok(r.long > 1.8 && r.short < -0.9, JSON.stringify(r)); assert.ok(Math.abs(r.R - (r.long + r.short) / 2) < 1e-12);
 });
+
+test('trioSummary: comparação emparelhada tu vs cada modelo, sem os gráficos em que viste a IA', () => {
+  const sc = (b) => ({ brier: b, brierBase: 0.64 });
+  const mk = (id, model, key, aiR, uR, extra = {}) => ({ id, model, user_plan: { trio_key: key, ...(extra.seen ? { seen_ai: true } : {}) },
+    outcome: { ...sc(extra.b ?? 0.6), trade: aiR == null ? { status: 'sem trade', R: 0 } : { status: aiR > 0 ? 'alvo' : 'stop', R: aiR },
+      user12: { status: uR > 0 ? 'alvo' : 'stop', R: uR, rnd: -0.1 } } });
+  const calls = [
+    mk(1, 'claude-opus-5-6', 'a', 2, 1), mk(2, 'claude-sonnet-5-6', 'a', -1, 1), mk(3, 'claude-haiku-5-5', 'a', null, 1),
+    mk(4, 'claude-opus-5-6', 'b', 1, -1), mk(5, 'claude-sonnet-5-6', 'b', -1, -1), mk(6, 'claude-haiku-5-5', 'b', null, -1),
+    mk(7, 'claude-opus-5-6', 'c', 5, 0, { seen: true }),   // viu a IA antes: fica de fora
+    { id: 8, model: 'claude-opus-5-6', user_plan: null, outcome: { ...sc(0.5), trade: { status: 'alvo', R: 3 } } },   // análise normal, sem trio
+  ];
+  const s = S.trioSummary(calls);
+  assert.equal(s.charts, 2);
+  assert.equal(s.user.n, 2); assert.equal(s.user.meanR, 0);
+  assert.equal(s.models.opus.n, 2); assert.equal(s.models.opus.aiR, 1.5); assert.equal(s.models.opus.diff, 1.5); assert.equal(s.models.opus.aiBetter, 1);
+  assert.equal(s.models.sonnet.aiR, -1); assert.equal(s.models.sonnet.diff, -1);
+  assert.equal(s.models.haiku.aiR, 0); assert.equal(s.models.haiku.noTrade, 2); assert.equal(s.models.haiku.diff, 0);
+  assert.ok(Math.abs(s.models.opus.skill - (1 - 0.6 / 0.64)) < 1e-9);
+  assert.equal(s.rnd.meanR, -0.1);
+});
