@@ -2,7 +2,7 @@
 // próximas 4 h e propõe um trade (ou nenhum). Cada análise fica registada em cs_ai_calls ANTES de se saber o resultado.
 //
 // POST { action }:
-//   analyze { model, mode, image: { media_type, data }, symbol?, tf?, t_dec?, blind?, scale?, ref_px?, thr?, series?, feats?, note?, user_plan? }
+//   analyze { model, mode, image: { media_type, data }, images?: [{ tf, media_type, data }] (até 6: 1D, 4h, 1h, 15m, 5m), symbol?, tf?, t_dec?, blind?, scale?, ref_px?, thr?, series?, feats?, note?, user_plan? }
 //           user_plan: num duelo, o plano do utilizador fica registado com a análise (antes de se saber o resultado)
 //           analysis.forcado: o trade que a IA faria se fosse obrigada a entrar (= trade quando há trade); pontuado à parte
 //           -> { id, analysis, usage, cost_usd, model_served, thr }   (thr = limiares usados: ref ± 0,6·ATR, h = 4)
@@ -42,7 +42,7 @@ const IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const H = 4, K_ATR = 0.6, VALID_MAX = 3;
 const BASE = { alta: 28, lateral: 44, baixa: 28 };
 
-const SYSTEM = `És o analista técnico de um sistema que está a ser calibrado com dinheiro a sério em mente. Recebes o gráfico de velas de um futuro perpétuo cripto (imagem) e, quase sempre, as mesmas velas em números em vários tempos gráficos. Tens de:
+const SYSTEM = `És o analista técnico de um sistema que está a ser calibrado com dinheiro a sério em mente. Recebes os gráficos de velas de um futuro perpétuo cripto em vários tempos gráficos (imagens de 1D, 4h, 1h, 15m e 5m; às vezes só uma imagem) e, quase sempre, as mesmas velas em números. Tens de:
 1. ler a estrutura do mercado;
 2. apontar o que importa (e dizer o que parece importante mas não é);
 3. dar 3 cenários para as próximas ${H} horas, com probabilidades;
@@ -63,7 +63,7 @@ Regras do trade:
 Leitura:
 - Os números são a verdade dos preços; a imagem serve para ler padrões, zonas, volume e o RSI. Não inventes níveis que os dados não mostram. Dá todos os preços na escala em que os recebes.
 - Quando os dados vêm normalizados (moeda, data e escala escondidas), não tentes adivinhar a moeda nem a data: analisa só o que vês.
-- O que pesa mais: estrutura do 4h e do 1h (tendência, máximos e mínimos), zonas onde o preço reagiu, volume anormal, RSI e divergências, pavios e sinais de exaustão; o 15m e o 5m servem para afinar a entrada e o stop.
+- O que pesa mais: o contexto do 1D (tendência, zonas grandes, onde está o preço no intervalo), a estrutura do 4h e do 1h (tendência, máximos e mínimos), zonas onde o preço reagiu, volume anormal, RSI e divergências, pavios e sinais de exaustão; o 15m e o 5m servem para afinar a entrada e o stop.
 - "pontos": 3 a 6 observações do que estás a ver neste gráfico, com o peso que lhes dás. "niveis": até 6 preços que marcarias no gráfico.
 - Escreve em português europeu, curto e concreto: o que viste e porquê, não teoria.`;
 
@@ -125,11 +125,13 @@ function prompt(b: any): string {
     L.push(b.blind
       ? 'Dados normalizados: moeda, data e escala escondidas (último preço = 1000). O eixo do tempo está escondido; i = 0 é a última vela fechada.'
       : `Moeda: ${b.symbol} (futuro perpétuo USDT). ${b.mode === 'live' ? 'Ao vivo. ' : ''}Momento da decisão: ${new Date(b.t_dec).toISOString().slice(0, 16)} UTC.`);
-    L.push(`Imagem: gráfico de ${TF_LABEL[b.tf] || b.tf} com volume (barras âmbar = volume ≥ 2× a mediana) e RSI 14 por baixo.`,
+    L.push(b.images?.length
+      ? `Imagens (acima, por esta ordem): ${b.images.map((x: any) => TF_LABEL[x.tf]).join(', ')}. Cada uma com volume (barras âmbar = volume ≥ 2× a mediana) e RSI 14 por baixo; a decisão é no 15m. Nos tempos maiores a última vela ainda está a formar-se.`
+      : `Imagem: gráfico de ${TF_LABEL[b.tf] || b.tf} com volume (barras âmbar = volume ≥ 2× a mediana) e RSI 14 por baixo.`,
       `Último preço: ${fmtN(ref)}. ATR 14 do 1h: ${fmtN(atr)}.`,
       `Cenários (objetivos, não os alteres): alta = fecho daqui a ${H} h ≥ ${fmtN(up)}; baixa = fecho ≤ ${fmtN(dn)}; lateral = entre os dois.`);
     if (b.feats && typeof b.feats === 'object') L.push('Indicadores no fecho: ' + str(JSON.stringify(b.feats), 600));
-    for (const tf of ['240', '60', '15', '5', '3', 'D']) {
+    for (const tf of ['D', '240', '60', '15', '5', '3']) {
       const rows: Row[] | undefined = b.series?.[tf];
       if (!rows?.length) continue;
       L.push('', `Velas ${TF_LABEL[tf]} (${b.blind ? 'i' : 'hora UTC'},abertura,máximo,mínimo,fecho,volume relativo à mediana=100):`);
@@ -145,7 +147,17 @@ function validIn(b: any): string | null {
   if (!['hist', 'live', 'ext'].includes(b.mode)) return 'mode inválido';
   const img = b.image;
   if (!img || !IMG_TYPES.has(img.media_type) || typeof img.data !== 'string' || img.data.length < 100 || img.data.length > 6_500_000) return 'imagem inválida';
-  if (b.mode === 'ext') return null;
+  if (b.mode === 'ext') { delete b.images; return null; }
+  if (b.images != null) {
+    if (!Array.isArray(b.images) || b.images.length > 6) return 'imagens inválidas';
+    let tot = 0;
+    for (const x of b.images) {
+      if (!x || !TFS.has(String(x.tf)) || !IMG_TYPES.has(x.media_type) || typeof x.data !== 'string' || x.data.length < 100 || x.data.length > 3_000_000) return 'imagens inválidas';
+      tot += x.data.length;
+    }
+    if (tot > 12_000_000) return 'imagens grandes demais';
+    if (!b.images.length) delete b.images;
+  }
   if (!SYMBOL_RE.test(String(b.symbol || ''))) return 'symbol inválido';
   if (!TFS.has(String(b.tf))) return 'tf inválido';
   if (!fin(b.t_dec) || b.t_dec < 1.4e12 || b.t_dec > Date.now() + 36e5) return 't_dec inválido';
@@ -205,7 +217,9 @@ async function ask(b: any, key: string) {
   const params: any = {
     model: m.id, max_tokens: 32000, system: SYSTEM,
     messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: b.image.media_type, data: b.image.data } },
+      ...(b.images?.length
+        ? b.images.flatMap((x: any) => [{ type: 'text', text: `Gráfico ${TF_LABEL[x.tf]}:` }, { type: 'image', source: { type: 'base64', media_type: x.media_type, data: x.data } }])
+        : [{ type: 'image', source: { type: 'base64', media_type: b.image.media_type, data: b.image.data } }]),
       { type: 'text', text: prompt(b) },
     ] }],
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },

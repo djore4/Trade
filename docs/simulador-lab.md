@@ -263,3 +263,12 @@ A lista linha a linha deixou de ser a vista principal; fica recolhida em "Todos 
 **As IAs acertam?**
 - Tabela por modelo: leituras, acerto do cenário mais provável vs dizer sempre "lateral", ganho das probabilidades sobre as médias (Brier) com margem de erro, R dos trades e veredicto.
 - "O que se destaca" e "Onde acertam e onde não" com as mesmas funções, sobre o acerto (1/0): por modelo, o que propôs, cenário mais provável, confiança, modo e horizonte. A barra mede contra a base "lateral".
+
+## A IA vê vários tempos gráficos (desde 27 dez 2026)
+
+Cada leitura (sozinha ou na comparação "tu contra as IAs") leva agora **5 imagens**: 1D, 4h, 1h, 15m (o tempo da decisão) e 5m, cada uma com volume e RSI, e as velas desses tempos em números (1D: 120 velas; os outros: 150). Antes ia só a imagem do 15m e os números de 4h/1h/15m/5m.
+- As imagens saem sempre com 1200 px de largura, também no telemóvel (o gráfico é redimensionado só durante a captura).
+- Só entra o que já se sabia no momento da decisão: nos tempos maiores, velas fechadas até lá e a vela em curso feita com as de 15m já vistas; nos menores, só velas fechadas.
+- Não conta como "tempos vistos" do utilizador (`tfs_seen` continua a medir só o que tu abriste).
+- Servidor (`cs-vision`): campo novo `images: [{ tf, media_type, data }]` (até 6); cada imagem vai ao modelo precedida do nome do tempo gráfico. Clientes antigos que só mandam `image` continuam a funcionar.
+- Custo: ≈ +7 mil tokens de entrada por leitura (≈ +0,04 $ no Opus, +0,02 $ no Sonnet, ~0 no Haiku). O custo de cada leitura continua a aparecer no resultado.
