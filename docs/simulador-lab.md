@@ -110,9 +110,21 @@ O primeiro número parecia edge, mas era contaminação: as moedas mexem juntas,
 
 A ferramenta serve como taxa de base: o que costuma acontecer a esta geometria neste tipo de mercado. Não é um sinal.
 
+## O que fica registado (desde 26 dez 2026)
+
+Os primeiros 12 trades tinham zero etiquetas, zero notas e zero decisões de gestão, e só ficava registado quando havia trade. Isso dava dois problemas: não se sabia porquê cada entrada foi escolhida, e não se sabia se "não entrar" foi boa decisão. Mudou o seguinte:
+
+- **O porquê é obrigatório.** No passo 2, "Jogar →" só fica ativo depois de escolheres pelo menos uma razão (suporte, resistência, quebra de estrutura, volume alto, divergência RSI, reteste, tendência, plano da IA, etc.). As notas livres continuam opcionais, em "Detalhes". "Usar este plano" da IA marca sozinho "plano da IA".
+- **Os gráficos que deixas sem trade ficam gravados** na tabela `cs_skips`, com a fase em que saíste (`ler`, `marcar` ou `pronto`), o que já tinhas marcado, as velas que esperaste, o tempo que lá estiveste e a análise da IA, se a pediste. Dá para ver mais tarde o que aconteceu a seguir e se passar à frente foi boa decisão.
+- **Um trade abandonado a meio da gestão vela a vela conta.** Fica em `cs_examples` com `extra.mode = 'abandonado'`: as decisões que tomaste valem e o resto do plano corre sozinho até ao fim. Sem isto, sair dos trades que corriam mal limpava as estatísticas.
+- **A leitura da IA é pontuada mesmo que jogues o teu trade.** Antes só era pontuada quando revelavas a IA ou quando voltavas ao Lab. Agora é pontuada logo, e o teu exemplo guarda `extra.ai_id` para se comparar o teu trade com o dela no mesmo gráfico.
+- Reabrir uma análise antiga da IA não conta como gráfico passado à frente (é uma revisita, não uma decisão nova).
+
 ## O que mudou no backend
 
 - A migração `20261227_cs_sim_extra.sql` acrescenta `cs_examples.extra` (jsonb) e `cs_ai_calls.user_plan` (jsonb).
 - `cs-examples` guarda `extra`. O limite passou a ser 16 kB no resultado e 20 kB no extra, e o pedido é recusado se passar. Antes, o resultado era cortado a meio do JSON e o pedido falhava.
 - `cs-vision` guarda `user_plan`, mas não o mostra ao modelo.
 - `get-candles` passa a aceitar `kind=oi` e `kind=funding`.
+- A migração `20261228_cs_skips.sql` cria `cs_skips` (só a service role lhe acede). `cs-examples` ganha a ação `skip`, e `list` devolve também `skips_n`.
+- `cs-vision`: quando a conta Anthropic não tem saldo, o erro diz a que organização pertence a chave e onde carregar créditos.
