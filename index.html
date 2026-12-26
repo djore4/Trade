@@ -518,9 +518,24 @@ body.ai-open{overflow:hidden}
 .exbar input,.exbar select,.exgrid input,.exnotes{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;min-width:0}
 .exbar input#exSym{width:130px;text-transform:uppercase}.exbar input[type=date]{width:150px}
 .exhd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 6px;font-size:13px}
-#exChart{height:340px;width:100%;cursor:crosshair}#exRsi{height:92px;width:100%;margin-top:2px}#exOi{height:110px;width:100%}
-.exwrap{position:relative}#exVp,#exDraw{position:absolute;left:0;top:0;pointer-events:none}
-.exdrawbar{margin:2px 0 6px}
+#exChart{position:absolute;inset:0;cursor:crosshair}#exRsi{height:76px;width:100%;margin-top:2px;flex:none}#exOi{height:100px;width:100%}
+.exwrap{position:relative;height:clamp(280px,48vh,520px)}#exVp,#exDraw{position:absolute;left:0;top:0;pointer-events:none}
+/* Lab: gráfico à esquerda (barra de desenho vertical colada), controlos à direita; no telemóvel, controlos por baixo */
+.exstage{display:flex;gap:6px;min-height:0}.explot{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.exdrawbar{display:flex;flex-direction:column;gap:4px;flex:none;width:34px;padding-top:2px}
+.exdrawbar button{width:34px;height:32px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--text);font:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+.exdrawbar button svg{width:17px;height:17px}.exdrawbar button.on{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 18%,var(--card2))}
+.exdrawbar button:disabled{opacity:.35;cursor:default}.exdrawbar hr{width:20px;border:0;border-top:1px solid var(--line);margin:2px auto}
+.exdhint{position:absolute;left:8px;top:8px;z-index:5;max-width:calc(100% - 100px);background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:12px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.exside{margin-top:10px}.exside .exsteps{margin-bottom:8px}.exside .exguide{margin:0 0 8px}
+@media (min-width:980px){
+  #v-bot .labhd{display:none}
+  .exlay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;height:640px;min-height:480px}
+  .excol{display:flex;flex-direction:column;min-height:0;min-width:0}.excol>.exhd{flex:none}
+  .exstage{flex:1}.exwrap{flex:1;height:auto;min-height:0}
+  .exside{margin:0;overflow-y:auto;min-height:0;padding:0 6px 70px 2px;overscroll-behavior:contain}
+  .exside .exsteps button{padding:6px 4px;font-size:12.5px}
+}
 .exlv{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:12px}.exlv span{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 9px}
 .exlv span button{border:0;background:none;color:var(--mut);font-size:14px;line-height:1;padding:0 4px;cursor:pointer}
 .exmg{border:1px solid var(--blue);border-radius:12px;padding:10px;margin:10px 0}.exmg .exbar{margin:6px 0 0}
@@ -533,7 +548,7 @@ body.ai-open{overflow:hidden}
 .exsteps button.on{color:var(--text);border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,var(--card2))}
 .exsteps button.on i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .exsteps button.done{color:var(--text)}.exsteps button:disabled{opacity:.45;cursor:default}
-.exhdr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.exhdr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#exScale.on{border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 18%,var(--card2));font-weight:700}
 .exadv{margin-top:8px}.exadv[hidden]{display:none}
 .exguide{border-radius:12px;padding:12px;background:var(--card2);margin:10px 0;font-size:13.5px;line-height:1.55}
 .exguide p{margin:0 0 8px}.exguide .exact{margin-top:8px}
@@ -549,7 +564,6 @@ body.ai-open{overflow:hidden}
 .exmore>summary .mut,.exdet>summary .mut{font-weight:400;font-size:12px}
 .exmore>div,.exdet>div{padding:0 12px}.exmore[open],.exdet[open]{padding-bottom:6px}
 .exsim1{font-size:13px;margin:6px 0;line-height:1.5}.exsim1 button{border:0;background:none;color:var(--accent-ink);font:inherit;font-size:12.5px;cursor:pointer;padding:0 2px}
-@media (min-width:900px){#exChart{height:470px}}
 .exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:10px 0 4px}
 .exgrid label{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
 .exgrid input{width:100%}
@@ -816,25 +830,29 @@ body.ai-open{overflow:hidden}
   <!-- ══ LABORATÓRIO (simulador de entradas em 3 passos: ler, marcar, simular) ══ -->
   <main class="view" id="v-bot" hidden>
     <div class="labhd"><h2>Simulador de entradas</h2><span class="mut">Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.</span></div>
-      <section class="card" id="exBody">
-        <div class="exsteps" id="exSteps"><button data-go="1"><i>1</i>Ler</button><button data-go="2"><i>2</i>Marcar</button><button data-go="3"><i>3</i>Simular</button></div>
-        <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="mut" id="exTf" title="O simulador trabalha sempre no gráfico de 15 minutos; as IAs também recebem 4h, 1h e 5m em números">15m</span><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲 Outro</button></span></div>
-        <div class="exbar exdrawbar" id="exDrawBar"></div>
-        <div class="exwrap"><div id="exChart"></div><canvas id="exVp" aria-hidden="true"></canvas><canvas id="exDraw" aria-hidden="true"></canvas></div><div id="exRsi"></div>
-        <div id="exOiBox" hidden><div class="exhd" style="margin:4px 0 0"><span class="mut" style="font-size:12px" id="exOiInfo">Open interest</span></div><div id="exOi"></div></div>
-        <div class="exbar exadv" id="exAdv"><span class="mut" id="exAdvL">Esperar:</span><button class="pill" data-step="1">+1 vela</button><button class="pill" data-step="5">+5</button><button class="pill" data-step="20">+20</button><button class="pill" id="exPlay" aria-label="Avançar sozinho">▶</button></div>
-        <div id="exOut"></div>
-        <div id="exTrio"></div>
-        <div id="exGuide"></div>
-        <div id="exSim"></div>
-        <div class="aibox" id="exAi">
+<section class="card" id="exBody"><div class="exlay" id="exLay">
+        <div class="excol">
+          <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="mut" id="exTf" title="O simulador trabalha sempre no gráfico de 15 minutos; as IAs também recebem 4h, 1h e 5m em números">15m</span><button class="pill" id="exScale" title="Repor a escala automática (o gráfico volta a caber no ecrã). Fica destacado quando a escala está fixa porque mexeste no eixo.">⤢ Escala</button><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲 Outro</button></span></div>
+          <div class="exstage"><div class="exdrawbar" id="exDrawBar" role="toolbar" aria-label="Desenhar no gráfico"></div>
+            <div class="explot"><div class="exwrap"><div id="exChart"></div><canvas id="exVp" aria-hidden="true"></canvas><canvas id="exDraw" aria-hidden="true"></canvas><div class="exdhint" id="exDrawHint" hidden></div></div>
+              <div id="exRsi"></div>
+              <div id="exOiBox" hidden><div class="exhd" style="margin:4px 0 0"><span class="mut" style="font-size:12px" id="exOiInfo">Open interest</span></div><div id="exOi"></div></div></div></div>
+        </div>
+        <aside class="exside" id="exSide">
+          <div class="exsteps" id="exSteps"><button data-go="1"><i>1</i>Ler</button><button data-go="2"><i>2</i>Marcar</button><button data-go="3"><i>3</i>Simular</button></div>
+          <div id="exGuide"></div>
+          <div class="exbar exadv" id="exAdv"><span class="mut" id="exAdvL" title="No teclado: → avança 1 vela, Shift+→ avança 5">Esperar:</span><button class="pill" data-step="1">+1 vela</button><button class="pill" data-step="5">+5</button><button class="pill" data-step="20">+20</button><button class="pill" id="exPlay" aria-label="Avançar sozinho">▶</button></div>
+          <div id="exPlan"></div>
+          <div id="exMg"></div>
+          <div id="exOut"></div>
+          <div id="exTrio"></div>
+          <div class="aibox" id="exAi">
           <div class="exbar" id="exAiBar"><button class="pill" id="exAiGo" title="A IA lê este gráfico (às cegas) e propõe um trade ou nenhum">🧠 Pedir a leitura da IA</button>
             <select id="exAiModel" aria-label="Modelo"><option value="opus">Opus 5.6 · ≈0,11 $</option><option value="sonnet">Sonnet 5.6 · ≈0,05 $</option><option value="haiku">Haiku 5.5 · ≈0,003 $</option></select></div>
           <div id="exAiOut"></div>
         </div>
-        <div id="exPlan"></div>
-        <div id="exMg"></div>
-        <details class="exmore" id="exMore"><summary>Mais ferramentas <span class="mut">níveis, volume, open interest, zona de entrada, opções</span></summary>
+          <div id="exSim"></div>
+          <details class="exmore" id="exMore"><summary>Mais ferramentas <span class="mut">níveis, volume, open interest, zona de entrada, opções</span></summary>
           <div id="exTools"></div>
           <div class="exbar"><span class="mut" style="font-size:12px">Gráfico:</span>
             <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="exBlind" checked> às cegas (moeda e data escondidas)</label>
@@ -845,7 +863,8 @@ body.ai-open{overflow:hidden}
             <button class="pill" id="exLive" title="Mercado de agora; o resultado sai 4 h depois">📡 Ao vivo</button>
             <label class="pill" for="exAiFile" style="cursor:pointer" title="Print de outra aplicação: só leitura, não é pontuada">📷 Imagem externa</label><input type="file" id="exAiFile" accept="image/*" hidden></div>
         </details>
-      </section>
+        </aside>
+      </div></section>
       <section class="card exlist" id="exList"><div class="empty">Sem exemplos guardados.</div></section>
       <section class="card exlist" id="exAiList"><div class="empty">A carregar as análises da IA…</div></section>
   </main>
@@ -3710,7 +3729,8 @@ const exTfS = tf => AMX.TF[tf];
 const exNum = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
 async function exFetch(sym, tf, start, end, limit) {
   const d = await call(`get-candles?source=bybit&symbol=${encodeURIComponent(sym)}&interval=${tf}&limit=${limit}${start ? '&start=' + start : ''}${end ? '&end=' + end : ''}`, { timeout: 20000 });
-  return (d.candles || []).filter(c => c.c > 0);
+  // velas inválidas (preço zero/negativo, máximo abaixo do mínimo) estragavam a escala e as contas
+  return (d.candles || []).filter(c => c.o > 0 && c.h > 0 && c.l > 0 && c.c > 0 && c.h >= c.l && isFinite(c.h + c.l));
 }
 // passado: velas FECHADAS até ao momento da decisão; futuro: a partir da vela seguinte (escondido)
 async function exLoadTf(tf) {
@@ -3778,8 +3798,11 @@ function exChartInit() {
     autoscaleInfoProvider: orig => {
       if (ex.drag && ex.scaleFrozen) return ex.scaleFrozen;
       const r = orig(); if (!r || !r.priceRange) return r;
+      const rb = exRobustRange(); if (rb) { r.priceRange.minValue = Math.max(r.priceRange.minValue, rb.lo); r.priceRange.maxValue = Math.min(r.priceRange.maxValue, rb.hi); }
       const pp = drPlanPx(), v = [pp.entry, pp.stop, pp.tp1, pp.tp2].filter(x => x != null && isFinite(x));
-      if (v.length && !ex.out) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...v); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...v); }
+      const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, span = Math.max(hi - lo, Math.abs(hi) * 1e-4);
+      const near = v.filter(x => x >= lo - span && x <= hi + span);   // um preço muito longe (alvo arrastado, erro) não esmaga as velas
+      if (near.length && !ex.out) { r.priceRange.minValue = Math.min(lo, ...near); r.priceRange.maxValue = Math.max(hi, ...near); }
       ex.scaleFrozen = r; return r;
     } });
   ex.vol = ex.chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
@@ -3816,15 +3839,40 @@ function exChartInit() {
   new ResizeObserver(() => vpDraw()).observe($('exChart'));
   exAxis();
 }
+/* Escala robusta: uma vela anómala (pavio absurdo, típico perto da listagem de uma moeda) já não esmaga o resto do gráfico.
+   Limites = percentis 1–99 das aberturas e fechos visíveis ± 4 amplitudes medianas (+10% do intervalo); só corta pavios
+   que passem disso. Em dados normais não muda nada. */
+function exRobustRange() {
+  const bars = ex.painted && ex.painted.length ? ex.painted : ex.past, r = ex.chart && ex.chart.timeScale().getVisibleLogicalRange();
+  if (!bars.length || !r) return null;
+  const vis = bars.slice(Math.max(0, Math.floor(r.from)), Math.min(bars.length, Math.ceil(r.to) + 1)); if (vis.length < 20) return null;
+  const oc = vis.flatMap(b => [b.o, b.c]).sort((a, b) => a - b), q = f => oc[Math.min(oc.length - 1, Math.max(0, Math.floor(f * (oc.length - 1))))];
+  const rg = vis.map(b => b.h - b.l).sort((a, b) => a - b), mtr = rg[rg.length >> 1], p1 = q(0.01), p99 = q(0.99), pad = 4 * mtr + 0.1 * (p99 - p1);
+  return { lo: p1 - pad, hi: p99 + pad };
+}
+function exScaleReset() {
+  if (!ex.chart) return;
+  ex.scaleFrozen = null;
+  ex.chart.priceScale('right').applyOptions({ autoScale: true });
+  ex.rchart && ex.rchart.priceScale('right').applyOptions({ autoScale: true });
+}
 function exAxis() {
   const blind = ex.blind && !ex.out;
   const tick = (t, type) => { if (blind) return ''; const d = new Date(t * 1000); return type <= 1 ? d.toLocaleDateString('pt-PT', { month: 'short', year: '2-digit' }) : type === 2 ? d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }) : d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }); };
   const tf = t => blind ? '' : new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-  [ex.chart, ex.rchart, ex.ochart].forEach(c => c && c.applyOptions({ timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false, rightOffset: ex.step >= 2 && !ex.out ? 24 : 8, barSpacing: 7, tickMarkFormatter: tick }, localization: { locale: 'pt-PT', priceFormatter: pxFmt, timeFormatter: tf } }));
+  [ex.chart, ex.rchart, ex.ochart].forEach(c => c && c.applyOptions({ timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false, rightOffset: ex.step >= 2 && !ex.out ? 24 : 8, barSpacing: 7, tickMarkFormatter: tick }, localization: { locale: 'pt-PT', priceFormatter: c === ex.chart ? (v => fmt(v, ex.prec || prec(Math.abs(v) || 1))) : pxFmt, timeFormatter: tf } }));
 }
+// Casas decimais da escala ao preço da moeda: com as 2 por omissão, numa moeda a 0,004 a escala não tinha resolução
+// e as velas desapareciam (ficavam numa linha).
+const exPrecOf = px => !(px > 0) ? 2 : px >= 100 ? 2 : Math.min(10, Math.max(3, Math.ceil(-Math.log10(px)) + 3));
 function exPaint(fit) {
-  exChartInit(); exAxis();
+  exChartInit();
   const bars = ex.out ? ex.past.concat(ex.fut.filter(c => c.t <= ex.out.showTo)) : ex.past;
+  ex.painted = bars;   // a escala robusta lê as velas visíveis, incluindo as do resultado
+  const pr = exPrecOf(bars.length ? bars[bars.length - 1].c : 0);
+  if (pr !== ex.prec) { ex.prec = pr; ex.candle.applyOptions({ priceFormat: { type: 'price', precision: pr, minMove: Math.pow(10, -pr) } }); }
+  exAxis();
+  if (fit) exScaleReset();   // gráfico novo: escala automática outra vez (mexer no eixo desliga-a e ficava desligada)
   const vr = AMX.volRatio(bars.map(c => c.v)), rs = AMX.rsi(bars.map(c => c.c));
   ex.candle.setData(bars.map(c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })));
   ex.vol.setData(bars.map((c, i) => ({ time: c.t, value: c.v, color: vr[i] >= 2 ? cv('--amber') + 'cc' : (c.c >= c.o ? cv('--green') : cv('--red')) + '55' })));
@@ -3942,7 +3990,7 @@ function exGo(k) {
   if (k === 3 && !(exPlanOk() && exWhyOk())) return;
   exStop(); ex.step = k; ex.mark = k === 2 ? exNextMark() : null; ex.duelErr = '';
   exAxis(); exPlanPaint();   // nos passos 2 e 3 o gráfico deixa espaço à direita para a caixa da posição
-  if (k !== 1) $('exSteps').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (k !== 1 && !matchMedia('(min-width:980px)').matches) $('exBody').scrollIntoView({ behavior: 'smooth', block: 'start' });   // telemóvel: o gráfico no topo para marcar
 }
 function exUi() {
   if (!ex.past.length) return;
@@ -3964,7 +4012,7 @@ function exGuideHtml(st, ok) {
   const b = (id, t, cls = 'pill', dis = false, title = '') => `<button class="${cls}" ${id.startsWith('go') ? `data-go="${id.slice(2)}"` : `id="${id}"`}${dis ? ' disabled' : ''}${title ? ` title="${esc(title)}"` : ''}>${t}</button>`;
   if (st === 1) {
     if (ex.live) return `<div class="exguide"><p><b>Ao vivo.</b> O futuro ainda não existe: pede a leitura da IA e o resultado sai daqui a 4 h, quando voltares ao Lab.</p><div class="exact">${b('exNext', '🎲 Voltar ao histórico')}</div></div>`;
-    return `<div class="exguide"><p><b>1 · Ler.</b> Olha para a estrutura do gráfico: as linhas cinzentas são preços onde o mercado já reagiu várias vezes. Se ainda não é o momento, espera umas velas. Se não vês trade, passa ao seguinte: não entrar também é uma decisão.</p>
+    return `<div class="exguide"><p><b>1 · Ler.</b> As linhas cinzentas são preços onde o mercado já reagiu várias vezes. Se ainda não é o momento, espera umas velas (→ no teclado). Se não vês trade, passa ao seguinte: não entrar também é uma decisão.</p>
       <div class="exact">${b('exToMark', 'Vejo um trade: marcar →', 'btn big')}${b('exNext', '🎲 Não vejo nada, outro gráfico')}</div></div>`;
   }
   if (st === 2) {
@@ -4141,8 +4189,23 @@ function exListPaint() {
 }
 $('exCoins').innerHTML = EX_COINS.map(c => `<option value="${c}">`).join('');
 // Ao abrir o separador Lab: carrega as listas e um gráfico (só da primeira vez).
-function exEnsure() { if (!ex.list) exListLoad(); if (!ex.aiList) aiListLoad(); if (!ex.past.length) exRandom(); else exPaint(false); }
+function exFit() {
+  const lay = $('exLay'); if (!lay) return;
+  if (!matchMedia('(min-width:980px)').matches || $('v-bot').hidden) { lay.style.height = ''; return; }
+  const top = lay.getBoundingClientRect().top + scrollY, tb = $('tabbar'), tr = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+  const reserve = tr && tr.top > innerHeight * 0.5 ? innerHeight - tr.top + 14 : 20;
+  lay.style.height = Math.max(480, Math.round(innerHeight - top - reserve - 16)) + 'px';
+}
+addEventListener('resize', () => exFit());
+// teclado (desktop): → avança 1 vela (Shift+→ 5) quando há velas para avançar; Esc cancela o desenho em curso
+addEventListener('keydown', e => {
+  if ($('v-bot').hidden || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+  if (e.key === 'Escape' && (ex.dtool || ex.mark === 'lvl')) { ex.dtool = null; if (ex.mark === 'lvl') ex.mark = null; drawTool('noop'); e.preventDefault(); }
+  else if (e.key === 'ArrowRight' && !$('exAdv').hidden && !ex.busy) { exStop(); exStep(e.shiftKey ? 5 : 1); e.preventDefault(); }
+});
+function exEnsure() { exFit(); if (!ex.list) exListLoad(); if (!ex.aiList) aiListLoad(); if (!ex.past.length) exRandom(); else exPaint(false); }
 $('exRnd').onclick = () => exRandom();
+$('exScale').onclick = () => { exScaleReset(); if (ex.chart) ex.chart.timeScale().scrollToRealTime(); };
 $('exBlind').onchange = e => { ex.blind = e.target.checked; $('exManual').hidden = ex.blind; if (ex.past.length) exPaint(false); };
 $('exLoad').onclick = async () => {
   const sym = ($('exSym').value || '').trim().toUpperCase(), d = $('exDate').value;
@@ -4289,26 +4352,33 @@ function drSnap(L, y) {
   for (const v of [b.h, b.l, b.o, b.c]) { const yy = drY(v); if (yy != null && Math.abs(yy - y) < bd) { bd = Math.abs(yy - y); best = v; } }
   return +(+best).toPrecision(6);
 }
+const DR_ICON = {
+  line: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 16 16 4"/><circle cx="4" cy="16" r="1.8" fill="currentColor"/><circle cx="16" cy="4" r="1.8" fill="currentColor"/></svg>',
+  lvl: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 10h16"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/></svg>',
+  undo: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5 3 9l4 4"/><path d="M3 9h9a5 5 0 0 1 0 10h-2"/></svg>',
+  del: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h14M8 6V4h4v2M5 6l1 11h8l1-11"/></svg>',
+  clear: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m5 5 10 10M15 5 5 15"/></svg>',
+};
 function drawBarPaint() {
   const el = $('exDrawBar'); if (!el) return;
-  if (!ex.past.length) { el.innerHTML = ''; return; }
+  const hint = $('exDrawHint');
+  if (!ex.past.length) { el.innerHTML = ''; if (hint) hint.hidden = true; return; }
   const t = ex.dtool && ex.dtool.type, on = k => (t === k || (k === 'lvl' && ex.mark === 'lvl')) ? ' on' : '';
   const n = ex.drawings.length + ex.levels.length;
-  el.innerHTML = `<span class="mut" style="font-size:12px">Desenhar:</span>
-    <button class="pill${on('line')}" data-dt="line" title="Linha de tendência (2 pontos)">↗ Linha</button>
-    <button class="pill${on('lvl')}" data-dt="lvl" title="Nível horizontal (suporte ou resistência)">― Horizontal</button>
-    <button class="pill${on('fib')}" data-dt="fib" title="Retração de Fibonacci (2 pontos)">Fibonacci</button>
-    <button class="pill${on('fibx')}" data-dt="fibx" title="Extensão de Fibonacci baseada em tendência (3 pontos)">Fib. tendência</button>
-    <button class="pill" data-dt="undo"${ex.drawings.length ? '' : ' disabled'} title="Desfaz o último desenho">↶</button>
-    <button class="pill${on('del')}" data-dt="del"${n ? '' : ' disabled'} title="Apagar um desenho">Apagar</button>
-    <button class="pill" data-dt="clear"${n ? '' : ' disabled'}>Limpar</button>
-    ${t ? `<span class="mut" style="font-size:12px;flex-basis:100%">${DR_HINT[t]}${ex.dtool.pts.length && DR_N[t] ? ` (${ex.dtool.pts.length} de ${DR_N[t]})` : ''}</span>`
-      : `<span class="mut" style="font-size:12px;flex-basis:100%">Qualquer linha ou ponto arrasta-se para ajustar.</span>`}`;
+  const b = (k, inner, title, dis) => `<button class="${on(k).trim()}" data-dt="${k}" title="${title}" aria-label="${title}"${dis ? ' disabled' : ''}>${inner}</button>`;
+  el.innerHTML = b('line', DR_ICON.line, 'Linha de tendência (2 pontos)') + b('lvl', DR_ICON.lvl, 'Nível horizontal')
+    + b('fib', 'Fib', 'Retração de Fibonacci (2 pontos)') + b('fibx', 'FibT', 'Fibonacci baseado em tendência (3 pontos)') + '<hr>'
+    + b('undo', DR_ICON.undo, 'Desfazer o último desenho', !ex.drawings.length) + b('del', DR_ICON.del, 'Apagar um desenho', !n) + b('clear', DR_ICON.clear, 'Limpar todos os desenhos e níveis', !n);
+  if (hint) {
+    const txt = t ? DR_HINT[t] + (ex.dtool.pts.length && DR_N[t] ? ` (${ex.dtool.pts.length} de ${DR_N[t]})` : '') + ' <span class="mut">Esc cancela.</span>'
+      : ex.mark === 'lvl' ? 'Toca no gráfico no preço do nível.' : '';
+    hint.innerHTML = txt; hint.hidden = !txt;
+  }
 }
 function drawTool(k) {
   if (k === 'undo') { ex.drawings.pop(); ex.dver++; }
   else if (k === 'clear') { ex.drawings = []; ex.levels = []; ex.dtool = null; ex.dver++; toolsPaint(); }
-  else if (k === 'lvl') { ex.dtool = null; ex.mark = ex.mark === 'lvl' ? null : 'lvl'; toolsPaint(); }
+  else if (k === 'lvl') { ex.dtool = null; ex.mark = ex.mark === 'lvl' ? null : 'lvl'; toolsPaint(); }   // toolsPaint redesenha a barra e a dica
   else if (k === 'noop') { /* só redesenha */ }
   else { ex.dtool = ex.dtool && ex.dtool.type === k ? null : { type: k, pts: [] }; if (ex.dtool && ex.mark === 'lvl') ex.mark = null; }
   if (!ex.dtool && ex.mark == null && ex.step === 2 && !ex.out && !ex.mg) ex.mark = exNextMark();
@@ -4319,9 +4389,10 @@ function drawClick(p) {
   const d = ex.dtool; if (!d || !p || !p.point) return false;
   const L = p.logical != null ? p.logical : ex.chart.timeScale().coordinateToLogical(p.point.x); if (L == null) return true;
   if (d.type === 'del') {
-    const x = p.point.x, y = p.point.y; let best = null, bd = 12;
+    const x = p.point.x, y = p.point.y; let best = null, bd = 16;
     ex.dgeo.forEach(g => g.segs.forEach(s => { const dd = segDist(x, y, s); if (dd < bd) { bd = dd; best = g; } }));
-    if (best) { if (best.lvl != null) { ex.levels.splice(best.lvl, 1); toolsPaint(); } else ex.drawings.splice(best.di, 1); }
+    if (!best) return true;                      // falhou: a ferramenta continua ativa
+    if (best.lvl != null) { ex.levels.splice(best.lvl, 1); toolsPaint(); } else ex.drawings.splice(best.di, 1);
     ex.dtool = null; ex.dver++; drawTool('noop'); return true;
   }
   const pr = drSnap(L, p.point.y); if (pr == null) return true;
@@ -4418,6 +4489,8 @@ let drSig = '';
 function drawLoop() {
   requestAnimationFrame(drawLoop);
   if ($('v-bot').hidden || !ex.chart || !ex.past.length) return;
+  const off = !ex.chart.priceScale('right').options().autoScale;   // escala fixa (mexeste no eixo): o botão fica destacado
+  if (off !== ex.scaleOff) { ex.scaleOff = off; $('exScale').classList.toggle('on', off); }
   const r = ex.chart.timeScale().getVisibleLogicalRange(), ref = ex.past[ex.past.length - 1].c, el = $('exChart');
   const s = [el.clientWidth, el.clientHeight, r && r.from.toFixed(2), r && r.to.toFixed(2), drY(ref), drY(ref * 1.01), ex.dver, JSON.stringify(drPlanPx()),
     ex.step, !!ex.out, !!ex.mg, ex.levels.length, ex.levels.map(l => l.px).join(), ex.dhover && ex.dhover.t + ':' + ex.dhover.p, ex.drag && ex.drag.px, ex.past.length, ex.plan.side].join('|');

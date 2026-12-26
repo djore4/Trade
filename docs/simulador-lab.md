@@ -214,3 +214,17 @@ Uma app aberta antes de uma publicação continuava a correr a versão antiga: f
 - `get-candles` passa a aceitar `kind=oi` e `kind=funding`.
 - A migração `20261228_cs_skips.sql` cria `cs_skips` (só a service role lhe acede). `cs-examples` ganha a ação `skip`, e `list` devolve também `skips_n`.
 - `cs-vision`: quando a conta Anthropic não tem saldo, o erro diz a que organização pertence a chave e onde carregar créditos.
+
+## Layout e escala do gráfico (desde 27 dez 2026)
+
+- **Desktop (≥ 980 px):** o gráfico fica à esquerda e ocupa a altura do ecrã até à barra de abas. Os passos (Ler / Marcar / Simular), o guia, o Esperar/Avançar, o plano, a gestão vela a vela, o resultado, a IA e o "Mais ferramentas" ficam num painel à direita (340 px) com scroll próprio. A página não precisa de scroll para usar o simulador.
+- **Barra de desenho vertical**, colada ao lado esquerdo do gráfico, só com ícones: linha, nível, Fib, Fib de tendência, desfazer, apagar e limpar. A dica da ferramenta ativa aparece por cima do gráfico; **Esc** cancela. **Apagar** fica ativo até acertares num desenho (antes saía ao primeiro toque falhado).
+- **Teclado:** → avança 1 vela e Shift+→ avança 5.
+- **Telemóvel:** o gráfico vem primeiro, com cerca de 48 % da altura do ecrã, e os controlos vêm por baixo. Ao mudar de passo, a página volta ao gráfico.
+- **Escala automática** (correção): o eixo usava sempre 2 casas decimais, por isso numa moeda a 0,004 as velas colapsavam numa linha. Agora:
+  - as casas decimais seguem o preço (até 10);
+  - uma vela anómala (pavio absurdo) é cortada da escala, que usa os percentis 1–99 dos corpos ± 4 amplitudes medianas;
+  - um preço do plano muito longe das velas (por exemplo, um alvo arrastado para fora) já não esmaga o gráfico;
+  - cada gráfico novo repõe a escala automática;
+  - o botão **⤢ Escala** repõe a escala e fica destacado quando ela está fixa, porque mexeste no eixo;
+  - velas com preço zero ou máximo abaixo do mínimo são descartadas.
