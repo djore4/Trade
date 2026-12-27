@@ -3875,7 +3875,7 @@ async function exStart(sym, now) {
   ex.sym = sym; ex.now = now; ex.seen = new Set(); ex.out = null; ex.mark = null; ex.tags = new Set(); ex.notes = '';
   ex.levels = []; ex.zone = {}; ex.zoom = null; ex.mg = null; ex.duel = null; ex.sim = null; ex.oi = null; $('exSim').innerHTML = ''; $('exMg').innerHTML = ''; $('exOut').innerHTML = '';
   ex.step = 1; ex.duelErr = ''; ex.zoneMsg = ''; ex.gen = (ex.gen || 0) + 1; ex.simBusy = null;
-  ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; ex.trioOpus = false; ex.trioSonnet = false; ex.trioWaiting = false; $('exTrio').innerHTML = '';
+  ex.tLoad = now; ex.wall0 = Date.now(); ex.waited = 0; ex.revisit = false; ex.trio = null; ex.trioOpus = false; ex.trioSonnet = false; ex.trioWaiting = false; ex.ctx0 = null; $('exTrio').innerHTML = '';
   ex.levRnd = levMode() === 'calhas'; ex.lev = ex.levRnd ? levPick() : store.get('ex_lev', 10);
   ex.live = false; if (ex.ai) { ex.ai = null; aiLinesClear(); $('exAiOut').innerHTML = ''; }
   ex.plan = { side: 'long', type: 'limite', entry: null, stop: null, tp1: null, tp2: null, be: false };   // entrada limite por defeito: a mercado paga taker e chega tarde
@@ -3891,7 +3891,7 @@ async function exRandom() {
   try {
     for (let i = 0; i < 6; i++) {
       const sym = EX_COINS[Math.floor(Math.random() * EX_COINS.length)];
-      const now = AMX.randomTime(EX_MIN, EX_MAX, '240');
+      const now = AMX.randomTime(EX_MIN, EX_MAX, '15');   // qualquer fecho de 15m (até 27/12/2026 só aberturas de 4h: 00/04/08… UTC)
       try { await exStart(sym, now); return; } catch (e) { if (i === 5) throw e; }
     }
   } catch (e) { $('exTitle').textContent = 'Não foi possível carregar: ' + e.message; }
@@ -4077,7 +4077,12 @@ function exPlanOk() {
 function exWhyOk() { return true; }   // o "porquê" deixou de ser perguntado: a ferramenta lê-o do plano (exAutoCtx)
 /* O que a ferramenta vê no plano, em vez de perguntar o porquê: tendência, nível atrás do stop, RSI, volume, pavio (AMX.planContext).
    Fica gravado em tags (o mesmo vocabulário dos exemplos antigos) e em extra.ctx (os números). */
+/* O contexto (tendência, RSI, volume, nível, stop em ATR) é o do MOMENTO DA DECISÃO. Na gestão vela a vela as velas novas
+   entram em ex.past; até 27/12/2026 o contexto era calculado ao guardar, ou seja à saída do trade (e, a mercado, com o
+   último fecho no lugar da entrada). Esses registos não têm ctx_v e ficam de fora das tabelas de contexto. */
+function exCtxFreeze() { if (!ex.ctx0) ex.ctx0 = exAutoCtx() || { tags: [], ctx: null }; }
 function exAutoCtx() {
+  if (ex.ctx0) return ex.ctx0;
   if (!ex.past.length || !exPlanOk()) return null;
   const key = ex.sym + ex.tf + ex.now + ':' + ex.past.length;
   if (!ex.lvCtx || ex.lvCtx.key !== key) ex.lvCtx = { key, lv: AMX.autoLevels(ex.past.slice(-300), { k: 3, tol: 0.5, max: 6 }) };
@@ -4175,6 +4180,7 @@ async function exFut5(pages, from0) {
 async function exReveal() {
   const ref = ex.past[ex.past.length - 1].c, plan = exPlanObj();
   if (AMX.checkPlan(plan, ref) || ex.revealing) return;
+  exCtxFreeze();
   ex.revealing = true;
   const btn = $('exReveal'); if (btn) { btn.disabled = true; btn.textContent = 'A revelar…'; }
   try {
@@ -4290,15 +4296,18 @@ function bdFind(fs, o) {
   return `<div class="bdfind">${fs.map(f => { const [lab, c] = bdForce(f.n);
     return `<div><span class="chip ${c}">${lab}</span> <b>${esc(f.dim)}: ${esc(f.label)}</b> · ${o.txt(f)}</div>`; }).join('')}</div>`;
 }
+const exCtxOf = x => { const e = x.extra; return e && e.ctx && (e.ctx_v >= 2 || e.mode === 'revelar' || e.mode === 'duelo') ? e.ctx : null; };   // contexto no momento da decisão (ver exCtxFreeze)
 const EX_HOUR = t => { const h = new Date(t).getUTCHours(); return h < 8 ? 'Ásia 0–8h' : h < 16 ? 'Europa 8–16h' : 'EUA 16–24h'; };
 const EX_DIMS = [
-  { key: 'trend', name: 'Tendência do 15m', of: x => x.extra && x.extra.ctx && x.extra.ctx.side_vs_trend, order: ['a favor', 'neutro', 'contra'] },
-  { key: 'stop', name: 'Stop (distância em ATR)', of: x => { const a = x.extra && x.extra.ctx && x.extra.ctx.stop_atr; return a == null ? null : a < 0.25 ? '< 0,25' : a < 0.5 ? '0,25–0,5' : a < 1 ? '0,5–1' : '> 1'; },
+  { key: 'trend', name: 'Tendência do 15m', of: x => (exCtxOf(x) || {}).side_vs_trend, order: ['a favor', 'neutro', 'contra'] },
+  { key: 'stop', name: 'Stop (distância em ATR)', of: x => { const a = (exCtxOf(x) || {}).stop_atr; return a == null ? null : a < 0.25 ? '< 0,25' : a < 0.5 ? '0,25–0,5' : a < 1 ? '0,5–1' : '> 1'; },
     order: ['< 0,25', '0,25–0,5', '0,5–1', '> 1'] },
-  { key: 'lv', name: 'Stop vs nível mais perto', of: x => { const c = x.extra && x.extra.ctx; return !c || !('stop_behind_lv' in c) ? null : c.stop_behind_lv === true ? 'atrás' : c.stop_behind_lv === false ? 'à frente' : 'sem nível'; },
+  { key: 'stpct', name: 'Stop (% do preço)', of: x => { const r = x.outcome && x.outcome.riskPct; return !r ? null : r < 0.0075 ? '< 0,75%' : r < 0.015 ? '0,75–1,5%' : r < 0.03 ? '1,5–3%' : '> 3%'; }, order: ['< 0,75%', '0,75–1,5%', '1,5–3%', '> 3%'] },
+  { key: 'tgt', name: 'Alvo (em R)', of: x => { const o = x.outcome, t = x.tps && x.tps[0], e = x.entry; if (!t || !e || !x.stop) return null; const r = Math.abs(t.px - e) / Math.abs(e - x.stop); return !isFinite(r) ? null : r < 1.5 ? '< 1,5 R' : r < 3 ? '1,5–3 R' : '≥ 3 R'; }, order: ['< 1,5 R', '1,5–3 R', '≥ 3 R'] },
+  { key: 'lv', name: 'Stop vs nível mais perto', of: x => { const c = exCtxOf(x); return !c || !('stop_behind_lv' in c) ? null : c.stop_behind_lv === true ? 'atrás' : c.stop_behind_lv === false ? 'à frente' : 'sem nível'; },
     order: ['atrás', 'à frente', 'sem nível'] },
-  { key: 'rsi', name: 'RSI 15m', of: x => { const r = x.extra && x.extra.ctx && x.extra.ctx.rsi; return r == null ? null : r <= 30 ? '≤ 30' : r >= 70 ? '≥ 70' : '30–70'; }, order: ['≤ 30', '30–70', '≥ 70'] },
-  { key: 'vol', name: 'Volume', of: x => { const v = x.extra && x.extra.ctx && x.extra.ctx.vol_x; return v == null ? null : v >= 2 ? 'alto (≥ 2×)' : 'normal'; }, order: ['normal', 'alto (≥ 2×)'] },
+  { key: 'rsi', name: 'RSI 15m', of: x => { const r = (exCtxOf(x) || {}).rsi; return r == null ? null : r <= 30 ? '≤ 30' : r >= 70 ? '≥ 70' : '30–70'; }, order: ['≤ 30', '30–70', '≥ 70'] },
+  { key: 'vol', name: 'Volume', of: x => { const v = (exCtxOf(x) || {}).vol_x; return v == null ? null : v >= 2 ? 'alto (≥ 2×)' : 'normal'; }, order: ['normal', 'alto (≥ 2×)'] },
   { key: 'side', name: 'Lado', of: x => x.side, order: ['long', 'short'] },
   { key: 'type', name: 'Entrada', of: x => x.order_type === 'limite' ? 'limite' : x.order_type ? 'a mercado' : null, order: ['limite', 'a mercado'] },
   { key: 'tfs', name: 'Tempos vistos', of: x => !Array.isArray(x.tfs_seen) || !x.tfs_seen.length ? null : x.tfs_seen.some(t => ['30', '60', '240', 'D', 'W'].includes(t)) ? 'viu 30m ou mais' : 'só 15m ou menos' },
@@ -4311,11 +4320,14 @@ const exRv = x => x.outcome && Number.isFinite(x.outcome.R) ? x.outcome.R : null
 function exLossHtml(L) {
   const loss = L.filter(x => exRv(x) != null && x.outcome.R < 0); if (!loss.length) return '';
   const mf = loss.map(x => x.outcome.mfeR).filter(Number.isFinite), ran = mf.filter(v => v >= 1).length, none = mf.filter(v => v < 0.3).length;
-  const sa = loss.map(x => x.extra && x.extra.ctx && x.extra.ctx.stop_atr).filter(Number.isFinite).sort((a, b) => a - b);
-  const wins = L.filter(x => exRv(x) > 0).map(x => x.extra && x.extra.ctx && x.extra.ctx.stop_atr).filter(Number.isFinite).sort((a, b) => a - b);
+  const sa = loss.map(x => (exCtxOf(x) || {}).stop_atr).filter(Number.isFinite).sort((a, b) => a - b);
+  const wins = L.filter(x => exRv(x) > 0).map(x => (exCtxOf(x) || {}).stop_atr).filter(Number.isFinite).sort((a, b) => a - b);
   const med = a => a.length ? a[a.length >> 1] : null;
+  // e se o stop tivesse passado para a entrada quando o trade chegou a +1 R? (aproximado: sem custos, só com o máximo a favor)
+  const tot = L.reduce((t, x) => t + exRv(x), 0), beTot = L.reduce((t, x) => t + (exRv(x) < 0 && x.outcome.mfeR >= 1 ? 0 : exRv(x)), 0);
+  const beHtml = ran ? ` <br>Com o stop na entrada a partir de +1 R, essas ${ran} perdas ficavam a ~0: total <b class="${bdCls(beTot)}">${bdR(beTot)}</b> em vez de ${bdR(tot)} (aproximado, sem custos; os ganhos podiam ter sido tirados antes).` : '';
   return `<div class="bdloss"><b>As ${loss.length} perdas</b>: ${mf.length ? `<b>${ran}</b> chegaram a +1 R a favor antes de voltarem ao stop (o problema foi a gestão: proteger ou realizar)
-    · <b>${none}</b> nunca passaram de +0,3 R (entrada cedo demais ou stop dentro do ruído)` : 'sem dados de excursão'}${sa.length ? ` · stop mediano <b>${fmt(med(sa), 2)} ATR</b>${wins.length ? ` (nos ganhos: ${fmt(med(wins), 2)} ATR)` : ''}` : ''}.</div>`;
+    · <b>${none}</b> nunca passaram de +0,3 R (entrada cedo demais ou stop dentro do ruído)` : 'sem dados de excursão'}${sa.length ? ` · stop mediano <b>${fmt(med(sa), 2)} ATR</b>${wins.length ? ` (nos ganhos: ${fmt(med(wins), 2)} ATR)` : ''}` : ''}.${beHtml}</div>`;
 }
 function exListPaint() {
   const L = ex.list || [];
@@ -4346,7 +4358,7 @@ function exListPaint() {
   const list = L.map(x => { const o = x.outcome || {}, k = x.extra && x.extra.trio_key, A = k ? byKey[k] : null, mgx = Number.isFinite(o.R) && o.riskPct && x.lev ? o.R * o.riskPct * x.lev * 100 : null;
       const u = A && Object.values(A).map(c => c.outcome && (c.outcome.user_h || c.outcome.user12)).find(Boolean);
       const ais = A ? TRIO.filter(m => A[m]).map(m => `${esc(AI_MODELS[m].split(' ')[0])} ${aiCell(A[m])}`) : [];
-      const c = x.extra && x.extra.ctx;
+      const c = exCtxOf(x);
       return `<div class="bdli"><b>${esc(x.symbol.replace(/USDT$/, ''))}</b><span class="mut">${esc(x.side)} · ${x.order_type === 'limite' ? 'limite' : 'mercado'}${c && c.stop_atr != null ? ` · stop ${fmt(c.stop_atr, 2)} ATR` : ''}${c && c.side_vs_trend ? ' · ' + esc(c.side_vs_trend) : ''} · ${x.lev ? fmt(x.lev, 0) + '×' : ''} · ${new Date(x.t_dec).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
         <span class="mut bdais">${ais.length ? `às ${AMX.AI_HOURS} h: tu <b class="${cls(u && rOf(u))}">${u ? fR(rOf(u)) : '…'}</b> · ${ais.join(' · ')}` : ''}</span>
         <span class="num"><b class="${cls(o.R)}">${o.R != null ? fR(o.R) : esc(o.status || '—')}</b>${mgx != null ? ` <span class="mut">${mgx >= 0 ? '+' : '−'}${fmt(Math.abs(mgx), 1)}%</span>` : ''}</span>
@@ -4987,6 +4999,7 @@ async function zoneGo() {
 async function mgStart() {
   const ref = ex.past[ex.past.length - 1].c, plan = exPlanObj();
   if (AMX.checkPlan(plan, ref) || ex.busy) return;
+  exCtxFreeze();
   const b = $('exMgGo'); if (b) { b.disabled = true; b.textContent = 'A abrir…'; }
   exStop();
   if (!ex.trio) await trioStart();
@@ -5143,7 +5156,7 @@ function exExtra(o0) {
   const o = o0 || ex.out || {};
   return {
     mode: o.duel ? 'duelo' : o.mode || 'revelar', ai_id: ex.ai && ex.ai.id ? ex.ai.id : null, left_at: o.leftAt || null, trio_key: ex.trio ? ex.trio.key : null,
-    lev_mode: ex.levRnd ? 'calhas' : 'fixa', tags_auto: true, ctx: (exAutoCtx() || {}).ctx || null,
+    lev_mode: ex.levRnd ? 'calhas' : 'fixa', tags_auto: true, ctx: (exAutoCtx() || {}).ctx || null, ctx_v: 2,
     mgmt: o.planOnly ? { actions: o.actions, plan_only: o.planOnly } : null,
     zoom: ex.zoom, levels: ex.levels.length ? ex.levels : null,
     drawings: ex.drawings.length ? ex.drawings.map(d => ({ type: d.type, pts: d.pts })) : null,
