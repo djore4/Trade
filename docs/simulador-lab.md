@@ -276,3 +276,9 @@ Cada leitura (sozinha ou na comparação "tu contra as IAs") leva agora **5 imag
 ## Só a IA mais barata por defeito (desde 27 dez 2026)
 
 Para poupar saldo, a comparação em cada trade corre só o **Haiku** (≈ 0,005 $ com as 5 imagens). Sonnet (≈ 0,07 $) e Opus (≈ 0,15 $) passam a ser caixas a marcar no passo 3, trade a trade. O pedido avulso de leitura começa sempre no Haiku e volta a ele depois de cada pedido. Os gráficos ficam gravados (moeda, momento, plano do utilizador), por isso o exercício pode ser refeito mais tarde com o Sonnet nos mesmos gráficos.
+
+## Correções de dados (27 dez 2026)
+
+- **Contexto no momento da decisão.** Na gestão vela a vela, as velas novas entravam no histórico e o contexto (tendência, RSI, volume, nível, stop em ATR) era calculado ao guardar, ou seja à saída do trade. Agora é congelado ao abrir o trade (`exCtxFreeze`) e guardado com `ctx_v: 2`. Os registos antigos sem `ctx_v` (exceto o modo revelar) ficam de fora das tabelas de contexto.
+- **Momentos ao calhas em qualquer fecho de 15m.** Antes eram só aberturas de 4h (00/04/08/12/16/20 UTC), o que enviesava a amostra e tornava inútil a análise por sessão.
+- **Painel dos exemplos:** novos agrupamentos *Stop (% do preço)* e *Alvo (em R)*, e uma linha com o resultado aproximado se o stop passasse para a entrada a +1 R.
