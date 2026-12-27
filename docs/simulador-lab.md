@@ -305,3 +305,38 @@ No topo do Lab há um seletor com dois modos. A escolha fica guardada.
   - taxa de 1.º alvo antes do stop contra a `p_alvo1` média, com a calibração (Brier contra a taxa base).
 - **Registo**: `cs_ai_calls` com `mode = 'scan'` e `user_plan = { round, rank_f, f, chosen }`. A ação `pick` da cs-vision marca a escolha uma única vez, antes de haver resultado. Os registos do modo 2 não entram nos painéis do modo 1.
 - **Leitura honesta**: com menos de ~20–30 rondas (160–240 trades) nada disto distingue sorte de capacidade. Forçar a IA a dar sempre um trade é deliberado: mede se a ordenação dela separa os bons dos maus, e não se ela sabe ficar de fora.
+
+## Estratégias · backtest (desde 27 dez 2026)
+
+Terceiro modo do Lab. Corre regras mecânicas no histórico das moedas, dentro do browser:
+- velas da Bybit pelo `get-candles`, 1000 por pedido, guardadas em memória por blocos; a segunda corrida quase não faz pedidos;
+- os mesmos custos e a mesma resolução do simulador (`AMX.resolve`);
+- uma posição de cada vez por moeda.
+
+**O que se escolhe:** a estratégia, as moedas (30, 10, BTC e ETH, ou uma), o tempo gráfico, o período e os parâmetros. Os parâmetros por omissão são os registados.
+
+**O que se vê:**
+- R médio com IC 95%;
+- o acaso com o mesmo stop e os mesmos alvos (mesmo lado, momento ao calhas) e a diferença emparelhada;
+- % positivos, fator de lucro, total, pior queda e trimestres positivos;
+- a curva do R e os critérios do pré-registo;
+- tabelas por ano, lado, saída e moeda;
+- a lista de trades, cada um com o gráfico (decisão, entrada, stop, alvos, extremos do intervalo e saídas).
+
+**Registo de ensaios.** Cada corrida fica guardada neste aparelho com os parâmetros. Com parâmetros mexidos, o resultado aparece como "exploratório". Quantas mais combinações se experimentam, mais provável é que a melhor seja sorte. Uma combinação encontrada assim só conta se passar num período ainda não visto, sem voltar a mexer.
+
+**Acrescentar uma estratégia.** Um objeto em `STRATEGIES` em `lib/strategies.js` (ou `AMS.register`) com:
+- `id`, `name`, `version`, `short`, `rules` (as regras em frases), `tf`;
+- `params` (o formulário é gerado a partir daqui);
+- `warm(P)`;
+- `signals(bars, P, atrs)`, que devolve as decisões `{ i, side, type, entry, stop, tps, be, why, ctx }`, tomadas só com velas até `i`.
+
+O resto (execução, controlo, estatísticas, interface) é comum. Antes do primeiro teste a sério:
+1. escrever o pré-registo em `docs/`;
+2. correr `node backtest/strategies/run.js` sobre o arquivo público da Binance;
+3. pôr o veredicto em `result`.
+
+**Primeira estratégia:** *Varrimento do intervalo* v1. Entra contra o furo de um extremo de 3 dias depois de o preço voltar para dentro; metade no meio do intervalo, o resto no lado oposto, stop à entrada depois do 1.º alvo. Foi rejeitada no teste pré-registado (`docs/backtest-varrimento-2026-12-27.md`):
+- −0,14 R por trade em 6664 trades, 2023–2026;
+- pior do que o acaso com a mesma geometria;
+- 0 de 16 trimestres positivos.
