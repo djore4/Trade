@@ -522,6 +522,13 @@ body.ai-open{overflow:hidden}
 .sccard.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.sccard h4{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .sccard .scq{display:flex;gap:10px;font-variant-numeric:tabular-nums}.sccard .scq b{font-size:16px}.sccard p{margin:0;line-height:1.45}
 .sccard .scpx{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-variant-numeric:tabular-nums}.sccard button{margin-top:auto}
+.stgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.stcol{display:flex;flex-direction:column;gap:10px;min-width:0}@media (max-width:760px){.stgrid{grid-template-columns:1fr}}
+.stf[hidden]{display:none}.stf{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);min-width:0}.stf select,.stf input{font-size:13.5px;min-width:0;width:100%}
+.stform{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.stpre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
+.stparams summary{cursor:pointer;font-size:13px;font-weight:600}.stparams #stParams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}.stparams .stf i{font-style:normal;font-size:11px}
+.stdesc{font-size:12.5px;line-height:1.5}.stdesc ol{margin:6px 0;padding-left:20px}.stdesc li{margin:3px 0}.streg{border-radius:10px;padding:8px 10px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;line-height:1.45}
+.stgate{font-size:12.5px;line-height:1.6}.sttbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.sttbl td,.sttbl th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.sttbl td:first-child,.sttbl th:first-child{text-align:left}
+.stwrap{overflow-x:auto;max-width:100%}.stbd{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:8px}
 .scchart{height:340px;margin-top:8px}.screst{margin-top:10px;font-size:12.5px}.screst summary{cursor:pointer;color:var(--mut)}
 .scround{padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.scround>b{min-width:110px}
 .exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
@@ -877,7 +884,7 @@ body.ai-open{overflow:hidden}
 
   <!-- ══ LABORATÓRIO (simulador de entradas em 3 passos: ler, marcar, simular) ══ -->
   <main class="view" id="v-bot" hidden>
-    <div class="labhd"><div class="labmode" id="labMode" role="tablist" aria-label="Modo do Lab"><button role="tab" data-lm="sim">Simulador · tu decides</button><button role="tab" data-lm="scan">Só IA · ao vivo</button></div>
+    <div class="labhd"><div class="labmode" id="labMode" role="tablist" aria-label="Modo do Lab"><button role="tab" data-lm="sim">Simulador · tu decides</button><button role="tab" data-lm="scan">Só IA · ao vivo</button><button role="tab" data-lm="strat">Estratégias · backtest</button></div>
       <h2 id="labTitle">Simulador de entradas</h2><span class="mut" id="labSub">Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.</span></div>
 <section class="card" id="exBody"><div class="exlay" id="exLay">
         <div class="excol">
@@ -923,6 +930,30 @@ body.ai-open{overflow:hidden}
         <div id="scPick" hidden><div class="exhd"><span id="scPickT"></span></div><div class="scchart" id="scChart"></div><div id="scPickOut"></div></div>
       </section>
       <section class="card exlist" id="scList" hidden><div class="empty">A carregar as rondas…</div></section>
+      <section class="card" id="stBody" hidden>
+        <div class="stgrid">
+          <div class="stcol">
+            <label class="stf"><span>Estratégia</span><select id="stSel"></select></label>
+            <div id="stDesc"></div>
+          </div>
+          <div class="stcol">
+            <div class="stform">
+              <label class="stf"><span>Moedas</span><select id="stCoins"><option value="all">as 30 do Lab</option><option value="top10">as 10 primeiras</option><option value="btceth">BTC e ETH</option><option value="one">uma moeda…</option></select></label>
+              <label class="stf" id="stOneW" hidden><span>Moeda</span><select id="stOne"></select></label>
+              <label class="stf"><span>Tempo gráfico</span><select id="stTf"><option value="15">15m</option><option value="60">1h</option><option value="240">4h</option></select></label>
+              <label class="stf"><span>De</span><input type="date" id="stFrom" min="2021-01-01"></label>
+              <label class="stf"><span>Até</span><input type="date" id="stTo" min="2021-01-01"></label>
+            </div>
+            <div class="stpre"><span class="mut">Período:</span><button class="pill" data-stp="90">90 dias</button><button class="pill" data-stp="180">6 meses</button><button class="pill" data-stp="365">1 ano</button><button class="pill" data-stp="730">2 anos</button></div>
+            <details class="stparams" id="stParamsW"><summary>Parâmetros <span class="mut" id="stParamsS"></span></summary><div id="stParams"></div><button class="pill" id="stReset">Repor os registados</button></details>
+            <div class="scbar"><button class="pill scgo" id="stGo">▶ Correr o backtest</button><button class="pill" id="stStop" hidden>Parar</button><span class="mut" id="stHint"></span></div>
+            <div id="stStatus"></div>
+          </div>
+        </div>
+        <div id="stOut"></div>
+        <div id="stTrade" hidden><div class="exhd"><span id="stTradeT"></span><button class="pill" id="stTradeX" aria-label="Fechar">✕</button></div><div class="scchart" id="stChart"></div><div id="stTradeOut"></div></div>
+      </section>
+      <section class="card exlist" id="stList" hidden></section>
   </main>
 </div>
 
@@ -963,6 +994,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
 <script src="lib/sim.js?v=2026-12-27"></script>
+<script src="lib/strategies.js?v=2026-12-27"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -5681,8 +5713,9 @@ function exUseAi() {
 const LAB_TXT = {
   sim: ['Simulador de entradas', 'Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.'],
   scan: ['Só IA, ao vivo', 'A plataforma procura nas 30 moedas, a IA propõe 5 trades no mercado de agora e escolhes um. Todas as sugestões são pontuadas 4 h depois.'],
+  strat: ['Estratégias, backtest', 'Regras mecânicas corridas sobre o histórico das moedas, com os mesmos custos do simulador e comparadas com o acaso.'],
 };
-const labMode = () => store.get('lab_mode', 'sim') === 'scan' ? 'scan' : 'sim';
+const labMode = () => { const m = store.get('lab_mode', 'sim'); return m === 'scan' || m === 'strat' ? m : 'sim'; };
 function labPaint() {
   const m = labMode();
   document.querySelectorAll('#labMode button').forEach(b => { const on = b.dataset.lm === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -5690,11 +5723,12 @@ function labPaint() {
   $('labTitle').textContent = LAB_TXT[m][0]; $('labSub').textContent = LAB_TXT[m][1];
   ['exBody', 'exList', 'exAiList'].forEach(id => { $(id).hidden = m !== 'sim'; });
   ['scBody', 'scList'].forEach(id => { $(id).hidden = m !== 'scan'; });
+  ['stBody', 'stList'].forEach(id => { $(id).hidden = m !== 'strat'; });
 }
-function labEnsure() { labPaint(); if (labMode() === 'scan') { exStop(); scEnsure(); } else { scTimerStop(); exEnsure(); } }
+function labEnsure() { labPaint(); const m = labMode(); if (m === 'scan') { exStop(); scEnsure(); } else if (m === 'strat') { exStop(); scTimerStop(); stEnsure(); } else { scTimerStop(); exEnsure(); } }
 document.getElementById('labMode').addEventListener('click', e => {
   const b = e.target.closest('[data-lm]'); if (!b || b.dataset.lm === labMode()) return;
-  if (ex.busy || sc.busy) return;
+  if (ex.busy || sc.busy || sg.busy) return;
   store.set('lab_mode', b.dataset.lm); labEnsure();
 });
 
@@ -5959,6 +5993,193 @@ function scListPaint() {
       return `<div class="scround"><b>${when}</b>${r.top.map(c => `<span class="chip ${c.outcome ? bdCls(c.outcome.trade && c.outcome.trade.R) || 'mut' : 'mut'}" title="${esc(c.symbol)} ${c.analysis.trade.acao} · qualidade ${c.analysis.qualidade}">${r.chosen && r.chosen.id === c.id ? '★ ' : ''}${esc(c.symbol.replace(/USDT$/, ''))} ${c.outcome ? (filled(c) ? bdR(c.outcome.trade.R) : 'não executou') : '…'}</span>`).join('')}<button class="pill" data-scround="${esc(r.id)}" style="padding:3px 9px;font-size:11.5px">ver</button></div>`;
     }).join('')}</details>`;
 }
+/* ── Estratégias · backtest ─────────────────────────────────────────────────────────────────────────────────────────
+   Regras mecânicas de lib/strategies.js (AMS) corridas no histórico das moedas do Lab, no browser: velas da Bybit pelo
+   get-candles (1000 por pedido, guardadas em memória por blocos para a corrida seguinte ser rápida), resolução com os
+   custos do simulador, uma posição de cada vez por moeda e o acaso com o mesmo stop e alvos como controlo.
+   Cada corrida fica no registo de ensaios (localStorage): quanto mais combinações se experimentam, mais provável é a
+   melhor ser sorte, por isso o número de ensaios aparece ao lado dos resultados. Os critérios do pré-registo só valem
+   com os parâmetros registados; com outros, o resultado é exploratório. */
+const sg = { busy: false, stop: false, cache: new Map(), res: null, chart: null, candle: null, lines: [] };
+const ST_DAY = 86400, ST_DAYS = 180;
+const stStrat = () => AMS.get(store.get('st_sel', AMS.STRATEGIES[0].id)) || AMS.STRATEGIES[0];
+const stIso = t => new Date(t * 1000).toISOString().slice(0, 10);
+const stDate = v => { const t = Date.parse(v + 'T00:00:00Z'); return isFinite(t) ? t / 1000 : null; };
+function stGiven(s) { return store.get('st_p_' + s.id, {}) || {}; }
+function stEnsure() {
+  if (!$('stSel').options.length) {
+    $('stSel').innerHTML = AMS.STRATEGIES.map(s => `<option value="${esc(s.id)}">${esc(s.name)} · v${s.version}</option>`).join('');
+    $('stOne').innerHTML = EX_COINS.map(c => `<option value="${c}">${c.replace(/USDT$/, '')}</option>`).join('');
+    const now = Math.floor(Date.now() / 1000);
+    $('stTo').value = stIso(now - ST_DAY); $('stFrom').value = stIso(now - ST_DAYS * ST_DAY);
+    $('stTo').max = $('stFrom').max = stIso(now);
+  }
+  $('stSel').value = stStrat().id;
+  stPaintStrat(); stListPaint();
+}
+function stPaintStrat() {
+  const s = stStrat(), P = AMS.params(s, stGiven(s)), r = s.result;
+  $('stTf').value = store.get('st_tf_' + s.id, s.tf || '60');
+  $('stDesc').innerHTML = `<div class="stdesc"><b>${esc(s.short || '')}</b><ol>${(s.rules || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
+    ${r ? `<div class="streg"><b class="${r.verdict === 'rejeitada' ? 'neg' : 'pos'}">Teste pré-registado: ${esc(r.verdict)}</b> <span class="mut">(${esc(r.when)})</span><br>${esc(r.text)}</div>`
+      : `<div class="streg mut">Ainda sem teste pré-registado: o que correres aqui é exploratório.</div>`}`;
+  $('stParams').innerHTML = s.params.map(p => p.type === 'sel'
+    ? `<label class="stf"><span>${esc(p.label)}</span><select data-stk="${p.key}">${p.opts.map(o => `<option value="${esc(o[0])}"${P[p.key] === o[0] ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>${p.help ? `<i>${esc(p.help)}</i>` : ''}</label>`
+    : `<label class="stf"><span>${esc(p.label)}</span><input type="number" inputmode="decimal" data-stk="${p.key}" value="${P[p.key]}" min="${p.min ?? ''}" max="${p.max ?? ''}" step="${p.step ?? 'any'}">${p.help ? `<i>${esc(p.help)}</i>` : ''}</label>`).join('');
+  stParamsSum();
+}
+function stReadParams() {
+  const s = stStrat(), g = {};
+  $('stParams').querySelectorAll('[data-stk]').forEach(el => { g[el.dataset.stk] = el.tagName === 'SELECT' ? el.value : el.value; });
+  const P = AMS.params(s, g); store.set('st_p_' + s.id, P); return P;
+}
+function stParamsSum() {
+  const s = stStrat(), P = AMS.params(s, stGiven(s)), def = AMS.isDefault(s, P) && (store.get('st_tf_' + s.id, s.tf) === s.tf);
+  const changed = s.params.filter(p => P[p.key] !== p.def).map(p => `${p.label} ${P[p.key]}`);
+  $('stParamsS').textContent = def ? '· os registados' : '· mexidos: ' + (changed.join(', ') || 'tempo gráfico');
+  $('stHint').textContent = def ? 'Parâmetros registados: os critérios do pré-registo aplicam-se.' : 'Parâmetros mexidos: resultado exploratório.';
+}
+function stCoins() {
+  const v = $('stCoins').value;
+  return v === 'top10' ? EX_COINS.slice(0, 10) : v === 'btceth' ? ['BTCUSDT', 'ETHUSDT'] : v === 'one' ? [$('stOne').value] : EX_COINS.slice();
+}
+// velas de [from, to) num tempo gráfico, em blocos de 1000 alinhados (cache em memória; o bloco ainda a formar-se não fica)
+async function stBars(sym, tf, from, to) {
+  const S = AMX.TF[tf], B = 1000 * S, now = Date.now() / 1000, out = [];
+  const blocks = []; for (let a = Math.floor(from / B) * B; a < to; a += B) blocks.push(a);
+  for (const a of blocks) {
+    if (sg.stop) throw new Error('parado');
+    const key = sym + '|' + tf + '|' + a; let b = sg.cache.get(key);
+    if (!b) {
+      b = await exFetch(sym, tf, a * 1000, (a + B - S) * 1000, 1000);
+      b = b.filter(c => c.t >= a && c.t < a + B && c.t + S <= now);
+      if (a + B <= now) sg.cache.set(key, b);
+    }
+    for (const c of b) if (c.t >= from && c.t < to) out.push(c);
+  }
+  return out;
+}
+function stTrials() { return store.get('st_trials', []) || []; }
+async function stRun() {
+  if (sg.busy) return;
+  const s = stStrat(), P = stReadParams(), tf = $('stTf').value, coins = stCoins();
+  store.set('st_tf_' + s.id, tf);
+  const from = stDate($('stFrom').value), to = stDate($('stTo').value);
+  if (!from || !to || to <= from) { $('stStatus').innerHTML = '<div class="exout neg">Escolhe um período válido.</div>'; return; }
+  const S = AMX.TF[tf], warm = (s.warm ? s.warm(P) : 200) + 20, toE = Math.min(to + ST_DAY, Date.now() / 1000);
+  const blocks = Math.ceil((toE - from + warm * S) / (1000 * S)) * coins.length;
+  if (blocks > 1500) { $('stStatus').innerHTML = `<div class="exout neg">Período longo demais para ${tf === '15' ? '15m' : tf === '60' ? '1h' : '4h'} (${blocks} pedidos). Encurta o período, usa menos moedas ou um tempo gráfico maior.</div>`; return; }
+  sg.busy = true; sg.stop = false; $('stGo').hidden = true; $('stStop').hidden = false; $('stTrade').hidden = true;
+  const t0 = Date.now(), all = [], fail = []; let done = 0;
+  const prog = () => { $('stStatus').innerHTML = `<div class="exout mut">A correr ${esc(s.name)} em ${coins.length} moedas · ${done}/${coins.length} · ${Math.round((Date.now() - t0) / 1000)} s</div>`; };
+  prog();
+  try {
+    await scPool(coins, 4, async sym => {
+      try {
+        const bars = await stBars(sym, tf, from - warm * S, toE);
+        if (bars.length > warm + 10) {
+          const tr = AMS.runSymbol(sym, bars, s, P, { from: Math.max(from, bars[Math.min(bars.length - 1, warm)].t), to: to + ST_DAY - 1 });
+          tr.forEach(x => { x.tf = tf; }); all.push(...tr);
+        }
+      } catch (e) { if (!sg.stop) fail.push(sym.replace(/USDT$/, '')); }
+      done++; prog(); await new Promise(r => setTimeout(r, 0));
+    });
+    if (sg.stop) throw new Error('Parado.');
+    const stats = AMS.stats(all), def = AMS.isDefault(s, P) && tf === s.tf;
+    sg.res = { s, P, tf, coins, from, to, trades: all, stats, def, fail, secs: Math.round((Date.now() - t0) / 1000) };
+    const tri = stTrials(); tri.unshift({ id: s.id, v: s.version, P, tf, coins: coins.length, from: stIso(from), to: stIso(to), n: stats.n, meanR: stats.meanR, edge: stats.edge, def, at: Date.now() });
+    store.set('st_trials', tri.slice(0, 200));
+    $('stStatus').innerHTML = `<div class="exout mut">Feito em ${sg.res.secs} s${fail.length ? ` · sem dados: ${esc(fail.join(', '))}` : ''}.</div>`;
+    stPaintRes(); stListPaint();
+  } catch (e) { $('stStatus').innerHTML = `<div class="exout ${sg.stop ? 'mut' : 'neg'}">${esc(sg.stop ? 'Parado.' : 'Falhou: ' + e.message)}</div>`; }
+  finally { sg.busy = false; $('stGo').hidden = false; $('stStop').hidden = true; }
+}
+function stTable(rows, head) {
+  return `<div class="stwrap"><table class="sttbl"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+function stGroup(trades, key, order) {
+  const m = new Map();
+  for (const t of trades) { const k = key(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t.R); }
+  const rows = [...m.entries()].map(([k, v]) => ({ k, n: v.length, m: v.reduce((a, b) => a + b, 0) / v.length, w: v.filter(x => x > 0).length / v.length, sum: v.reduce((a, b) => a + b, 0) }));
+  return order === 'k' ? rows.sort((a, b) => String(a.k).localeCompare(String(b.k))) : rows.sort((a, b) => b.m - a.m);
+}
+function stPaintRes() {
+  const r = sg.res; if (!r) { $('stOut').innerHTML = ''; return; }
+  const S = r.stats, V = AMS.verdict(S), done = r.trades.filter(t => isFinite(t.R) && t.status !== 'em aberto');
+  const [fw, fc] = bdForce(S.n), tri = stTrials().filter(x => x.id === r.s.id).length;
+  const ci = S.ci ? `IC ${bdR(S.ci[0])} a ${bdR(S.ci[1])}` : '';
+  const grp = (title, key, order) => { const g = stGroup(done, key, order); return `<div><b style="font-size:13px">${title}</b>${stTable(g.map(x => [esc(String(x.k)), x.n, bdPct(x.w), `<b class="${bdCls(x.m)}">${bdR(x.m)}</b>`, `<span class="${bdCls(x.sum)}">${fmt(x.sum, 1)}</span>`]), ['', 'trades', 'positivos', 'R médio', 'total R'])}</div>`; };
+  const exits = Object.entries(S.exits).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
+  const last = done.slice().sort((a, b) => b.t - a.t).slice(0, 150);
+  $('stOut').innerHTML = `<h3 style="margin:14px 0 4px">Resultado <span class="chip ${fc}">${fw}</span> ${r.def ? '<span class="chip">parâmetros registados</span>' : '<span class="chip mut">exploratório</span>'}</h3>
+    <div class="mut" style="font-size:12.5px">${esc(r.s.name)} · ${r.coins.length} moedas · ${r.tf === '15' ? '15m' : r.tf === '60' ? '1h' : '4h'} · ${stIso(r.from)} a ${stIso(r.to)} · ${S.signals} sinais, ${S.n} trades fechados${S.noFill ? `, ${S.noFill} sem entrada` : ''} · ensaio n.º ${tri} desta estratégia</div>
+    ${bdTiles([
+      ['R médio por trade', bdR(S.meanR), bdCls(S.meanR), ci],
+      ['Acaso, mesmo stop e alvos', bdR(S.rndMean), bdCls(S.rndMean), S.edgeCi ? `diferença ${bdR(S.edge)} (IC ${bdR(S.edgeCi[0])} a ${bdR(S.edgeCi[1])})` : ''],
+      ['Positivos', bdPct(S.win), '', `fator de lucro ${S.pf == null ? '—' : fmt(S.pf, 2)}`],
+      ['Total', bdR(S.totR), bdCls(S.totR), `pior queda ${fmt(S.maxDD, 1)} R`],
+      ['Trimestres positivos', bdPct(S.qPos), '', `${S.quarters.length} trimestres`],
+    ])}
+    ${bdSpark(done.slice().sort((a, b) => a.t - b.t).map(t => t.R))}
+    <div class="stgate"><b>Critérios do pré-registo</b><br>${V.gates.map(g => `${g[1] ? '✅' : '❌'} ${esc(g[0])}`).join('<br>')}<br><b>${V.pass ? 'Passa os critérios' : 'Não passa os critérios'}</b>${r.def ? (r.s.result ? ' <span class="mut">— o veredicto que conta é o do teste registado (caixa acima); noutro período ou noutras moedas isto é uma verificação, não o substitui.</span>' : '') : ' <span class="mut">— com parâmetros mexidos isto é exploratório: um resultado bom tem de ser confirmado noutro período, sem voltar a mexer.</span>'}</div>
+    <div class="mut" style="font-size:12px;margin-top:6px">Saídas: ${exits || '—'}. Custos: taker 0,055% + 0,02% de slippage a mercado, maker 0,02% nos alvos; se a mesma vela toca o stop e um alvo, conta o stop.</div>
+    <div class="stbd">${grp('Por ano', t => new Date(t.t * 1000).getUTCFullYear(), 'k')}${grp('Por lado', t => t.side)}${grp('Por saída', t => t.status)}${grp('Por moeda', t => t.sym.replace(/USDT$/, ''))}</div>
+    <details class="bdall"><summary>Trades (${done.length}${done.length > 150 ? ', os 150 mais recentes' : ''})</summary>
+      ${stTable(last.map(t => [new Date(t.t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }), esc(t.sym.replace(/USDT$/, '')), t.side,
+        fmt(t.riskPct * 100, 2) + '%', esc(t.status), `<b class="${bdCls(t.R)}">${bdR(t.R)}</b>`, `<button class="pill" data-stview="${t.sym}|${t.t}">ver</button>`]), ['decisão', 'moeda', 'lado', 'stop', 'saída', 'R', ''])}</details>`;
+}
+function stListPaint() {
+  const tri = stTrials();
+  if (!tri.length) { $('stList').innerHTML = '<h3>Ensaios</h3><div class="empty">Ainda não correste nenhum backtest. Cada corrida fica aqui, com os parâmetros: serve para saberes quantas combinações já experimentaste.</div>'; return; }
+  const byS = tri.reduce((o, x) => (o[x.id] = (o[x.id] || 0) + 1, o), {});
+  $('stList').innerHTML = `<h3>Ensaios <span class="mut" style="font-size:12.5px;font-weight:400">${Object.entries(byS).map(([k, v]) => `${esc((AMS.get(k) || { name: k }).name)}: ${v}`).join(' · ')}</span></h3>
+    <p class="mut" style="font-size:12.5px;margin:4px 0 8px">Quanto mais combinações experimentas, mais provável é a melhor ser sorte. Uma combinação escolhida depois de várias tentativas só conta se passar num período que ainda não viste.</p>
+    ${stTable(tri.slice(0, 40).map(x => [new Date(x.at).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), esc((AMS.get(x.id) || { name: x.id }).name), x.def ? 'registados' : 'mexidos',
+      `${x.from} a ${x.to}`, x.coins, x.tf === '15' ? '15m' : x.tf === '60' ? '1h' : '4h', x.n, `<b class="${bdCls(x.meanR)}">${bdR(x.meanR)}</b>`, bdR(x.edge)]), ['quando', 'estratégia', 'parâmetros', 'período', 'moedas', 'tf', 'trades', 'R médio', 'vs acaso'])}
+    <button class="pill" id="stClear" style="margin-top:8px">Apagar o registo</button>`;
+}
+function stChartInit() {
+  if (sg.chart) return;
+  const L = LightweightCharts;
+  sg.chart = L.createChart($('stChart'), { autoSize: true, layout: { background: { type: L.ColorType.Solid, color: 'transparent' }, textColor: cv('--mut'), fontSize: 11 },
+    grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } }, rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70 },
+    timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false }, localization: { locale: 'pt-PT' } });
+  sg.candle = sg.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+}
+async function stView(sym, t) {
+  const r = sg.res; if (!r) return; const tr = r.trades.find(x => x.sym === sym && x.t === t); if (!tr) return;
+  $('stTrade').hidden = false; stChartInit();
+  const S = AMX.TF[tr.tf], pre = (r.s.warm ? r.s.warm(r.P) : 100), end = (tr.exitT || t) + 12 * S;
+  $('stTradeT').innerHTML = `<b>${esc(sym.replace(/USDT$/, ''))} · ${tr.side} · ${new Date(t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</b> <span class="mut">${esc(tr.why || '')}</span>`;
+  try {
+    const bars = await stBars(sym, tr.tf, t - pre * S, end + S);
+    const pr = exPrecOf(tr.ref); sg.candle.applyOptions({ priceFormat: { type: 'price', precision: pr, minMove: Math.pow(10, -pr) } });
+    sg.candle.setData(bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+    sg.lines.forEach(l => { try { sg.candle.removePriceLine(l); } catch (e) {} }); sg.lines = [];
+    const add = (px, col, title, sty) => { if (px > 0) sg.lines.push(sg.candle.createPriceLine({ price: px, color: col, lineWidth: 1, lineStyle: sty, axisLabelVisible: true, title })); };
+    add(tr.fill || tr.ref, cv('--blue'), 'entrada', 0); add(tr.plan.stop, cv('--red'), 'stop', 0); tr.plan.tps.forEach((a, i) => add(a.px, cv('--green'), 'alvo ' + (i + 1), 0));
+    if (tr.ctx && tr.ctx.ext) { add(tr.ctx.ext, cv('--mut'), 'extremo', 2); add(tr.ctx.other, cv('--mut'), 'outro lado', 2); }
+    const mk = [{ time: t, position: 'aboveBar', color: cv('--blue'), shape: 'arrowDown', text: 'decisão' }];
+    (tr.legs || []).forEach(l => mk.push({ time: l.t, position: 'aboveBar', color: /stop/.test(l.kind) ? cv('--red') : /alvo/.test(l.kind) ? cv('--green') : cv('--mut'), shape: 'circle', text: l.kind }));
+    sg.candle.setMarkers(mk.filter(m => bars.some(b => b.t === m.time)).sort((a, b) => a.time - b.time));
+    const k = bars.findIndex(b => b.t >= t), nv = innerWidth < 600 ? 70 : 140;
+    sg.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, k - nv * 0.6), to: Math.min(bars.length + 4, k + nv * 0.4) });
+    $('stTradeOut').innerHTML = `<div class="exout">Resultado: <b class="${bdCls(tr.R)}">${bdR(tr.R)}</b> (${esc(tr.status)}) · stop a ${fmt(tr.riskPct * 100, 2)}% · chegou a +${fmt(tr.mfeR || 0, 1)} R a favor${tr.ambig ? ' · a mesma vela tocou o stop e um alvo (contou o stop)' : ''}${isFinite(tr.rndR) ? ` · o acaso com a mesma geometria deu ${bdR(tr.rndR)}` : ''}.</div>`;
+    $('stTrade').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('stTradeOut').innerHTML = `<div class="exout neg">Não consegui carregar o gráfico: ${esc(e.message)}</div>`; }
+}
+$('stSel').addEventListener('change', () => { store.set('st_sel', $('stSel').value); stPaintStrat(); });
+$('stParams').addEventListener('change', () => { stReadParams(); stParamsSum(); });
+$('stTf').addEventListener('change', () => { store.set('st_tf_' + stStrat().id, $('stTf').value); stParamsSum(); });
+$('stReset').addEventListener('click', () => { const s = stStrat(); store.set('st_p_' + s.id, {}); store.set('st_tf_' + s.id, s.tf); stPaintStrat(); });
+$('stCoins').addEventListener('change', () => { $('stOneW').hidden = $('stCoins').value !== 'one'; });
+$('stGo').addEventListener('click', () => stRun());
+$('stStop').addEventListener('click', () => { sg.stop = true; });
+$('stTradeX').addEventListener('click', () => { $('stTrade').hidden = true; });
+document.querySelector('.stpre').addEventListener('click', e => { const b = e.target.closest('[data-stp]'); if (!b) return; const now = Math.floor(Date.now() / 1000);
+  $('stTo').value = stIso(now - ST_DAY); $('stFrom').value = stIso(now - (+b.dataset.stp) * ST_DAY); });
+$('stOut').addEventListener('click', e => { const b = e.target.closest('[data-stview]'); if (b) { const [sym, t] = b.dataset.stview.split('|'); stView(sym, +t); } });
+$('stList').addEventListener('click', e => { if (e.target.closest('#stClear') && confirm('Apagar o registo de ensaios deste aparelho?')) { store.set('st_trials', []); stListPaint(); } });
 document.getElementById('scGo').addEventListener('click', () => scRun());
 document.getElementById('v-bot').addEventListener('click', e => {
   const p = e.target.closest('[data-scpick]'); if (p) { scPick(+p.dataset.scpick); return; }
