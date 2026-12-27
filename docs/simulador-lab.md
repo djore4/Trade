@@ -282,3 +282,26 @@ Para poupar saldo, a comparação em cada trade corre só o **Haiku** (≈ 0,005
 - **Contexto no momento da decisão.** Na gestão vela a vela, as velas novas entravam no histórico e o contexto (tendência, RSI, volume, nível, stop em ATR) era calculado ao guardar, ou seja à saída do trade. Agora é congelado ao abrir o trade (`exCtxFreeze`) e guardado com `ctx_v: 2`. Os registos antigos sem `ctx_v` (exceto o modo revelar) ficam de fora das tabelas de contexto.
 - **Momentos ao calhas em qualquer fecho de 15m.** Antes eram só aberturas de 4h (00/04/08/12/16/20 UTC), o que enviesava a amostra e tornava inútil a análise por sessão.
 - **Painel dos exemplos:** novos agrupamentos *Stop (% do preço)* e *Alvo (em R)*, e uma linha com o resultado aproximado se o stop passasse para a entrada a +1 R.
+
+## O Lab em dois modos (desde 27 dez 2026)
+
+No topo do Lab há um seletor com dois modos. A escolha fica guardada.
+
+**1. Simulador · tu decides** — o que já existia: escolhes a moeda e o momento, desenhas o plano e comparas com a IA.
+
+**2. Só IA · ao vivo** — a plataforma escolhe e a IA decide; tu só escolhes uma das 5.
+- **Filtro** (no browser, sem custo): para as 30 moedas lê 300 velas de 15m e 200 de 1h. Pontua cada uma por:
+  - proximidade a um nível S/R automático (em ATR de 15m), com peso 45%;
+  - volume recente face à mediana, 25%;
+  - volatilidade do 1h, 20% (abaixo de 0,2% fica de fora);
+  - RSI extremo, 10%.
+  Passam as 8 melhores. É uma heurística v1, não uma estratégia validada.
+- **IA**: o Haiku lê cada uma das 8 com imagens de 1D/4h/1h/15m/5m e as velas em números (≈0,005 $ cada; ≈0,04 $ por ronda). Dá **sempre** um trade (long/short), uma `qualidade` 0–100 (para ordenar) e `p_alvo1`, a probabilidade de o 1.º alvo ser atingido antes do stop nas 4 h seguintes.
+- **Mostram-se as 5** com maior qualidade; as outras 3 ficam numa secção fechada. Escolhes uma (ou nenhuma); o plano da IA não é editável.
+- **Pontuação**: as 8 são resolvidas 4 h depois, em velas de 5 min com custos, tal como no modo 1. O painel "Rondas" mostra:
+  - R médio das 5 mostradas;
+  - R médio das 3 de fora: se a ordenação da IA valer alguma coisa, fica abaixo;
+  - a tua escolha contra a média da ronda;
+  - taxa de 1.º alvo antes do stop contra a `p_alvo1` média, com a calibração (Brier contra a taxa base).
+- **Registo**: `cs_ai_calls` com `mode = 'scan'` e `user_plan = { round, rank_f, f, chosen }`. A ação `pick` da cs-vision marca a escolha uma única vez, antes de haver resultado. Os registos do modo 2 não entram nos painéis do modo 1.
+- **Leitura honesta**: com menos de ~20–30 rondas (160–240 trades) nada disto distingue sorte de capacidade. Forçar a IA a dar sempre um trade é deliberado: mede se a ordenação dela separa os bons dos maus, e não se ela sabe ficar de fora.

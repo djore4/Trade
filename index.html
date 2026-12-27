@@ -514,6 +514,16 @@ body.ai-open{overflow:hidden}
 .view[hidden]{display:none}
 /* Laboratório: simulador de entradas */
 .labhd{display:flex;flex-direction:column;gap:2px;margin:0 2px 12px}.labhd h2{margin:0;font-size:20px}.labhd span{font-size:12.5px}
+.labmode{display:inline-flex;align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:3px;margin-bottom:8px;gap:2px}
+.labmode button{padding:6px 14px;border-radius:99px;font-size:13px;font-weight:600;color:var(--mut)}.labmode button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px #0003}
+.scbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.scbar .mut{font-size:12.5px;flex:1;min-width:220px}.scgo{background:var(--blue);color:#fff;border-color:transparent}
+.scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:12px}
+.sccard{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;min-width:0}
+.sccard.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.sccard h4{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sccard .scq{display:flex;gap:10px;font-variant-numeric:tabular-nums}.sccard .scq b{font-size:16px}.sccard p{margin:0;line-height:1.45}
+.sccard .scpx{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-variant-numeric:tabular-nums}.sccard button{margin-top:auto}
+.scchart{height:340px;margin-top:8px}.screst{margin-top:10px;font-size:12.5px}.screst summary{cursor:pointer;color:var(--mut)}
+.scround{padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.scround>b{min-width:110px}
 .exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
 .exbar input,.exbar select,.exgrid input,.exnotes{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;min-width:0}
 .exbar input#exSym{width:130px;text-transform:uppercase}.exbar input[type=date]{width:150px}
@@ -542,7 +552,7 @@ body.ai-open{overflow:hidden}
 .exdhint{position:absolute;left:8px;top:8px;z-index:5;max-width:calc(100% - 100px);background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:12px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .exside{margin-top:10px}.exside .exsteps{margin-bottom:8px}.exside .exguide{margin:0 0 8px}
 @media (min-width:980px){
-  #v-bot .labhd{display:none}
+  #v-bot .labhd[data-m="sim"] h2,#v-bot .labhd[data-m="sim"]>span{display:none}#v-bot .labhd[data-m="sim"] .labmode{margin-bottom:0}
   .exlay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;height:640px;min-height:480px}
   .excol{display:flex;flex-direction:column;min-height:0;min-width:0}.excol>.exhd{flex:none}
   .exstage{flex:1}.exwrap{flex:1;height:auto;min-height:0}
@@ -867,7 +877,8 @@ body.ai-open{overflow:hidden}
 
   <!-- ══ LABORATÓRIO (simulador de entradas em 3 passos: ler, marcar, simular) ══ -->
   <main class="view" id="v-bot" hidden>
-    <div class="labhd"><h2>Simulador de entradas</h2><span class="mut">Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.</span></div>
+    <div class="labhd"><div class="labmode" id="labMode" role="tablist" aria-label="Modo do Lab"><button role="tab" data-lm="sim">Simulador · tu decides</button><button role="tab" data-lm="scan">Só IA · ao vivo</button></div>
+      <h2 id="labTitle">Simulador de entradas</h2><span class="mut" id="labSub">Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.</span></div>
 <section class="card" id="exBody"><div class="exlay" id="exLay">
         <div class="excol">
           <div class="exhd"><span id="exTitle" class="mut">A carregar um gráfico…</span><span class="exhdr"><span class="extf" id="exTf" role="group" aria-label="Tempo gráfico"></span><button class="pill" id="exScale" title="Repor a escala automática (o gráfico volta a caber no ecrã). Fica destacado quando a escala está fixa porque mexeste no eixo.">⤢<span class="exlbl"> Escala</span></button><button class="pill" id="exRnd" title="Moeda e momento ao acaso (até 10 de maio de 2026)">🎲<span class="exlbl"> Outro</span></button></span></div>
@@ -905,6 +916,13 @@ body.ai-open{overflow:hidden}
       </div></section>
       <section class="card exlist" id="exList"><div class="empty">Sem exemplos guardados.</div></section>
       <section class="card exlist" id="exAiList"><div class="empty">A carregar as análises da IA…</div></section>
+      <section class="card" id="scBody" hidden>
+        <div class="scbar"><button class="pill scgo" id="scGo">🔎 Procurar 5 sugestões agora</button><span class="mut" id="scHint">O filtro escolhe 8 das 30 moedas; o Haiku lê os gráficos de cada uma (1D a 5m) e propõe um trade. Vês as 5 melhores. Cerca de 0,04 $ e 1 a 2 min.</span></div>
+        <div id="scStatus"></div>
+        <div id="scCards"></div>
+        <div id="scPick" hidden><div class="exhd"><span id="scPickT"></span></div><div class="scchart" id="scChart"></div><div id="scPickOut"></div></div>
+      </section>
+      <section class="card exlist" id="scList" hidden><div class="empty">A carregar as rondas…</div></section>
   </main>
 </div>
 
@@ -5526,13 +5544,13 @@ function exAiPaint() {
 // Lista e calibração. Ao carregar, resolve as análises que já passaram o horizonte (4 h; 12 h nas antigas) e ainda não têm resultado (todas contam).
 async function aiListLoad() {
   try {
-    const d = await amPost('cs-vision', { action: 'list' }, 20000); ex.aiList = d.calls || [];
+    const d = await amPost('cs-vision', { action: 'list', limit: 500 }, 20000); ex.aiList = (d.calls || []).filter(c => c.mode !== 'scan');   // as do modo só IA têm painel próprio
     aiListPaint(); aiResolveDue();
   } catch (e) { $('exAiList').innerHTML = `<div class="empty">Não foi possível carregar as análises: ${esc(e.message)}</div>`; }
 }
 async function aiResolveDue() {
   const busy = new Set(ex.trio ? Object.values(ex.trio.calls).map(c => c.id).filter(Boolean) : []);   // a comparação em curso pontua as suas
-  const due = (ex.aiList || []).filter(c => !c.outcome && c.mode !== 'ext' && c.t_dec && Date.parse(c.t_dec) / 1000 + aiHs(c.thr) + 600 < Date.now() / 1000 && !(ex.ai && ex.ai.id === c.id)
+  const due = (ex.aiList || []).filter(c => !c.outcome && c.mode !== 'ext' && c.mode !== 'scan' && c.t_dec && Date.parse(c.t_dec) / 1000 + aiHs(c.thr) + 600 < Date.now() / 1000 && !(ex.ai && ex.ai.id === c.id)
     && !busy.has(c.id) && !(ex.trio && c.user_plan && c.user_plan.trio_key === ex.trio.key));
   let n = 0;
   for (const c of due.slice(0, 8)) {
@@ -5554,7 +5572,7 @@ async function aiResolveDue() {
       await amPost('cs-vision', { action: 'forced', id: c.id, forced: f }, 20000); n++;
     } catch (e) {}
   }
-  if (n) { const d = await amPost('cs-vision', { action: 'list' }, 20000).catch(() => null); if (d) { ex.aiList = d.calls || []; aiListPaint(); } }
+  if (n) { const d = await amPost('cs-vision', { action: 'list' }, 20000).catch(() => null); if (d) { ex.aiList = (d.calls || []).filter(c => c.mode !== 'scan'); aiListPaint(); } }
 }
 /* Versão nova publicada com a app aberta: a página antiga continuava a correr e a gravar resultados sem os campos novos.
    Ao passar para o gráfico seguinte compara o código desta página com o publicado (no máximo de 5 em 5 min) e, se mudou,
@@ -5658,6 +5676,294 @@ function exUseAi() {
   ex.tags.add('plano da IA');
   exGo(2);
 }
+/* ── Lab em dois modos ──────────────────────────────────────────────────────────────────────────────────────────────
+   "Simulador": o de sempre (tu lês, marcas e comparas com a IA). "Só IA": ao vivo, a plataforma dá 5 sugestões e escolhes uma. */
+const LAB_TXT = {
+  sim: ['Simulador de entradas', 'Um gráfico do passado com o futuro escondido. Lês, marcas o trade e vês o que teria acontecido.'],
+  scan: ['Só IA, ao vivo', 'A plataforma procura nas 30 moedas, a IA propõe 5 trades no mercado de agora e escolhes um. Todas as sugestões são pontuadas 4 h depois.'],
+};
+const labMode = () => store.get('lab_mode', 'sim') === 'scan' ? 'scan' : 'sim';
+function labPaint() {
+  const m = labMode();
+  document.querySelectorAll('#labMode button').forEach(b => { const on = b.dataset.lm === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelector('#v-bot .labhd').dataset.m = m;
+  $('labTitle').textContent = LAB_TXT[m][0]; $('labSub').textContent = LAB_TXT[m][1];
+  ['exBody', 'exList', 'exAiList'].forEach(id => { $(id).hidden = m !== 'sim'; });
+  ['scBody', 'scList'].forEach(id => { $(id).hidden = m !== 'scan'; });
+}
+function labEnsure() { labPaint(); if (labMode() === 'scan') { exStop(); scEnsure(); } else { scTimerStop(); exEnsure(); } }
+document.getElementById('labMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-lm]'); if (!b || b.dataset.lm === labMode()) return;
+  if (ex.busy || sc.busy) return;
+  store.set('lab_mode', b.dataset.lm); labEnsure();
+});
+
+/* ── Só IA, ao vivo ─────────────────────────────────────────────────────────────────────────────────────────────────
+   1. Filtro numérico (sem IA, custo zero) sobre as 30 moedas do simulador, com velas fechadas de 15m e 1h: perto de um nível
+      de suporte/resistência (em ATR do 15m), volatilidade do 1h nem morta nem extrema, volume a acordar, RSI esticado. Ficam 8.
+   2. O Haiku lê cada uma das 8 em separado (imagens de 1D, 4h, 1h, 15m e 5m e as velas em números), sempre com um trade,
+      a qualidade 0–100 e p_alvo1 (probabilidade de o 1.º alvo chegar antes do stop em 4 h). cs-vision grava tudo (mode 'scan')
+      antes de se saber o resultado.
+   3. Mostram-se as 5 de maior qualidade; escolhes uma (ou nenhuma). O plano da IA não se mexe.
+   4. Quatro horas depois TODAS as 8 são resolvidas em velas de 5 min (R com custos; acerto de p_alvo1), para separar o mérito da
+      IA (média das 5), o da ordenação (5 de cima contra as 3 de baixo) e o da tua escolha (a tua contra a média da ronda). */
+const SC_N = 8, SC_SHOW = 5;
+const sc = { busy: false, list: null, cur: null, chart: null, candle: null, lines: [], timer: null, sn: null };
+const scUuid = () => (crypto.randomUUID && crypto.randomUUID()) || ('r' + Date.now() + Math.random().toString(36).slice(2));
+async function scPool(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = null; } } }));
+  return out;
+}
+const scClosed = (bars, tf, now) => bars.filter(c => c.t + AMX.TF[tf] <= now);
+async function scFilter(sym, now) {
+  const [r15, r60] = await Promise.all([exFetch(sym, '15', 0, now * 1000, 320), exFetch(sym, '60', 0, now * 1000, 220)]);
+  const b15 = scClosed(r15, '15', now).slice(-300), b60 = scClosed(r60, '60', now).slice(-200);
+  if (b15.length < 120 || b60.length < 60) return null;
+  const px = b15[b15.length - 1].c, a1 = AMX.atr(b60), a15 = AMX.atr(b15); if (!a1 || !a15 || !(px > 0)) return null;
+  const atrPct = a1 / px * 100; if (atrPct < 0.2) return null;   // parada: os custos comem tudo
+  const lv = AMX.autoLevels(b15, { k: 3, tol: 0.5, max: 6 });
+  const dist = lv.length ? Math.min(...lv.map(l => Math.abs(l.px - px))) / a15 : null;
+  const vr = AMX.volRatio(b15.map(c => c.v)).slice(-4).filter(v => v != null), vrl = vr.length ? vr.reduce((a, v) => a + v, 0) / vr.length : 1;
+  const rs = AMX.rsi(b15.map(c => c.c)), rsi = rs[rs.length - 1];
+  const prox = dist == null ? 0 : Math.max(0, 1 - dist / 3), volS = Math.max(0, Math.min(1, (vrl - 0.8) / 1.5));
+  const atrS = atrPct > 2.5 ? 0.3 : 1, rsiS = rsi == null ? 0 : rsi <= 30 || rsi >= 70 ? 1 : rsi <= 38 || rsi >= 62 ? 0.5 : 0;
+  const score = 0.45 * prox + 0.25 * volS + 0.2 * atrS + 0.1 * rsiS;
+  return { sym, score: +score.toFixed(3), dist: dist == null ? null : +dist.toFixed(2), atr_pct: +atrPct.toFixed(2), vol_x: +vrl.toFixed(2), rsi: rsi == null ? null : Math.round(rsi) };
+}
+// Gráfico fora do ecrã para as imagens da IA (o do simulador fica intacto): 1200 px, velas + volume, RSI por baixo.
+function scSnapInit() {
+  if (sc.sn) return sc.sn;
+  const L = LightweightCharts, host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1200px;pointer-events:none'; host.setAttribute('aria-hidden', 'true');
+  const da = document.createElement('div'), db = document.createElement('div'); host.append(da, db); document.body.appendChild(host);
+  const base = { width: 1200, layout: { background: { type: L.ColorType.Solid, color: cv('--card') || '#15151a' }, textColor: cv('--mut'), fontSize: 11 },
+    grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } }, timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false } };
+  const a = L.createChart(da, { ...base, height: 560, rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70, scaleMargins: { top: 0.06, bottom: 0.22 } } });
+  const candle = a.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+  const vol = a.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
+  a.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+  const b = L.createChart(db, { ...base, height: 110, rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70, scaleMargins: { top: 0.1, bottom: 0.1 } } });
+  const rsi = b.addLineSeries({ color: '#a78bfa', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true });
+  [30, 70].forEach(v => rsi.createPriceLine({ price: v, color: cv('--mut'), lineWidth: 1, lineStyle: 2, axisLabelVisible: false }));
+  return (sc.sn = { a, b, candle, vol, rsi });
+}
+async function scSnap(bars) {
+  const s = scSnapInit(), pr = exPrecOf(bars[bars.length - 1].c);
+  s.candle.applyOptions({ priceFormat: { type: 'price', precision: pr, minMove: Math.pow(10, -pr) } });
+  const vr = AMX.volRatio(bars.map(c => c.v)), rs = AMX.rsi(bars.map(c => c.c));
+  s.candle.setData(bars.map(c => ({ time: c.t, open: c.o, high: c.h, low: c.l, close: c.c })));
+  s.vol.setData(bars.map((c, i) => ({ time: c.t, value: c.v, color: vr[i] >= 2 ? cv('--amber') + 'cc' : (c.c >= c.o ? cv('--green') : cv('--red')) + '55' })));
+  s.rsi.setData(bars.map((c, i) => rs[i] == null ? { time: c.t } : { time: c.t, value: rs[i] }));
+  const n = bars.length; [s.a, s.b].forEach(ch => ch.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 120), to: n + 4 }));
+  await raf2();
+  const A = s.a.takeScreenshot(), B = s.b.takeScreenshot(), W = Math.max(A.width, B.width), k = Math.min(1, 1400 / W);
+  const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round((A.height + B.height) * k);
+  const g = c.getContext('2d'); g.fillStyle = cv('--card') || '#15151a'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(A, 0, 0, A.width * k, A.height * k); g.drawImage(B, 0, A.height * k, B.width * k, B.height * k);
+  return { media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.86).split(',')[1] };
+}
+// O que a IA recebe para uma candidata: nos tempos de 1D, 4h e 1h a vela em curso entra (como num gráfico ao vivo); 15m e 5m só fechadas.
+async function scPayload(f, now) {
+  const tfs = ['D', '240', '60', '15', '5'], NB = { D: 120, 240: 150, 60: 150, 15: 150, 5: 150 };
+  const got = await Promise.all(tfs.map(tf => exFetch(f.sym, tf, 0, now * 1000, NB[tf] + 2)));
+  const raw = Object.fromEntries(tfs.map((tf, i) => [tf, (tf === '15' || tf === '5' ? scClosed(got[i], tf, now) : got[i].filter(c => c.t < now)).slice(-NB[tf])]));
+  if (raw['5'].length < 50 || raw['60'].length < 30) throw new Error('velas insuficientes');
+  const ref = raw['5'][raw['5'].length - 1].c, a1 = AMX.atr(raw['60']); if (!a1) throw new Error('sem ATR do 1h');
+  const images = [];
+  for (const tf of tfs) if (raw[tf].length >= 30) images.push({ tf, ...(await scSnap(raw[tf])) });
+  const series = {}, feats = { rsi14: {}, vol_x_mediana: {} };
+  for (const tf of tfs) {
+    if (raw[tf].length < 20) continue;
+    series[tf] = aiRows(raw[tf], 1, false);
+    const rs = AMX.rsi(raw[tf].map(c => c.c)), vr = AMX.volRatio(raw[tf].map(c => c.v));
+    feats.rsi14[AMX.TF_LABEL[tf]] = rs[rs.length - 1] != null ? Math.round(rs[rs.length - 1]) : null;
+    feats.vol_x_mediana[AMX.TF_LABEL[tf]] = vr[vr.length - 1] != null ? +vr[vr.length - 1].toFixed(1) : null;
+  }
+  const kz = AMX.SCEN_K[AMX.AI_HOURS];
+  return { action: 'analyze', model: 'haiku', mode: 'scan', image: images.find(x => x.tf === '15') || images[0], images, symbol: f.sym, tf: '15', t_dec: now * 1000, blind: false, scale: 1, ref_px: ref,
+    thr: { atr1h: a1, up: ref + kz * a1, dn: ref - kz * a1, h: AMX.AI_HOURS, k: kz }, series, feats,
+    filter: { pontuacao: f.score, dist_nivel_atr15m: f.dist, atr1h_pct: f.atr_pct, volume_x: f.vol_x, rsi15m: f.rsi } };
+}
+function scStatus(html, cls = 'mut') { $('scStatus').innerHTML = html ? `<div class="exout ${cls}">${html}</div>` : ''; }
+async function scRun() {
+  if (sc.busy) return; sc.busy = true; scTimerStop();
+  const btn = $('scGo'); btn.disabled = true; btn.textContent = 'A procurar…';
+  $('scCards').innerHTML = ''; $('scPick').hidden = true; sc.cur = null;
+  try {
+    const now = Math.floor(Date.now() / 1000 / 300) * 300;
+    scStatus('1/2 · A filtrar as 30 moedas (velas de 15m e 1h, sem IA)…');
+    const fs = (await scPool(EX_COINS, 6, s => scFilter(s, now))).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, SC_N);
+    if (fs.length < SC_SHOW) throw new Error(`só ${fs.length} moedas com dados suficientes`);
+    const round = scUuid(); let done = 0, fail = 0;
+    const tick = () => scStatus(`2/2 · O Haiku está a ler os gráficos: ${done} de ${fs.length}${fail ? ` (${fail} falharam)` : ''}… <span class="mut">(${fs.map(f => f.sym.replace(/USDT$/, '')).join(', ')})</span>`);
+    tick();
+    const calls = [];
+    for (let i = 0; i < fs.length; i++) {                  // as imagens são tiradas uma a uma; as leituras correm em paralelo
+      let P; try { P = await scPayload(fs[i], now); } catch (e) { fail++; tick(); continue; }
+      P.user_plan = { round, rank_f: i + 1, f: fs[i], chosen: false };
+      calls.push(amPost('cs-vision', P, 170000).then(d => { done++; tick(); return { id: d.id, cost: d.cost_usd }; }).catch(e => { fail++; tick(); return { err: e.message }; }));
+    }
+    const res = await Promise.all(calls), ok = res.filter(r => r && r.id);
+    if (!ok.length) throw new Error((res.find(r => r && r.err) || {}).err || 'nenhuma leitura chegou');
+    const cost = ok.reduce((a, r) => a + (r.cost || 0), 0);
+    scStatus(`Ronda pronta: ${ok.length} moedas lidas${fail ? `, ${fail} falharam` : ''} · ${fmt(cost, 3)} $. Escolhe uma das 5 (ou nenhuma). O plano da IA corre tal como está; o resultado sai às ${new Date((now + AI_H) * 1000).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}.`);
+    await scListLoad(round);
+  } catch (e) { scStatus('A procura falhou: ' + esc(e.message), 'neg'); }
+  finally { sc.busy = false; btn.disabled = false; btn.textContent = '🔎 Procurar 5 sugestões agora'; }
+}
+// Ordem da ronda: qualidade, depois p_alvo1, depois ordem do filtro.
+const scQ = c => (c.analysis && c.analysis.qualidade) ?? 0, scP = c => (c.analysis && c.analysis.p_alvo1) ?? 0;
+function scRanked(rows) { return rows.slice().sort((a, b) => scQ(b) - scQ(a) || scP(b) - scP(a) || ((a.user_plan || {}).rank_f || 9) - ((b.user_plan || {}).rank_f || 9)); }
+function scRounds() {
+  const m = new Map();
+  for (const c of sc.list || []) { const r = c.user_plan && c.user_plan.round; if (!r) continue; if (!m.has(r)) m.set(r, []); m.get(r).push(c); }
+  return [...m.entries()].map(([id, rows]) => { const R = scRanked(rows); return { id, rows: R, top: R.slice(0, SC_SHOW), rest: R.slice(SC_SHOW), t: Date.parse(R[0].t_dec) / 1000, chosen: R.find(c => c.user_plan.chosen) || null }; })
+    .sort((a, b) => b.t - a.t);
+}
+const scPxs = t => [t.tipo === 'limite' ? ['Entrada', 'limite ' + pxFmt(t.entrada)] : ['Entrada', 'a mercado'], ['Stop', pxFmt(t.stop)], ...t.alvos.map((a, i) => ['Alvo ' + (i + 1), pxFmt(a.preco) + (t.alvos.length > 1 ? ` · ${fmt(a.fracao * 100, 0)}%` : '')])];
+function scGeo(c) {
+  const t = c.analysis.trade, e = t.tipo === 'limite' ? t.entrada : c.ref_px, risk = Math.abs(e - t.stop);
+  return { stopPct: risk / e * 100, tgtR: t.alvos.length && risk ? Math.abs(t.alvos[0].preco - e) / risk : null };
+}
+function scResTxt(c) {
+  const o = c.outcome; if (!o) { const end = Date.parse(c.t_dec) / 1000 + AI_H; return `<span class="mut">em curso · resultado às ${new Date(end * 1000).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}</span>`; }
+  const t = o.trade || {}; if (t.status === 'sem entrada') return '<span class="mut">a ordem não executou</span>';
+  return `<b class="${bdCls(t.R)}">${bdR(t.R)}</b> <span class="mut">${esc(t.status || '')}${o.hit1 ? ' · 1.º alvo ✓' : ''}</span>`;
+}
+function scCard(c, rk, rd) {
+  const a = c.analysis, t = a.trade, g = scGeo(c), on = rd.chosen && rd.chosen.id === c.id, open = !rd.chosen && !c.outcome && !rd.rows.some(x => x.outcome);
+  return `<div class="sccard${on ? ' on' : ''}"><h4><span>${rk}. ${esc(c.symbol.replace(/USDT$/, ''))} <span class="chip ${t.acao === 'long' ? 'pos' : 'neg'}">${t.acao}</span></span><span class="mut" style="font-size:12px">${esc(t.setup || '')}</span></h4>
+    <div class="scq"><span>qualidade <b>${a.qualidade}</b></span><span>1.º alvo antes do stop <b>${a.p_alvo1}%</b></span></div>
+    <div class="scpx">${scPxs(t).map(([k, v]) => `<span class="mut">${k}</span><span>${v}</span>`).join('')}<span class="mut">Risco</span><span>stop a ${fmt(g.stopPct, 2)}% · alvo 1 a ${g.tgtR == null ? '—' : fmt(g.tgtR, 1) + ' R'}</span></div>
+    <p>${esc(t.porque || a.resumo || '')}</p>
+    <div>${scResTxt(c)}</div>
+    ${open ? `<button class="pill" data-scpick="${c.id}">Escolher esta</button>` : on ? '<span class="chip pos" style="margin:0;align-self:flex-start">a tua escolha</span>' : ''}</div>`;
+}
+function scPaintRound(rd) {
+  if (!rd) { $('scCards').innerHTML = ''; return; }
+  const when = new Date(rd.t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('scCards').innerHTML = `<div class="exhd" style="margin-top:12px"><b>Ronda de ${when}</b><span class="mut">${rd.chosen ? 'escolheste ' + esc(rd.chosen.symbol.replace(/USDT$/, '')) : rd.rows.some(x => x.outcome) ? 'sem escolha' : 'escolhe uma'}</span></div>
+    <div class="scgrid">${rd.top.map((c, i) => scCard(c, i + 1, rd)).join('')}</div>
+    ${rd.rest.length ? `<details class="screst"><summary>As outras ${rd.rest.length} que a IA leu (fora das 5; também são pontuadas)</summary>${rd.rest.map(c => `<div class="scround"><b>${esc(c.symbol.replace(/USDT$/, ''))} ${c.analysis.trade.acao}</b><span class="mut">qualidade ${c.analysis.qualidade} · ${c.analysis.p_alvo1}%</span>${scResTxt(c)}</div>`).join('')}</details>` : ''}`;
+  if (rd.chosen) scPickShow(rd.chosen); else { $('scPick').hidden = true; scTimerStop(); }
+}
+async function scPick(id) {
+  if (sc.busy) return; const c = (sc.list || []).find(x => x.id === id); if (!c) return;
+  sc.busy = true;
+  try {
+    const d = await amPost('cs-vision', { action: 'pick', id }, 20000);
+    if (!d.updated) throw new Error('esta ronda já tem uma escolha ou já tem resultado');
+    await scListLoad(c.user_plan.round);
+  } catch (e) { scStatus('Não foi possível escolher: ' + esc(e.message), 'neg'); }
+  finally { sc.busy = false; }
+}
+function scChartInit() {
+  if (sc.chart) return;
+  const L = LightweightCharts;
+  sc.chart = L.createChart($('scChart'), { autoSize: true, layout: { background: { type: L.ColorType.Solid, color: 'transparent' }, textColor: cv('--mut'), fontSize: 11 },
+    grid: { vertLines: { color: cv('--line') }, horzLines: { color: cv('--line') } }, rightPriceScale: { borderColor: cv('--line'), minimumWidth: 70 },
+    timeScale: { borderColor: cv('--line'), timeVisible: true, secondsVisible: false }, localization: { locale: 'pt-PT' } });
+  sc.candle = sc.chart.addCandlestickSeries({ borderVisible: false, upColor: cv('--green'), downColor: cv('--red'), wickUpColor: cv('--green'), wickDownColor: cv('--red') });
+}
+async function scPickShow(c) {
+  $('scPick').hidden = false; scChartInit();
+  const t = c.analysis.trade, t0 = Date.parse(c.t_dec) / 1000, end = t0 + AI_H, nowS = Date.now() / 1000;
+  $('scPickT').innerHTML = `<b>${esc(c.symbol.replace(/USDT$/, ''))} · ${t.acao} · a tua escolha</b> <span class="mut">velas de 15m · a seta marca o momento da decisão</span>`;
+  try {
+    const bars = await exFetch(c.symbol, '15', (t0 - 2 * 86400) * 1000, Math.min(nowS, end + 3600) * 1000, 400);
+    const pr = exPrecOf(c.ref_px); sc.candle.applyOptions({ priceFormat: { type: 'price', precision: pr, minMove: Math.pow(10, -pr) } });
+    sc.candle.setData(bars.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+    sc.lines.forEach(l => { try { sc.candle.removePriceLine(l); } catch (e) {} }); sc.lines = [];
+    const add = (px, col, title, st) => { if (px > 0) sc.lines.push(sc.candle.createPriceLine({ price: px, color: col, lineWidth: 1, lineStyle: st, axisLabelVisible: true, title })); };
+    if (t.tipo === 'limite') add(t.entrada, cv('--blue'), 'entrada', 0); else add(c.ref_px, cv('--blue'), 'preço na decisão', 2);
+    add(t.stop, cv('--red'), 'stop', 0); t.alvos.forEach((a, i) => add(a.preco, cv('--green'), 'alvo ' + (i + 1), 0));
+    const S = 900, mk = [{ time: Math.floor(t0 / S) * S, position: 'aboveBar', color: cv('--blue'), shape: 'arrowDown', text: 'decisão' }];
+    const legs = (c.outcome && c.outcome.trade && c.outcome.trade.legs) || [];
+    legs.forEach(l => mk.push({ time: Math.floor(l.t / S) * S, position: 'aboveBar', color: /stop/.test(l.kind) ? cv('--red') : /alvo/.test(l.kind) ? cv('--green') : cv('--mut'), shape: 'circle', text: l.kind }));
+    sc.candle.setMarkers(mk.filter(m => bars.some(b => b.t === m.time)).sort((a, b) => a.time - b.time));
+    const nv = innerWidth < 600 ? 60 : 110; sc.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - nv), to: bars.length + 6 });
+    const last = bars[bars.length - 1], o = c.outcome;
+    $('scPickOut').innerHTML = o ? `<div class="exout">Resultado: ${scResTxt(c)}. ${esc(scWhy(c))}</div>`
+      : `<div class="exout mut">Em curso: último preço ${last ? pxFmt(last.c) : '—'}. O resultado é calculado às ${new Date(end * 1000).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}, com velas de 5 min e custos (podes fechar a app; é calculado quando voltares).</div>`;
+    if (!o) scTimerStart();
+  } catch (e) { $('scPickOut').innerHTML = `<div class="exout neg">Não consegui carregar o gráfico: ${esc(e.message)}</div>`; }
+}
+function scWhy(c) {
+  const o = c.outcome, t = o.trade || {};
+  if (t.status === 'sem entrada') return 'A ordem limite não executou dentro da validade.';
+  const mf = t.mfeR; return mf == null ? '' : t.R < 0 && mf >= 1 ? `Chegou a +${fmt(mf, 1)} R a favor antes de voltar.` : t.R < 0 ? `Nunca passou de +${fmt(mf, 1)} R a favor.` : '';
+}
+function scTimerStart() { scTimerStop(); sc.timer = setInterval(() => { if (document.hidden || labMode() !== 'scan' || $('v-bot').hidden) return; scResolveDue().then(() => { const rd = scRounds()[0]; if (rd && rd.chosen) scPickShow(rd.chosen); }); }, 60000); }
+function scTimerStop() { if (sc.timer) { clearInterval(sc.timer); sc.timer = null; } }
+// Resolve as sugestões cujo horizonte (4 h) já passou: o trade da IA em velas de 5 min e se o 1.º alvo chegou antes do stop.
+function scScore(c, w) {
+  const tr = aiTrade(c.analysis.trade, c.ref_px, w), filled = tr.status !== 'sem entrada' && tr.status !== 'sem trade';
+  const hit1 = filled && (tr.legs || []).some(l => l.kind === 'alvo 1') ? 1 : 0, p = (c.analysis.p_alvo1 || 0) / 100;
+  if (tr.legs) tr.legs = tr.legs.slice(0, 8);
+  return { scan: true, horizon_h: AMX.AI_HOURS, trade: tr, hit1, p_alvo1: c.analysis.p_alvo1, brier_p: +((p - hit1) ** 2).toFixed(4) };
+}
+async function scResolveDue() {
+  const due = (sc.list || []).filter(c => !c.outcome && c.t_dec && Date.parse(c.t_dec) / 1000 + AI_H + 600 < Date.now() / 1000);
+  let n = 0;
+  await scPool(due.slice(0, 24), 4, async c => {
+    const { w, ok } = await aiBars(c.symbol, Date.parse(c.t_dec) / 1000, AI_H); if (!ok) return;
+    await amPost('cs-vision', { action: 'resolve', id: c.id, outcome: scScore(c, w) }, 20000); n++;
+  });
+  if (n) await scListLoad(null, true);
+  return n;
+}
+async function scListLoad(round, noResolve) {
+  try {
+    const d = await amPost('cs-vision', { action: 'list', limit: 500 }, 20000);
+    sc.list = (d.calls || []).filter(c => c.mode === 'scan' && c.analysis && c.analysis.trade && c.analysis.trade.acao !== 'sem_trade');
+    const rs = scRounds(); scPaintRound(round ? rs.find(r => r.id === round) || rs[0] : rs[0]); scListPaint();
+    if (!noResolve) scResolveDue();
+  } catch (e) { $('scList').innerHTML = `<div class="empty">Não foi possível carregar as rondas: ${esc(e.message)}</div>`; }
+}
+function scEnsure() { if (!sc.list) scListLoad(); else { scPaintRound(scRounds()[0]); scResolveDue(); } }
+// Painel: a IA tem edge? a ordenação ajuda? tu escolhes melhor do que ao calhas? p_alvo1 está calibrado?
+function scListPaint() {
+  const rs = scRounds();
+  if (!rs.length) { $('scList').innerHTML = '<h3>Rondas</h3><div class="empty">Ainda não há rondas. Cada ronda grava as 8 leituras antes de se saber o resultado; para dizer alguma coisa são precisas umas 20 a 30 rondas (100+ sugestões).</div>'; return; }
+  const filled = c => c.outcome && c.outcome.trade && c.outcome.trade.status !== 'sem entrada' && fin2(c.outcome.trade.R);
+  const mean = xs => xs.length ? xs.reduce((a, v) => a + v, 0) / xs.length : null;
+  const R = xs => xs.filter(filled).map(c => c.outcome.trade.R);
+  const top = rs.flatMap(r => r.top), rest = rs.flatMap(r => r.rest), all = rs.flatMap(r => r.rows);
+  const rT = R(top), rB = R(rest), done = all.filter(c => c.outcome);
+  const noFill = done.filter(c => c.outcome.trade && c.outcome.trade.status === 'sem entrada').length;
+  // a tua escolha contra a média das 5 da mesma ronda (só rondas resolvidas com escolha)
+  const pairs = rs.filter(r => r.chosen && filled(r.chosen)).map(r => { const m = mean(R(r.top)); return m == null ? null : r.chosen.outcome.trade.R - m; }).filter(v => v != null);
+  const chosenR = R(rs.map(r => r.chosen).filter(Boolean));
+  const cal = done.filter(c => fin2(c.outcome.brier_p)), hr = cal.length ? mean(cal.map(c => c.outcome.hit1)) : null, pm = cal.length ? mean(cal.map(c => c.outcome.p_alvo1 / 100)) : null;
+  const bs = cal.length ? mean(cal.map(c => c.outcome.brier_p)) : null, b0 = hr == null ? null : hr * (1 - hr), skill = bs != null && b0 ? 1 - bs / b0 : null;
+  const cost = all.reduce((a, c) => a + (c.cost_usd || 0), 0);
+  const [fw, fc] = bdForce(rT.length);
+  $('scList').innerHTML = `<h3>Rondas <span class="chip ${fc}">${fw}</span></h3>
+    <div class="mut" style="font-size:12.5px">${rs.length} rondas · ${all.length} sugestões · ${done.length} com resultado${noFill ? ` (${noFill} ordens não executaram)` : ''} · gasto ${fmt(cost, 2)} $</div>
+    ${bdTiles([
+      ['A IA, as 5 mostradas', bdR(mean(rT)), bdCls(mean(rT)), `${rT.length} trades · ${rT.length ? bdPct(rT.filter(v => v > 0).length / rT.length) + ' positivos' : '—'}`],
+      ['Fora das 5', bdR(mean(rB)), bdCls(mean(rB)), `${rB.length} trades · a ordenação ajuda se ficar abaixo`],
+      ['A tua escolha', bdR(mean(chosenR)), bdCls(mean(chosenR)), pairs.length ? `${bdR(mean(pairs))} contra a média da ronda (${pairs.length})` : 'sem rondas resolvidas'],
+      ['1.º alvo antes do stop', hr == null ? '—' : bdPct(hr), '', pm == null ? '' : `a IA disse ${bdPct(pm)} em média${skill == null ? '' : ` · calibração ${skill >= 0 ? '+' : '−'}${fmt(Math.abs(skill) * 100, 0)}%`}`],
+    ])}
+    ${bdSpark(R(rs.slice().reverse().flatMap(r => r.top)))}
+    <details class="bdall"><summary>Como ler isto</summary><p class="mut" style="font-size:12.5px;line-height:1.55">
+      <b>A IA, as 5 mostradas</b>: o R médio de todas as sugestões que viste, escolhidas ou não. É isto que diz se a IA tem edge.
+      <b>Fora das 5</b>: as que a IA leu e pôs no fundo; se a ordenação vale alguma coisa, ficam pior do que as 5.
+      <b>A tua escolha</b>: o R da que escolheste, e a diferença para a média das 5 dessa ronda; positiva quer dizer que escolhes melhor do que ao calhas.
+      <b>1.º alvo antes do stop</b>: quantas vezes aconteceu contra o que a IA previu; a calibração compara com dizer sempre a taxa real (positivo é melhor).
+      Ordens limite que não executam ficam fora do R. Com menos de 30 trades por linha nada disto é conclusão.</p></details>
+    <details class="bdall" open><summary>Todas as rondas</summary>${rs.map(r => {
+      const when = new Date(r.t * 1000).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return `<div class="scround"><b>${when}</b>${r.top.map(c => `<span class="chip ${c.outcome ? bdCls(c.outcome.trade && c.outcome.trade.R) || 'mut' : 'mut'}" title="${esc(c.symbol)} ${c.analysis.trade.acao} · qualidade ${c.analysis.qualidade}">${r.chosen && r.chosen.id === c.id ? '★ ' : ''}${esc(c.symbol.replace(/USDT$/, ''))} ${c.outcome ? (filled(c) ? bdR(c.outcome.trade.R) : 'não executou') : '…'}</span>`).join('')}<button class="pill" data-scround="${esc(r.id)}" style="padding:3px 9px;font-size:11.5px">ver</button></div>`;
+    }).join('')}</details>`;
+}
+document.getElementById('scGo').addEventListener('click', () => scRun());
+document.getElementById('v-bot').addEventListener('click', e => {
+  const p = e.target.closest('[data-scpick]'); if (p) { scPick(+p.dataset.scpick); return; }
+  const r = e.target.closest('[data-scround]'); if (r) { const rd = scRounds().find(x => x.id === r.dataset.scround); if (rd) { scPaintRound(rd); $('scBody').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+});
 $('exAiList').addEventListener('click', e => { const r = e.target.closest('[data-aiopen]'); if (r) aiCallOpen(+r.dataset.aiopen); });
 
 const TABS = ['portfolio', 'trade', 'watch', 'news', 'whatif', 'bot'];
@@ -5671,7 +5977,7 @@ function go(t) {
   if (t === 'news') loadNews();
   if (t === 'whatif') { renderWhatIf(); rkLoad(); }
   if (t === 'watch') openWatch();
-  if (t === 'bot') exEnsure(); else exStop();
+  if (t === 'bot') labEnsure(); else { exStop(); scTimerStop(); }
   window.scrollTo({ top: 0 });
 }
 $('tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
