@@ -994,7 +994,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/summary.js?v=2026-12-19"></script>
 <script src="lib/milestones.js?v=2026-12-09"></script>
 <script src="lib/sim.js?v=2026-12-27"></script>
-<script src="lib/strategies.js?v=2026-12-27"></script>
+<script src="lib/strategies.js?v=2026-12-30"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -1658,6 +1658,8 @@ function renderMarkets(hs) {
     <div class="mkaxis"><div></div><div>${[0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, '0')}</span>`).join('')}</div></div></div>`;
 }
 setInterval(() => { if (!document.hidden && !$('v-portfolio').hidden) renderMarkets(); }, 30000);
+// Um erro num bloco secundário (ex.: notificações) fica na consola: não pode travar o gráfico nem o arranque da app.
+const safe = f => { try { f(); } catch (e) { console.error(f.name || 'render', e); } };
 function renderPortfolio() {
   M = buildModel();
   rlzLoad();
@@ -1671,7 +1673,7 @@ function renderPortfolio() {
   renderAlloc(loadingFirst);
   dayEnsure();
 
-  renderNotifs();
+  safe(renderNotifs);
   rkLoad().catch(() => {});
   pfEnsure();
   msCheck();
@@ -5994,7 +5996,7 @@ function scListPaint() {
     }).join('')}</details>`;
 }
 /* ── Estratégias · backtest ─────────────────────────────────────────────────────────────────────────────────────────
-   Regras mecânicas de lib/strategies.js (AMS) corridas no histórico das moedas do Lab, no browser: velas da Bybit pelo
+   Regras mecânicas de lib/strategies.js (AMST) corridas no histórico das moedas do Lab, no browser: velas da Bybit pelo
    get-candles (1000 por pedido, guardadas em memória por blocos para a corrida seguinte ser rápida), resolução com os
    custos do simulador, uma posição de cada vez por moeda e o acaso com o mesmo stop e alvos como controlo.
    Cada corrida fica no registo de ensaios (localStorage): quanto mais combinações se experimentam, mais provável é a
@@ -6002,13 +6004,13 @@ function scListPaint() {
    com os parâmetros registados; com outros, o resultado é exploratório. */
 const sg = { busy: false, stop: false, cache: new Map(), res: null, chart: null, candle: null, lines: [] };
 const ST_DAY = 86400, ST_DAYS = 180;
-const stStrat = () => AMS.get(store.get('st_sel', AMS.STRATEGIES[0].id)) || AMS.STRATEGIES[0];
+const stStrat = () => AMST.get(store.get('st_sel', AMST.STRATEGIES[0].id)) || AMST.STRATEGIES[0];
 const stIso = t => new Date(t * 1000).toISOString().slice(0, 10);
 const stDate = v => { const t = Date.parse(v + 'T00:00:00Z'); return isFinite(t) ? t / 1000 : null; };
 function stGiven(s) { return store.get('st_p_' + s.id, {}) || {}; }
 function stEnsure() {
   if (!$('stSel').options.length) {
-    $('stSel').innerHTML = AMS.STRATEGIES.map(s => `<option value="${esc(s.id)}">${esc(s.name)} · v${s.version}</option>`).join('');
+    $('stSel').innerHTML = AMST.STRATEGIES.map(s => `<option value="${esc(s.id)}">${esc(s.name)} · v${s.version}</option>`).join('');
     $('stOne').innerHTML = EX_COINS.map(c => `<option value="${c}">${c.replace(/USDT$/, '')}</option>`).join('');
     const now = Math.floor(Date.now() / 1000);
     $('stTo').value = stIso(now - ST_DAY); $('stFrom').value = stIso(now - ST_DAYS * ST_DAY);
@@ -6018,7 +6020,7 @@ function stEnsure() {
   stPaintStrat(); stListPaint();
 }
 function stPaintStrat() {
-  const s = stStrat(), P = AMS.params(s, stGiven(s)), r = s.result;
+  const s = stStrat(), P = AMST.params(s, stGiven(s)), r = s.result;
   $('stTf').value = store.get('st_tf_' + s.id, s.tf || '60');
   $('stDesc').innerHTML = `<div class="stdesc"><b>${esc(s.short || '')}</b><ol>${(s.rules || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>
     ${r ? `<div class="streg"><b class="${r.verdict === 'rejeitada' ? 'neg' : 'pos'}">Teste pré-registado: ${esc(r.verdict)}</b> <span class="mut">(${esc(r.when)})</span><br>${esc(r.text)}</div>`
@@ -6031,10 +6033,10 @@ function stPaintStrat() {
 function stReadParams() {
   const s = stStrat(), g = {};
   $('stParams').querySelectorAll('[data-stk]').forEach(el => { g[el.dataset.stk] = el.tagName === 'SELECT' ? el.value : el.value; });
-  const P = AMS.params(s, g); store.set('st_p_' + s.id, P); return P;
+  const P = AMST.params(s, g); store.set('st_p_' + s.id, P); return P;
 }
 function stParamsSum() {
-  const s = stStrat(), P = AMS.params(s, stGiven(s)), def = AMS.isDefault(s, P) && (store.get('st_tf_' + s.id, s.tf) === s.tf);
+  const s = stStrat(), P = AMST.params(s, stGiven(s)), def = AMST.isDefault(s, P) && (store.get('st_tf_' + s.id, s.tf) === s.tf);
   const changed = s.params.filter(p => P[p.key] !== p.def).map(p => `${p.label} ${P[p.key]}`);
   $('stParamsS').textContent = def ? '· os registados' : '· mexidos: ' + (changed.join(', ') || 'tempo gráfico');
   $('stHint').textContent = def ? 'Parâmetros registados: os critérios do pré-registo aplicam-se.' : 'Parâmetros mexidos: resultado exploratório.';
@@ -6078,14 +6080,14 @@ async function stRun() {
       try {
         const bars = await stBars(sym, tf, from - warm * S, toE);
         if (bars.length > warm + 10) {
-          const tr = AMS.runSymbol(sym, bars, s, P, { from: Math.max(from, bars[Math.min(bars.length - 1, warm)].t), to: to + ST_DAY - 1 });
+          const tr = AMST.runSymbol(sym, bars, s, P, { from: Math.max(from, bars[Math.min(bars.length - 1, warm)].t), to: to + ST_DAY - 1 });
           tr.forEach(x => { x.tf = tf; }); all.push(...tr);
         }
       } catch (e) { if (!sg.stop) fail.push(sym.replace(/USDT$/, '')); }
       done++; prog(); await new Promise(r => setTimeout(r, 0));
     });
     if (sg.stop) throw new Error('Parado.');
-    const stats = AMS.stats(all), def = AMS.isDefault(s, P) && tf === s.tf;
+    const stats = AMST.stats(all), def = AMST.isDefault(s, P) && tf === s.tf;
     sg.res = { s, P, tf, coins, from, to, trades: all, stats, def, fail, secs: Math.round((Date.now() - t0) / 1000) };
     const tri = stTrials(); tri.unshift({ id: s.id, v: s.version, P, tf, coins: coins.length, from: stIso(from), to: stIso(to), n: stats.n, meanR: stats.meanR, edge: stats.edge, def, at: Date.now() });
     store.set('st_trials', tri.slice(0, 200));
@@ -6105,7 +6107,7 @@ function stGroup(trades, key, order) {
 }
 function stPaintRes() {
   const r = sg.res; if (!r) { $('stOut').innerHTML = ''; return; }
-  const S = r.stats, V = AMS.verdict(S), done = r.trades.filter(t => isFinite(t.R) && t.status !== 'em aberto');
+  const S = r.stats, V = AMST.verdict(S), done = r.trades.filter(t => isFinite(t.R) && t.status !== 'em aberto');
   const [fw, fc] = bdForce(S.n), tri = stTrials().filter(x => x.id === r.s.id).length;
   const ci = S.ci ? `IC ${bdR(S.ci[0])} a ${bdR(S.ci[1])}` : '';
   const grp = (title, key, order) => { const g = stGroup(done, key, order); return `<div><b style="font-size:13px">${title}</b>${stTable(g.map(x => [esc(String(x.k)), x.n, bdPct(x.w), `<b class="${bdCls(x.m)}">${bdR(x.m)}</b>`, `<span class="${bdCls(x.sum)}">${fmt(x.sum, 1)}</span>`]), ['', 'trades', 'positivos', 'R médio', 'total R'])}</div>`; };
@@ -6132,9 +6134,9 @@ function stListPaint() {
   const tri = stTrials();
   if (!tri.length) { $('stList').innerHTML = '<h3>Ensaios</h3><div class="empty">Ainda não correste nenhum backtest. Cada corrida fica aqui, com os parâmetros: serve para saberes quantas combinações já experimentaste.</div>'; return; }
   const byS = tri.reduce((o, x) => (o[x.id] = (o[x.id] || 0) + 1, o), {});
-  $('stList').innerHTML = `<h3>Ensaios <span class="mut" style="font-size:12.5px;font-weight:400">${Object.entries(byS).map(([k, v]) => `${esc((AMS.get(k) || { name: k }).name)}: ${v}`).join(' · ')}</span></h3>
+  $('stList').innerHTML = `<h3>Ensaios <span class="mut" style="font-size:12.5px;font-weight:400">${Object.entries(byS).map(([k, v]) => `${esc((AMST.get(k) || { name: k }).name)}: ${v}`).join(' · ')}</span></h3>
     <p class="mut" style="font-size:12.5px;margin:4px 0 8px">Quanto mais combinações experimentas, mais provável é a melhor ser sorte. Uma combinação escolhida depois de várias tentativas só conta se passar num período que ainda não viste.</p>
-    ${stTable(tri.slice(0, 40).map(x => [new Date(x.at).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), esc((AMS.get(x.id) || { name: x.id }).name), x.def ? 'registados' : 'mexidos',
+    ${stTable(tri.slice(0, 40).map(x => [new Date(x.at).toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }), esc((AMST.get(x.id) || { name: x.id }).name), x.def ? 'registados' : 'mexidos',
       `${x.from} a ${x.to}`, x.coins, x.tf === '15' ? '15m' : x.tf === '60' ? '1h' : '4h', x.n, `<b class="${bdCls(x.meanR)}">${bdR(x.meanR)}</b>`, bdR(x.edge)]), ['quando', 'estratégia', 'parâmetros', 'período', 'moedas', 'tf', 'trades', 'R médio', 'vs acaso'])}
     <button class="pill" id="stClear" style="margin-top:8px">Apagar o registo</button>`;
 }
@@ -6255,7 +6257,7 @@ async function tick(force) {
   } finally { busy = false; st.loading = false; $('refresh').classList.remove('spin'); renderAll(); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-applyTheme(store.get('theme', 'system')); setBaseUI(); renderPfSeg(); installUI(); renderChat(); renderPpr(); pprPull(); restoreT212(); renderStatus(); renderPortfolio();
+applyTheme(store.get('theme', 'system')); setBaseUI(); renderPfSeg(); installUI(); renderChat(); renderPpr(); pprPull(); restoreT212(); renderStatus(); safe(renderPortfolio);
 go((location.hash || '').slice(1));
 tick(true);
 setInterval(() => { if (!document.hidden) tick(); }, 30000);
