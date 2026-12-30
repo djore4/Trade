@@ -995,6 +995,7 @@ body.ai-open{overflow:hidden}
 <script src="lib/milestones.js?v=2026-12-09"></script>
 <script src="lib/sim.js?v=2026-12-27"></script>
 <script src="lib/strategies.js?v=2026-12-30"></script>
+<script src="lib/spot.js?v=2026-12-30"></script>
 <script>
 'use strict';
 const API = 'https://yifxgiwmibjaornighvt.supabase.co/functions/v1';
@@ -1178,6 +1179,7 @@ async function loadBybit() {
     // TP/SL parciais (modo Partial) e stops condicionais reduce-only: a Bybit não os põe em position.stopLoss/takeProfit, vêm como ordens condicionais
     st.bbStops = (p?.orders || []).filter(o => o.stopOrderType && o.stopOrderType !== 'StopLoss' && o.stopOrderType !== 'TakeProfit' && o.stopOrderType !== 'TrailingStop'
       && (o.reduceOnly || o.closeOnTrigger || /^Partial/.test(o.stopOrderType)) && n(o.triggerPrice) > 0);
+    st.bbCost = w.spotCost || {}; if (w.spotCostError) console.warn('Custo spot indisponível:', w.spotCostError);
     st.bbWal = acc; st.err.bb = null; st.at.bb = Date.now();
   } catch (e) { st.err.bb = e.message; st.bbPos = null; st.bbWal = null; st.bbOrd = null; st.bbStops = null; }
 }
@@ -1232,7 +1234,7 @@ const wiOk = (w, ac) => !!w && w.cost > 0 && w.value > 0 && (!w.ccy || w.ccy ===
 const noPrime = v => v == null ? v : String(v).replace(/\s*\(Prime\)/gi, '').replace(/\s{2,}/g, ' ').trim();
 const noPrimeInstr = o => Object.fromEntries(Object.entries(o || {}).map(([k, x]) => [k, x && typeof x === 'object' ? { ...x, shortName: noPrime(x.shortName), name: noPrime(x.name) } : x]));
 function buildModel() {
-  const M = { holdings: [], fut: [], t: null, b: null, fxMissing: false, adj: 0 };
+  const M = { holdings: [], fut: [], spot: [], t: null, b: null, fxMissing: false, adj: 0 };
 
   // Trading 212
   if (st.t212) {
@@ -1284,7 +1286,7 @@ function buildModel() {
     M.t = { value: tVal, cost: tCost, pnl: tVal - tCost, pct: tCost > 0 ? (tVal - tCost) / tCost * 100 : 0, official: real != null, ac };
   }
 
-  // Bybit (futuros)
+  // Bybit: cada moeda spot é uma posição própria (custo médio apurado no servidor); o resto da equity são futuros + USDT
   if (st.bbWal) {
     const w = st.bbWal, equity = n(w.totalEquity), wallet = n(w.totalWalletBalance), upl = n(w.totalPerpUPL);
     (st.bbPos || []).forEach(p => {
@@ -1306,12 +1308,22 @@ function buildModel() {
         liqDist: liq > 0 && mark > 0 ? Math.abs(mark - liq) / mark * 100 : null,
       });
     });
-    const v = conv(equity, 'USD', base), c = conv(wallet, 'USD', base), pl = conv(upl, 'USD', base);
+    const spot = AMC.spotHoldings(w).map(h => AMC.valued(h, (st.bbCost || {})[h.coin]));
+    const spotUsd = spot.reduce((a, h) => a + h.usd, 0), restUsd = equity - spotUsd;
+    const v = conv(restUsd, 'USD', base), c = conv(wallet - spotUsd, 'USD', base), pl = conv(upl, 'USD', base);
     if (v != null) {
-      const lab = M.fut.length === 1 ? M.fut[0].coin : 'Futuros';
-      M.holdings.push({ id: 'b:eq', kind: 'bybit', label: lab, name: M.fut.length === 1 ? `${M.fut[0].symbol} · futuros Bybit` : 'Futuros Bybit', cat: 'Cripto', ccy: 'USD',
-        qty: M.fut.length === 1 ? M.fut[0].size : undefined, value: v, cost: c, pnl: pl, pnlPct: c > 0 ? pl / c * 100 : 0 });
-      M.b = { value: v, cost: c, pnl: pl, pct: c > 0 ? pl / c * 100 : 0, equityUsd: equity, walletUsd: wallet, uplUsd: upl };
+      spot.forEach(h => {
+        const sv = conv(h.usd, 'USD', base), sc = conv(h.costUsd, 'USD', base);
+        const x = { id: 'c:' + h.coin, kind: 'spot', label: h.coin, name: `${h.coin} · spot Bybit${h.known < 1 ? (h.known > 0 ? ' (custo parcial)' : ' (custo desconhecido)') : ''}`, cat: 'Cripto', ccy: 'USD', pxCcy: 'USD',
+          sym: h.coin + 'USDT', qty: h.qty, price: h.px, avg: h.avg, known: h.known, value: sv, cost: sc, pnl: sv - sc, pnlPct: sc > 0 ? (sv - sc) / sc * 100 : 0 };
+        M.spot.push(x); M.holdings.push(x);
+      });
+      const one = M.fut.length === 1 ? M.fut[0] : null, none = !M.fut.length;
+      if (!none || Math.abs(restUsd) >= 0.5) M.holdings.push({ id: 'b:eq', kind: 'bybit', label: one ? one.coin : none ? 'USDT livre' : 'Futuros', free: none || undefined,
+        name: one ? `${one.symbol} · futuros Bybit` : none ? 'Saldo Bybit sem posições' : 'Futuros Bybit', cat: 'Cripto', ccy: 'USD',
+        qty: one ? one.size : none ? restUsd : undefined, value: v, cost: c, pnl: pl, pnlPct: c > 0 ? pl / c * 100 : 0 });
+      // value/equityUsd: só a parte de futuros + USDT; account*: a conta toda (o spot também serve de colateral)
+      M.b = { value: v, cost: c, pnl: pl, pct: c > 0 ? pl / c * 100 : 0, equityUsd: restUsd, walletUsd: wallet, uplUsd: upl, accountUsd: equity, account: conv(equity, 'USD', base) };
     } else M.fxMissing = true;
   }
 
@@ -1327,7 +1339,7 @@ function buildModel() {
   M.value = sumH('value'); M.cost = sumH('cost') + M.adj; M.pnl = M.value - M.cost;
   M.pct = M.cost > 0 ? M.pnl / M.cost * 100 : 0;
   M.notionalUsd = M.fut.reduce((a, f) => a + f.notional, 0);
-  M.effLev = M.b && M.b.equityUsd > 0 ? M.notionalUsd / M.b.equityUsd : null;
+  M.effLev = M.b && M.b.accountUsd > 0 ? M.notionalUsd / M.b.accountUsd : null;
   return M;
 }
 
@@ -1372,6 +1384,7 @@ async function loadDayDelta() {
       const tk = h.id.slice(2);
       jobs.push(histCandles('yahoo', yahooSym(tk, (st.instr[tk] || {}).shortName), R).then(c => { const f = priceAtFn(c); const p0 = f && h.price > 0 ? f(ago) : 0; if (p0 > 0) out.set(h.id, h.value * (1 - p0 / h.price)); else dd.miss = true; }).catch(() => { dd.miss = true; }));
     });
+    M.spot.forEach(h => jobs.push(spotCandles(h, R).then(c => { const f = priceAtFn(c), p0 = f ? f(ago) : 0; if (p0 > 0 && h.price > 0) out.set(h.id, h.value * (1 - p0 / h.price)); else dd.miss = true; }).catch(() => { dd.miss = true; })));
     if (M.fut.length) jobs.push(Promise.all(M.fut.map(f => histCandles('bybit', f.symbol, R).then(c => { const g = priceAtFn(c), p0 = g ? g(ago) : 0; if (!(p0 > 0)) return null;
         const usd = AMP.futPnlUsd(f, p0, f.mark), e = conv(usd, 'USD', base); if (e != null) { dd.fut.set(f.id, { amt: e, pct: (f.mark / p0 - 1) * 100 }); out.set('bf:' + f.symbol, e); } return usd; }).catch(() => null)))
       .then(arr => {
@@ -1380,7 +1393,7 @@ async function loadDayDelta() {
         const u = conv(ok.reduce((a, x) => a + x, 0), 'USD', base); if (u != null) out.set('b:eq', u); else dd.miss = true;
         out.set('bf:free', 0);
       }));
-    else if (M.holdings.some(h => h.kind === 'bybit')) dd.miss = true;     // equity Bybit sem posições carregadas ainda
+    else if (M.b) out.set('b:eq', 0);     // só USDT parado
     await Promise.all(jobs);
     dd.map = out;
   } catch (e) { dd.miss = true; }
@@ -1449,7 +1462,7 @@ function risks(M) {
       if (lvl) out.push({ id: 'liq:' + f.symbol + (f.sl ? '' : ':nosl'), lvl, t: `${f.symbol}: a ${fmt(f.liqDist, 1)}% da liquidação (${price(f.liq)})${sg != null ? ` = ${fmt(sg, 1)}× a volatilidade diária (${fmt(rk.sigma[f.symbol] * 100, 1)}%)` : ''}.${f.sl ? '' : ' Sem stop-loss definido.'}` });
     }
   });
-  if (M.effLev != null && M.effLev > 3) out.push({ id: 'lev', lvl: M.effLev > 5 ? 'red' : 'amber', t: `Alavancagem efetiva ${fmt(M.effLev, 1)}× (nocional ${money(M.notionalUsd, 'USD', 0)} sobre equity ${money(M.b.equityUsd, 'USD', 0)}).` });
+  if (M.effLev != null && M.effLev > 3) out.push({ id: 'lev', lvl: M.effLev > 5 ? 'red' : 'amber', t: `Alavancagem efetiva ${fmt(M.effLev, 1)}× (nocional ${money(M.notionalUsd, 'USD', 0)} sobre equity ${money(M.b.accountUsd, 'USD', 0)}).` });
   if (M.b && M.fut.length && M.fut.reduce((a, f) => a + f.im, 0) >= M.b.walletUsd * 0.98)
     out.push({ id: 'margin', lvl: 'info', t: 'Todo o saldo da Bybit está alocado como margem: não há colateral livre para absorver quedas ou aumentar a margem.' });
   const top = [...M.holdings].filter(h => h.kind !== 'cash').sort((a, b) => b.value - a.value)[0];
@@ -1545,16 +1558,16 @@ function capBlock(title, r, value, note, extra) {
 }
 function heroCapital(hs, selValue) {
   const out = [], has = k => hs.some(h => h.kind === k);
-  if (has('bybit')) {
-    const hb = M.holdings.find(h => h.kind === 'bybit');
+  if (has('bybit') || has('spot')) {
+    const acc = M.b.account;   // os depósitos são da conta Bybit toda (spot + futuros + USDT)
     if (flw.list == null) out.push(`<div class="hcap"><div class="hcapt">Bybit · capital depositado</div><div class="hcapn">${flw.busy || !flw.at ? 'a carregar…' : 'indisponível (código de acesso ou ligação)'}</div></div>`);
     else {
       const items = flw.list.map(f => ({ ts: Date.parse(f.ts), eur: toBase(+f.eur, +f.usd) })).filter(x => x.eur != null);
-      const r = AMP.netCapital(items, hb.value), last = flw.list.filter(f => f.id !== 'bybit:opening').sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))[0];
+      const r = AMP.netCapital(items, acc), last = flw.list.filter(f => f.id !== 'bybit:opening').sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))[0];
       const op = flw.list.find(f => f.id === 'bybit:opening');
       const since = flw.start ? `desde ${dShort(Date.parse(flw.start))} (início do trade)` : '';
-      out.push(capBlock(`Bybit · capital na conta de futuros ${since}`, r, hb.value,
-        `${op ? `inclui capital inicial <b class="num">${money(toBase(+op.eur, +op.usd), base, 0)}</b> (saldo já na conta ao abrir o trade) · ` : ''}${r.n - (op ? 1 : 0)} movimentos${last ? ` · último ${dShort(Date.parse(last.ts))}: <b class="num">${smoney(toBase(+last.eur, +last.usd), base, 0)}</b>` : ''} · valor = equity da conta ${money(hb.value, base, 0)} · inclui staking`, 'Resultado vs líquido'));
+      out.push(capBlock(`Bybit · capital na conta ${since}`, r, acc,
+        `${op ? `inclui capital inicial <b class="num">${money(toBase(+op.eur, +op.usd), base, 0)}</b> (saldo já na conta ao abrir o trade) · ` : ''}${r.n - (op ? 1 : 0)} movimentos${last ? ` · último ${dShort(Date.parse(last.ts))}: <b class="num">${smoney(toBase(+last.eur, +last.usd), base, 0)}</b>` : ''} · valor = equity da conta ${money(acc, base, 0)} · inclui staking`, 'Resultado vs líquido'));
     }
   }
   if (has('ppr')) {
@@ -1590,7 +1603,7 @@ function renderHero(loadingFirst) {
   const hs = sel ? sel.hs : M.holdings;
   const value = sel ? sel.value : M.value, cost = sel ? hs.reduce((a, h) => a + h.cost, 0) : M.cost, pnl = value - cost, pc = cost > 0 ? pnl / cost * 100 : 0;
   const mx = Math.max(value, cost, 1);
-  if (sel) { if (hs.some(h => h.kind === 'bybit')) loadFlows(); if (hs.some(h => h.kind === 't212' || h.kind === 'cash')) loadT212Cap(); }
+  if (sel) { if (hs.some(h => h.kind === 'bybit' || h.kind === 'spot')) loadFlows(); if (hs.some(h => h.kind === 't212' || h.kind === 'cash')) loadT212Cap(); }
   $('heroBody').innerHTML = `
     <div class="lbl hlbl">${sel ? `<i class="sw" style="background:${sel.color}"></i><span>${esc(sel.label)} · <b class="num">${fmt(value / M.value * 100, 1)}%</b> do portefólio</span><button class="hclr" data-hclr aria-label="Ver o portefólio todo">× Tudo</button>` : 'Valor atual do portefólio'}</div>
     <div class="big num" id="heroVal">${money(value)}</div>
@@ -2268,7 +2281,7 @@ const hasScen = () => scen.fx !== 0 || Object.values(scen.pct).some(v => Math.ab
 function setGroup(g, v) {
   if (g === 'eq') M.holdings.filter(h => h.kind === 't212').forEach(h => { scen.pct[h.id] = v; });
   else if (g === 'pp') M.holdings.filter(h => h.kind === 'ppr').forEach(h => { scen.pct[h.id] = v; });
-  else M.fut.forEach(f => { scen.pct[f.id] = v; });
+  else [...M.fut, ...M.spot].forEach(f => { scen.pct[f.id] = v; });
 }
 const PRESETS = [
   ['Reset', () => { scen.pct = {}; scen.fx = 0; }],
@@ -2281,6 +2294,7 @@ const PRESETS = [
 // choque do BTC propagado a cada futuro pelo seu beta (sem dados de beta: assume 1 e avisa no nome do botão via rk.at)
 function btcShock(p) {
   scen.pct = {}; M.fut.forEach(f => { const b = rkBeta(f); scen.pct[f.id] = Math.round(Math.max(-90, Math.min(300, (b == null ? 1 : b) * p))); });
+  M.spot.forEach(h => { const b = h.label === 'BTC' ? 1 : rk.beta['f:' + h.sym]; scen.pct[h.id] = Math.round(Math.max(-90, Math.min(300, (b == null ? 1 : b) * p))); });
 }
 function fxFactor(ccy) {
   const s = scen.fx / 100;   // variação de EUR/USD
@@ -2291,7 +2305,7 @@ function fxFactor(ccy) {
 function scenario() {
   let total = 0; const per = {}, liq = [];
   M.holdings.forEach(h => {
-    if (h.kind === 't212' || h.kind === 'ppr') {
+    if (h.kind === 't212' || h.kind === 'ppr' || h.kind === 'spot') {
       const p = scen.pct[h.id] || 0, nv = h.value * (1 + p / 100) * fxFactor(h.ccy); per[h.id] = { nv, d: nv - h.value }; total += nv;
     } else if (h.kind === 'bybit') {
       let eq = M.b.equityUsd;
@@ -2317,7 +2331,7 @@ function renderWhatIfSummary() {
       <div class="num ${cls(vsCost)}" style="font-size:12px">${smoney(vsCost)} vs investido</div></div></div>
     ${s.liq.length ? `<div class="alert red" style="margin:10px 0 0">⚠ Liquidação em ${s.liq.map(f => esc(f.symbol)).join(', ')}: perdes a margem dessa posição.</div>` : ''}
     <div class="mut" style="font-size:11px;margin-top:8px">${hasScen() ? '💾 Cenário guardado neste dispositivo — mantém-se ao reabrir.' : 'Os valores que definires ficam guardados neste dispositivo.'}</div>`;
-  M.holdings.filter(h => h.kind === 't212' || h.kind === 'ppr').forEach(h => { const el = $('wv-' + h.id); if (el && s.per[h.id]) { const d2 = s.per[h.id].d; el.innerHTML = `${money(s.per[h.id].nv)} <span class="${cls(d2)}">(${smoney(d2)})</span>`; } });
+  M.holdings.filter(h => h.kind === 't212' || h.kind === 'ppr' || h.kind === 'spot').forEach(h => { const el = $('wv-' + h.id); if (el && s.per[h.id]) { const d2 = s.per[h.id].d; el.innerHTML = `${money(s.per[h.id].nv)} <span class="${cls(d2)}">(${smoney(d2)})</span>`; } });
   M.fut.forEach(f => { const el = $('wf-' + f.id), r = s.per[f.id]; if (el && r) el.innerHTML = r.crossed ? '<span class="neg">LIQUIDADO — perdes a margem</span>' : `PnL vs hoje <span class="${cls(r.dPnl)}">${smoney(r.dPnl, 'USD')}</span>`; });
 }
 function wrow(id, label, name, px, ccy, min, max, fut) {
@@ -2331,7 +2345,7 @@ function renderWhatIf() {
   if (!M) M = buildModel();
   $('presets').innerHTML = PRESETS.map((p, i) => `<button class="pill" data-p="${i}">${esc(p[0])}</button>`).join('');
   const rows = [];
-  M.holdings.filter(h => h.kind === 't212' || h.kind === 'ppr').sort((a, b) => b.value - a.value).forEach(h => rows.push(wrow(h.id, h.label, h.name, h.price, h.pxCcy, -100, 200, false)));
+  M.holdings.filter(h => h.kind === 't212' || h.kind === 'ppr' || h.kind === 'spot').sort((a, b) => b.value - a.value).forEach(h => rows.push(wrow(h.id, h.label, h.name, h.price, h.pxCcy, -100, 200, false)));
   M.fut.forEach(f => rows.push(wrow(f.id, `${f.symbol} · ${f.long ? 'LONG' : 'SHORT'} ${fmt(f.lev, 0)}×`, 'Futuros Bybit · liq. ' + (f.liq ? price(f.liq) : '—') + (rkBeta(f) != null ? ` · β ${fmt(rkBeta(f), 2)}${AMP.btcMoveToLiquidate(f, rkBeta(f)) != null ? ' · BTC ' + pct(AMP.btcMoveToLiquidate(f, rkBeta(f)), 0) + ' liquida' : ''}` : ''), f.mark, 'USDT', -90, 300, true)));
   $('wiRows').innerHTML = rows.join('') || '<div class="empty">Sem ativos.</div>';
   $('fxShock').value = scen.fx; $('fxShockV').textContent = (scen.fx > 0 ? '+' : '') + scen.fx + '%';
@@ -2362,7 +2376,7 @@ function aiContext_() {
   const m = M || buildModel(), L = [];
   L.push(`Data: ${new Date().toLocaleString('pt-PT')}. Moeda base do utilizador: ${base}. Utilizador em Portugal (conta T212 em ${(st.acct && st.acct.currency) || 'EUR'}).`);
   if (fx.eurusd) L.push(`EUR/USD ${fx.eurusd.toFixed(4)}${fx.eurgbp ? `, EUR/GBP ${fx.eurgbp.toFixed(4)}` : ''}.`);
-  L.push(`PORTEFÓLIO TOTAL: valor ${money(m.value)}, investido ${money(m.cost)}, resultado ${smoney(m.pnl)} (${pct(m.pct)}). Bybit (futuros) ${m.b ? money(m.b.value) : 'n/d'}; Trading 212 ${m.t ? money(m.t.value) : 'n/d'}.`);
+  L.push(`PORTEFÓLIO TOTAL: valor ${money(m.value)}, investido ${money(m.cost)}, resultado ${smoney(m.pnl)} (${pct(m.pct)}). Bybit (conta: futuros, spot e USDT) ${m.b ? money(m.b.account) : 'n/d'}; Trading 212 ${m.t ? money(m.t.value) : 'n/d'}.`);
   L.push('POSIÇÕES (valor, peso, resultado):');
   m.holdings.forEach(h => L.push(`- ${h.label} [${h.cat}] ${h.name}: ${money(h.value)} (${fmt(m.value ? h.value / m.value * 100 : 0, 1)}%), resultado ${smoney(h.pnl)} (${pct(h.pnlPct)})`));
   m.fut.forEach(f => L.push(`FUTURO ${f.symbol} ${f.long ? 'LONG' : 'SHORT'} ${f.lev}x: tamanho ${f.size}, entrada ${f.avg}, mark ${f.mark}, liquidação ${f.liq || 'n/d'} (${f.liqDist != null ? f.liqDist.toFixed(1) + '% de distância' : 'n/d'}), margem ${f.im.toFixed(0)} USDT, nocional ${f.notional.toFixed(0)} USD, PnL aberto ${f.upl.toFixed(0)} USD, stop-loss ${f.sl || 'NÃO DEFINIDO'}, take-profit ${f.tp || 'n/d'}.`));
@@ -2542,6 +2556,8 @@ function tradeItems() {
     it.push({ id: h.id, kind: 'stock', label: h.label, full: h.name, tag: h.cat === 'ETFs' ? 'ETF' : 'AÇÃO', pnl: h.pnl, pct: h.pnlPct, src: { source: 'yahoo', symbol: yahooSym(tk, ins.shortName) }, h,
       acc, accPct: h.cost > 0 ? acc / h.cost * 100 : null, rz: rz || null, accStart: x ? x.since : null });
   });
+  ((M && M.spot) || []).forEach(h => it.push({ id: h.id, kind: 'stock', label: h.label, full: h.name, tag: 'SPOT', pnl: h.pnl, pct: h.pnlPct, src: { source: 'bybit', symbol: h.sym }, h,
+    acc: h.known > 0 ? h.pnl : null, accPct: h.known > 0 ? h.pnlPct : null, rz: null, accStart: null }));
   return it;
 }
 const curItem = items => items.find(i => i.id === ui.sel) || null;
@@ -2590,10 +2606,10 @@ function renderTrade() {
   const days = acc ? pos.map(i => i.acc != null && isFinite(i.acc) ? { amt: i.acc, pct: i.accPct != null && isFinite(i.accPct) ? i.accPct : null } : null) : pos.map(dayOf),
     totPnl = days.some(x => x) ? days.reduce((a, x) => a + (x ? x.amt : 0), 0) : null;
   const futs = items.filter(i => i.kind === 'fut');
-  const nStk = pos.length - futs.length;
+  const nSpot = pos.filter(i => i.tag === 'SPOT').length, nStk = pos.length - futs.length - nSpot;
   $('tSummary').innerHTML = `<div class="tsum">
     <div class="tsn"><b class="num">${pos.length}</b><span class="lbl">posiç${pos.length === 1 ? 'ão' : 'ões'}</span>
-      <span class="mut tss" title="${M && M.effLev != null ? 'Alavancagem efetiva da conta Bybit (nocional / equity)' : ''}">${futs.length} fut.${nStk ? ` · ${nStk} ação/ETF` : ''}${M && M.effLev != null ? ` · alav. ${fmt(M.effLev, 1)}×` : ''}</span></div>
+      <span class="mut tss" title="${M && M.effLev != null ? 'Alavancagem efetiva da conta Bybit (nocional / equity)' : ''}">${futs.length} fut.${nSpot ? ` · ${nSpot} spot` : ''}${nStk ? ` · ${nStk} ação/ETF` : ''}${M && M.effLev != null ? ` · alav. ${fmt(M.effLev, 1)}×` : ''}</span></div>
     <div class="num tsv ${totPnl == null ? 'mut' : cls(totPnl)}" title="${acc ? 'PnL acumulado: aberto + já realizado (fechos parciais, comissões e funding do trade; vendas fechadas nas ações)' : 'PnL das posições abertas nas últimas 24 h'}">${totPnl == null ? '—' : smoney(totPnl)}</div>
     <div class="seg" id="tPnlSeg" role="group" aria-label="PnL"><button data-pm="day" class="${acc ? '' : 'on'}" title="PnL nas últimas 24 horas">24h</button><button data-pm="acc" class="${acc ? 'on' : ''}" title="Aberto + já realizado desde a abertura do trade">Acum.</button></div></div>`;
 
@@ -2622,7 +2638,7 @@ function renderTrade() {
     renderMarginCalc(f);
   } else if (sel.kind === 'stock') {
     renderMarginCalc(null);
-    const h = sel.h, px = h.pxCcy === 'GBX' ? fmt(h.price, 0) + ' p' : price(h.price) + ' ' + h.pxCcy, av = h.pxCcy === 'GBX' ? fmt(h.avg, 0) + ' p' : price(h.avg) + ' ' + h.pxCcy;
+    const h = sel.h, px = h.pxCcy === 'GBX' ? fmt(h.price, 0) + ' p' : price(h.price) + ' ' + h.pxCcy, av = !(h.avg > 0) ? '—' : h.pxCcy === 'GBX' ? fmt(h.avg, 0) + ' p' : price(h.avg) + ' ' + h.pxCcy;
     $('tDetail').innerHTML = `<h2>Posição · ${esc(h.label)} <span class="chip" style="margin:0">${esc(sel.tag)}</span></h2>
       <div class="fgrid">${accCell(sel, h.pnlPct)}${m('Valor', money(h.value))}${m('Peso', M && M.value ? fmt(h.value / M.value * 100, 1) + '%' : '—')}
       ${m('Quantidade', qv(fmt(h.qty, h.qty % 1 ? 4 : 0)))}${m('Preço médio', av)}${m('Preço', px)}${m('Investido', money(h.cost))}${h.price > 0 && h.avg > 0 ? m('Para empatar', (h.avg / h.price >= 1 ? '+' : '') + fmt((h.avg / h.price - 1) * 100, 1) + '%', h.avg > h.price ? 'amber' : 'pos') : ''}</div>`;
@@ -3162,6 +3178,15 @@ function histCandles(source, symbol, R) {
   histCache.set(k, { at: Date.now(), p }); p.catch(() => histCache.delete(k));
   return p;
 }
+// Velas de uma moeda spot: perpétuo da Bybit; sem ele, Yahoo. Só aceita uma série cujo último preço bate certo com o da carteira
+// (o mesmo símbolo pode ser outra moeda, ou estar noutra escala). Sem série válida: [].
+async function spotCandles(h, R) {
+  const ok = c => c.length && h.price > 0 && Math.abs(c[c.length - 1].c / h.price - 1) < 0.05;
+  for (const [src, sym] of [['bybit', h.sym], ['yahoo', h.label + '-USD']]) {
+    try { const c = await histCandles(src, sym, R); if (ok(c)) return c; } catch (e) {}
+  }
+  return [];
+}
 // preço no instante t: abertura da vela que começa em t; entre velas (ou mercado fechado) mantém o último fecho
 function priceAtFn(c) {
   if (!c || !c.length) return null;
@@ -3240,6 +3265,7 @@ async function loadPfHistory() {
     const t212 = M.holdings.filter(h => h.kind === 't212');
     t212.forEach(h => { const tk = h.id.slice(2); want('s:' + h.id, 'yahoo', yahooSym(tk, (st.instr[tk] || {}).shortName)); });
     M.fut.forEach(f => want('f:' + f.symbol, 'bybit', f.symbol));
+    M.spot.forEach(h => { idx['c:' + h.id] = jobs.length; jobs.push(spotCandles(h, R).then(c => c.length ? c : null)); });
     const usdNeeded = base !== 'EUR' || !!M.b || t212.some(h => h.pxCcy === 'USD');
     if (usdNeeded) want('fx:usd', 'yahoo', 'EURUSD=X');
     if (t212.some(h => h.pxCcy === 'GBX' || h.pxCcy === 'GBP')) want('fx:gbp', 'yahoo', 'EURGBP=X');
@@ -3274,8 +3300,13 @@ async function loadPfHistory() {
     });
     M.holdings.filter(h => h.kind === 'cash' || h.kind === 'ppr').forEach(h => comp.set(h.id, times.map(() => h.value)));
     const fut = M.fut.map(f => { const P = get('f:' + f.symbol); if (!P) pf.missing++; return { f, P, p0: P ? P(now) : 0, dir: f.long ? 1 : -1 }; });
+    M.spot.forEach(h => {
+      const P = get('c:' + h.id), r0 = rate('USD', now), p0 = P ? P(now) : 1; if (!P) pf.missing++;
+      comp.set(h.id, times.map(t => h.value * (P && p0 ? P(t) / p0 : 1) * (rate('USD', t) / r0)));
+    });
     const hb = M.holdings.find(h => h.kind === 'bybit');
-    if (M.b && hb) {
+    if (M.b && hb && M.b.equityUsd <= 0) comp.set(hb.id, times.map(t => hb.value * (rate('USD', t) / rate('USD', now))));   // USDT emprestado para comprar spot
+    else if (M.b && hb) {
       const eq0 = M.b.equityUsd, u0 = rate('USD', now);
       comp.set(hb.id, times.map(t => {
         const eq = Math.max(0, eq0 + fut.reduce((a, x) => a + (x.P ? AMP.futPnlUsd(x.f, x.p0, x.P(t)) || 0 : 0), 0));
@@ -3365,15 +3396,15 @@ $('liqSeg').addEventListener('click', e => { const b = e.target.closest('[data-l
 const rk = { at: 0, sig: '', busy: false, beta: {}, sigma: {}, fund: {} };
 const rkBeta = f => rk.beta['f:' + f.symbol];
 async function rkLoad(force) {
-  if (!M || !M.fut.length || rk.busy) return;
-  const syms = [...new Set(M.fut.map(f => f.symbol))], sig = syms.join(',');
+  if (!M || !(M.fut.length || M.spot.length) || rk.busy) return;
+  const syms = [...new Set([...M.fut.map(f => f.symbol), ...M.spot.map(h => h.sym)])], sig = syms.join(',');
   if (!force && rk.sig === sig && Date.now() - rk.at < 30 * 60000) return;
   rk.busy = true;
   try {
     const get = s => call(`get-candles?source=bybit&symbol=${encodeURIComponent(s)}&interval=D&limit=120`, { timeout: 20000 }).then(d => d.candles || []).catch(() => null);
     const [btc, ...cs] = await Promise.all([get('BTCUSDT'), ...syms.map(get)]);
     syms.forEach((s, i) => { if (cs[i] && btc) { const r = AMP.betaSigma(cs[i], btc); rk.beta['f:' + s] = r.beta; rk.sigma[s] = r.sigmaD; } });
-    try { const fd = await amPost('am-data', { action: 'funding', symbols: syms }, 20000, true); rk.fund = fd.funding || {}; } catch (e) {}
+    if (M.fut.length) try { const fd = await amPost('am-data', { action: 'funding', symbols: [...new Set(M.fut.map(f => f.symbol))] }, 20000, true); rk.fund = fd.funding || {}; } catch (e) {}
     rk.at = Date.now(); rk.sig = sig;
   } finally { rk.busy = false; }
   renderPortfolio(); if (!$('v-whatif').hidden) renderWhatIf();
