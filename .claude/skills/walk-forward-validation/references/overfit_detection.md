@@ -47,10 +47,11 @@ Where:
 Under the null hypothesis that all `N` strategies have zero true Sharpe ratio, the expected maximum observed SR is approximately:
 
 ```
-E[max(SR)] ≈ Z_inv(1 - 1/N) * (1 - gamma) + gamma * Z_inv(1 - 1/(N*e))
+E[max(SR)] ≈ sigma_0 * [Z_inv(1 - 1/N) * (1 - gamma) + gamma * Z_inv(1 - 1/(N*e))]
 ```
 
 Where:
+- `sigma_0` = standard error of the SR under the null, `1/sqrt(T - 1)` (per period)
 - `Z_inv` = inverse standard normal CDF (quantile function)
 - `gamma ≈ 0.5772` = Euler-Mascheroni constant
 - `N` = number of independent trials

@@ -40,3 +40,39 @@ O que é diferente do marketplace tradermonty já registado em `.claude/settings
 - Impostos e contabilidade (cost-basis, crypto-tax-export, tax-liability, tax-loss-harvesting, wash-sale, regulatory-reporting, trade-accounting): regras dos EUA.
 - DeFi e outros (lp-math, impermanent-loss, yield-analysis, defillama-api, token-economics, fixed-income e options-pricing, que são esboços, e cointegration-analysis, que é para pares).
 - Ferramentas duplicadas (backtrader, vectorbt, pandas-ta, ta-lib, trading-visualization, portfolio-analytics, coingecko-api, rl-execution): os motores de backtest e os indicadores do projeto já existem em JS/TS.
+
+## forward-test-designer (tradermonty/claude-trading-skills)
+
+Adicionada a 1 jan 2027, copiada do commit `6a81026f` (licença MIT, cópia em `.claude/skills/LICENSE-tradermonty.md`). Os scripts são iguais aos originais. Só mudaram os textos que remetiam para skills que não temos.
+
+**Para que serve aqui:** antes de começar um teste ao vivo, diz quantas semanas são precisas para distinguir edge de sorte, e fixa as regras de paragem. Depois revê os registos contra esse plano.
+
+**Verificação:** os 114 testes do autor passam. A potência coincide com a da distribuição t não central do SciPy e com a tabela da secção 3 de `docs/auditoria-xsm.md`.
+
+**Aplicada ao paper do `xsm-w`** (um retorno por semana, teste unilateral a 5%, uma só estratégia, retornos normais e independentes):
+
+| Sharpe verdadeiro | Potência em 6 meses | Anos para 80% de potência |
+|---:|---:|---:|
+| 0,5 | 10% | 24,8 |
+| 1,09 | 19% | 5,2 |
+| 1,5 | 27% | 2,8 |
+
+Com correção para as três carteiras em paper, o Sharpe 1,09 pede 7,5 anos. O paper até 21/06/2027 serve para apanhar avarias e quedas anormais; não prova edge sozinho. O plano sai marcado `RETROSPECTIVE`, porque o paper começou a 21/12/2026. A regra em vigor não foi alterada.
+
+**Cuidados:**
+- Assume retornos normais e acontecimentos independentes. Com perdas raras e grandes, os falsos alarmes sobem muito.
+- Para trades que se sobrepõem ou seguem o mesmo movimento do BTC, contar o grupo como um só acontecimento.
+
+**O que ficou de fora do mesmo repositório:**
+- `trading-strategy-auditor`: pesado e repete o que já temos (walk-forward, pré-registo, gates).
+- `strategy-research-journal`: os pré-registos e relatórios em `docs/` já cumprem essa função.
+- `lookahead-bias-tester`: os motores já têm testes que mudam o futuro e confirmam que o passado não muda.
+- O resto é sobretudo para ações e opções dos EUA.
+
+## Correção ao Deflated Sharpe (1 jan 2027)
+
+O `overfit_detector.py` da skill `walk-forward-validation` comparava o Sharpe por período com um máximo esperado em erros-padrão, sem o converter. Com 8 variantes e 2160 dias exigia um Sharpe anual de 27,9. O valor certo é 0,60, e uma simulação de 1500 repetições dá 0,59. Na prática, rejeitava tudo.
+
+- **Impacto nos resultados anteriores:** nenhum. O código do projeto nunca usou esta função; os vereditos vêm de intervalos por bootstrap, gates e carteiras aleatórias.
+- **Valor corrigido para o `xsm-w`** (Sharpe 1,09 na descoberta, 2160 dias, retornos normais): 0,88 com as 8 configurações do pré-registo e 0,80 com 17 tentativas. Fica abaixo de 0,95: a descoberta sozinha não chega como prova. O argumento mais forte continua a ser a amostra independente de 2018–2020.
+- É uma aproximação: as configurações são correlacionadas, e as séries diárias não estão no repositório para medir assimetria e caudas.

@@ -147,7 +147,11 @@ def deflated_sharpe_ratio(
     else:
         z1 = norm.ppf(1.0 - 1.0 / num_trials)
         z2 = norm.ppf(1.0 - 1.0 / (num_trials * np.e))
-        expected_max_sr = z1 * (1.0 - euler_mascheroni) + euler_mascheroni * z2
+        # z1 and z2 are in standard errors: scale by the null standard error of the SR.
+        null_std = 1.0 / np.sqrt(backtest_length - 1)
+        expected_max_sr = null_std * (
+            z1 * (1.0 - euler_mascheroni) + euler_mascheroni * z2
+        )
 
     # Deflated SR p-value
     if sr_std > 0:
