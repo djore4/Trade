@@ -6,6 +6,8 @@
 
 ![Atenção e preço](estudo-atencao.png)
 
+> **Nota:** este estudo avaliou o índice como alerta preditivo. O objetivo do utilizador é outro: relatar o interesse quando ele existe. Para isso ver `docs/relatorio-interesse-2026-12-30.md`.
+
 ## Gates
 
 | Gate | Exigido | Resultado | |
