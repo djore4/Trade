@@ -22,11 +22,16 @@ Só lemos resumos e excertos; são sobretudo autores independentes, sem revisão
 
 O resultado do davidjcooper contraria a faixa de 0,2 a 0,5 que tínhamos tirado de outras três fontes. A evidência externa sobre momentum é mista, não uniformemente fraca.
 
-## 3. Única candidata com informação que ainda não usámos
+## 3. A melhor candidata com informação que ainda não usámos
 
 Composição diária de quatro sinais de microestrutura por moeda, com a exposição ao BTC coberta e posse de 15 dias (SSRN 7780918, resumido em aperiodic.io). Fora da amostra (jun/2023 → nov/2026): Sharpe líquido 0,80, t = 2,13, equilíbrio a 0,38% de rotação.
 
-A favor: informação diferente das velas, pouca rotação, compatível com decisões manuais. Contra: 4 sinais escolhidos entre 195, autor que aparenta vender estes dados, e sem a cobertura do BTC o resultado líquido é −0,01. Falta ler o artigo e confirmar se os dados estão no arquivo gratuito da Binance.
+**Não cumpre as regras da secção 4**, depois de lido o resumo dos autores:
+
+- Nenhum dos quatro sinais é significativo sozinho na segunda metade; o erro-padrão do Sharpe é 0,66.
+- Em velas diárias, 0 de 194 medidas mantêm o sinal em todos os anos e em 90% dos contratos.
+- Com Sharpe 0,80 são precisos ~9,7 anos para 80% de poder. Há ~6,4, e os autores já os usaram todos até novembro de 2026.
+- Os autores vendem estes dados. Sem a cobertura do BTC, o resultado líquido é −0,01.
 
 ## 4. Regras de admissão
 
@@ -37,4 +42,8 @@ A favor: informação diferente das velas, pouca rotação, compatível com deci
 5. Antes de correr, procura-se se alguém já a testou.
 6. Uma configuração, uma corrida, critério escrito antes.
 
-**Paragem:** se esta candidata falhar a viabilidade ou o teste, a procura de edge pára, e a ferramenta passa a ser só disciplina e risco.
+A regra 4 exige, na prática, um Sharpe esperado de pelo menos ~1: pede ~6,2 anos de dados, e há ~6,4.
+
+## 5. Conclusão
+
+**Nenhuma candidata conhecida passa.** Recomenda-se fechar a procura ativa de edge, deixar o paper correr sem mexer e começar a página em branco pelo assistente de disciplina e risco, sem prometer vantagem nos sinais. Reabre-se só com uma ideia que cumpra as seis regras.
