@@ -42,7 +42,7 @@ Calibração feita **depois** de ver o resultado: os mesmos cortes em 30 carteir
 | Sábado | 1,15 | 1,38 | 0,23 |
 | Domingo | 0,99 | 1,14 | −0,29 |
 | **Dividida pelos sete** | **1,09** [0,28; 1,92] | **1,31** [0,08; 2,59] | **0,37** [−2,43; 3,15] |
-| Percentil face a 100 aleatórias divididas | por calcular | 100 | 82 |
+| Percentil face a 100 aleatórias divididas | 100 | 100 | 82 |
 
 O 1,09 publicado não dependia do dia. O melhor dia muda de amostra para amostra, por isso não se escolhe nenhum.
 
