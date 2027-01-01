@@ -6,6 +6,8 @@ commit a5a2159).
 - Universo dinâmico top 50, sem os perpétuos TradFi (correção b2ab56f, feita antes de abrir).
 - Custos e mecânica iguais à descoberta.
 
+> **Errata (2027-01-01):** os números abaixo sofrem de um erro no carregamento de preços. Corrigido, o líquido é +15,0%/ano (custos base) e +10,6%/ano (conservadores), com Sharpe 0,62, e o critério T2 passa. Ver `docs/resultado-autopsia-xsm.md`, secção 4.
+
 ## Resultado
 
 | | Descoberta (jul/2020 → mai/2026) | **Período trancado (jun → nov/2026)** |
