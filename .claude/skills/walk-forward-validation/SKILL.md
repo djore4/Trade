@@ -128,11 +128,11 @@ def deflated_sharpe_ratio(
     """Compute the probability that observed SR > 0 after deflation.
 
     Args:
-        observed_sr: Annualized Sharpe ratio of the selected strategy.
+        observed_sr: Per-period (NOT annualized) Sharpe ratio of the selected strategy.
         num_trials: Number of strategies tested (including discarded ones).
         backtest_length: Number of return observations.
         skewness: Skewness of returns.
-        kurtosis: Excess kurtosis of returns.
+        kurtosis: Kurtosis of returns (not excess; normal = 3).
 
     Returns:
         p-value (probability SR is genuinely > 0).
@@ -143,9 +143,12 @@ def deflated_sharpe_ratio(
     )
     # Expected max SR under null (Euler-Mascheroni approximation)
     euler_mascheroni = 0.5772156649
-    expected_max_sr = norm.ppf(1 - 1 / num_trials) * (
-        1 - euler_mascheroni
-    ) + euler_mascheroni * norm.ppf(1 - 1 / (num_trials * np.e))
+    # The quantiles are in standard errors, so scale by the null standard error
+    null_std = 1 / np.sqrt(backtest_length - 1)
+    expected_max_sr = 0.0 if num_trials == 1 else null_std * (
+        norm.ppf(1 - 1 / num_trials) * (1 - euler_mascheroni)
+        + euler_mascheroni * norm.ppf(1 - 1 / (num_trials * np.e))
+    )
     dsr = norm.cdf((observed_sr - expected_max_sr) / sr_std)
     return dsr
 ```

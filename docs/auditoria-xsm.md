@@ -2,6 +2,8 @@
 
 Escrito a 2026-12-24, antes de correr o teste da secção 4. Resposta ao documento externo "nova prioridade estratégica", que põe o xsm-w no primeiro lugar.
 
+> **Errata (2027-01-01):** o resultado do período trancado citado aqui (+2,9%, Sharpe +0,13, percentil 66) tinha um erro de dados. Corrigido: +15,0%, +0,62, percentil 73. Ver `docs/resultado-autopsia-xsm.md`.
+
 ## 1. Ponto de partida (factos que o documento externo não tinha)
 
 - O período trancado (jun–nov/2026) **já foi gasto** com o xsm-w a 21/12/2026: +2,9%/ano líquido, Sharpe +0,13 [−2,05; +2,29], veredicto "rejeitada". Não há outro período trancado intacto para esta estratégia.

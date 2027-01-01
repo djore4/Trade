@@ -38,7 +38,8 @@ interface SymIdx { s: Series1h; byT: Map<number, number>; fk: number }
 
 // Corre a carteira entre fromMs e toMs. member(symbol, t) = universo point-in-time.
 export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: number, toMs: number, cfg: PortConfig,
-  member: (symbol: string, t: number) => boolean = () => true): Mark[] {
+  member: (symbol: string, t: number) => boolean = () => true,
+  trace?: (x: { t: number; sym: string; v: number; d: number; f: number; w: number }) => void): Mark[] {   // trace: contributo de cada moeda em cada marcação
   const step = cfg.stepH * H1;
   const only = cfg.symbols ? new Set(cfg.symbols) : null;
   const S = new Map<string, SymIdx>(series.filter((s) => !only || only.has(s.symbol)).map((s) => [s.symbol, { s, byT: new Map(s.k60.map((b, k) => [b.t, k])), fk: 0 }]));
@@ -56,7 +57,7 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
 
   const pos = new Map<string, { v: number; px: number }>();   // nocional (fração da equity no fim da marcação) e preço de referência
   const out: Mark[] = [];
-  let tPrev = -1, btcPrev: number | null = null, nStep = 0;
+  let tPrev = -1, btcPrev: number | null = null, nStep = 0, nReb = -1;
   for (let t = Math.ceil(fromMs / step) * step; t <= toMs; t += step, nStep++) {
     // 1) variação desde a marcação anterior
     let gross = 0, fund = 0, longRet = 0, shortRet = 0;
@@ -65,7 +66,8 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
       const d = p.v * (px / p.px - 1);
       gross += d; if (p.v > 0) longRet += d; else shortRet += d;
       const f = x.s.funding; while (x.fk < f.length && f[x.fk].t <= tPrev) x.fk++;
-      for (let k = x.fk; k < f.length && f[k].t <= t; k++) fund += p.v * f[k].r;
+      let fi = 0; for (let k = x.fk; k < f.length && f[k].t <= t; k++) fi += p.v * f[k].r;
+      fund += fi; trace?.({ t, sym, v: p.v, d, f: fi, w: nReb });
       p.v += d; p.px = px;
     }
     const eq = 1 + gross - fund;
@@ -77,6 +79,7 @@ export function runPortfolio(series: Series1h[], btc: Series1h | null, fromMs: n
     // 2) rebalanceamento
     let turnover = 0;
     if (nStep % cfg.rebalEvery === 0) {
+      nReb++;
       const syms: string[] = [], rows: Row[] = [], sig: number[] = [];
       for (const x of S.values()) {
         if (!member(x.s.symbol, t) || price(x, t) == null) continue;
