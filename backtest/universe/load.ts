@@ -20,6 +20,7 @@ export interface UniverseData {
 export async function loadUniverseSeries(o: {
   fromMs: number; toMs: number; dyn: boolean; symbols?: string[]; oi?: boolean; cacheDir: string; log?: (s: string) => void;
   warmupDays?: number;
+  tailDays?: number;     // dias de preços depois de a moeda sair do universo (2 chega só para rebalancear à quarta)
 }): Promise<UniverseData> {
   const log = o.log ?? (() => {}), warm = (o.warmupDays ?? 35) * DAY;
   let ranges: { symbol: string; from: number; to: number }[];
@@ -47,7 +48,7 @@ export async function loadUniverseSeries(o: {
   const series: Series1h[] = [];
   for (const r of ranges) {
     try {
-      const x = await loadSeriesBinance(r.symbol, Math.max(o.fromMs, r.from) - warm, Math.min(o.toMs, r.to) + 2 * DAY, o.cacheDir, log, { k15: false, metrics: o.oi ?? false });
+      const x = await loadSeriesBinance(r.symbol, Math.max(o.fromMs, r.from) - warm, Math.min(o.toMs, r.to) + (o.tailDays ?? 2) * DAY, o.cacheDir, log, { k15: false, metrics: o.oi ?? false });
       if (x.k60.length) series.push({ symbol: r.symbol, k60: x.k60, funding: x.funding, oi: x.oi });
     } catch (e) { log(`${r.symbol}: falhou (${(e as Error).message})`); }
   }
