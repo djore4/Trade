@@ -1,5 +1,6 @@
 // backtest/audit/autopsia.ts — autópsia do xsm-w e sete dias de rebalanceamento (docs/preregisto-autopsia-xsm.md).
-//   deno run -A --v8-flags=--max-old-space-size=12000 backtest/audit/autopsia.ts
+//   deno run -A --v8-flags=--max-old-space-size=6000 backtest/audit/autopsia.ts --part P   (partes independentes, podem correr em paralelo)
+//     P = dados | autopsia | fases | spot | trancado | rnd-fases-k | rnd-spot-k | rnd-trancado-k (k = 0..3, 25 sementes cada) · no fim: --part juntar
 import { HOLDOUT_FROM } from '../lab/core.ts';
 import { loadUniverseSeries } from '../universe/load.ts';
 import { getCached } from '../universe/binance.ts';
@@ -16,7 +17,8 @@ const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
 const sdv = (a: number[]) => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, a.length - 1)); };
 const sharpe = (a: number[]) => { const s = sdv(a); return s > 0 ? mean(a) / s * Math.sqrt(365) : 0; };
 const corr = (a: number[], b: number[]) => { const ma = mean(a), mb = mean(b); return mean(a.map((x, i) => (x - ma) * (b[i] - mb))) / (sdv(a) * sdv(b)); };
-const out: Record<string, unknown> = {};
+const out: Record<string, any> = {};
+const part = Deno.args[Deno.args.indexOf('--part') + 1] ?? '', shard = /-(\d)$/.exec(part)?.[1], outDir = `${here}out`;
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 interface Data { series: Series1h[]; btc: Series1h | null; member?: (s: string, t: number) => boolean; from: number; to: number; cost: number }
@@ -36,21 +38,22 @@ function phases(D: Data) {
   const ts = [...nets[6].keys()].filter((t) => nets.every((n) => n.has(t))).sort((a, b) => a - b);
   const A = nets.map((n) => ts.map((t) => n.get(t)!)), avg = ts.map((_t, i) => mean(A.map((a) => a[i])));
   const cs: number[] = []; for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) cs.push(corr(A[i], A[j]));
-  const rnd: number[] = [];
-  for (let s = 1; s <= 100; s++) {
-    const acc = new Map<number, number>();
-    for (let k = 0; k < 7; k++) for (const m of run(D, { id: 'rnd', signal: 'random', ...w, seed: s * 10 + k }, k)) acc.set(m.t, (acc.get(m.t) ?? 0) + netOf(m, D.cost) / 7);
-    rnd.push(sharpe(ts.map((t) => acc.get(t) ?? 0)));
-    if (s % 25 === 0) log(`  aleatórias ${s}/100`);
-  }
-  rnd.sort((a, b) => a - b);
   const W: number[][] = []; ts.forEach((_t, i) => { (W[Math.floor(i / 7)] ??= []).push(avg[i]); });
   let seed = 7; const R = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const bs = Array.from({ length: 2000 }, () => sharpe(Array.from({ length: W.length }, () => W[Math.floor(R() * W.length)]).flat())).sort((a, b) => a - b);
   const yr: Record<string, number> = {}; ts.forEach((t, i) => { const y = new Date(t).getUTCFullYear(); yr[y] = (yr[y] ?? 0) + avg[i] * 100; });
   return { rows, min: Math.min(...rows.map((r) => r.sharpe)), max: Math.max(...rows.map((r) => r.sharpe)), media: r2(mean(rows.map((r) => r.sharpe))), beMin: Math.min(...rows.map((r) => r.be)), corrMedia: r2(mean(cs)),
-    dividida: { sharpe: r2(sharpe(avg)), lo: r2(bs[50]), hi: r2(bs[1949]), net: r2(mean(avg) * 36500, 1), vol: r2(sdv(avg) * Math.sqrt(365) * 100, 1), anos: Object.fromEntries(Object.entries(yr).map(([k, v]) => [k, r2(v, 1)])),
-      percentil: rnd.filter((x) => x < sharpe(avg)).length, rndMediana: r2(rnd[50]), rndMax: r2(rnd[99]) } };
+    dividida: { sharpe: r2(sharpe(avg)), lo: r2(bs[50]), hi: r2(bs[1949]), net: r2(mean(avg) * 36500, 1), vol: r2(sdv(avg) * Math.sqrt(365) * 100, 1), anos: Object.fromEntries(Object.entries(yr).map(([k, v]) => [k, r2(v, 1)])), exato: sharpe(avg) } };
+}
+// carteiras aleatórias divididas pelos mesmos sete dias (25 sementes por parte)
+function randoms(D: Data, k0: number) {
+  const t0 = D.from + 7 * DAY, xs: number[] = [];
+  for (let s = k0 * 25 + 1; s <= k0 * 25 + 25; s++) {
+    const acc = new Map<number, number>();
+    for (let k = 0; k < 7; k++) for (const m of run(D, { id: 'rnd', signal: 'random', ...w, seed: s * 10 + k }, k)) acc.set(m.t, (acc.get(m.t) ?? 0) + netOf(m, D.cost) / 7);
+    xs.push(sharpe([...acc].filter(([t]) => t >= t0).map((x) => x[1])));
+  }
+  return xs;
 }
 
 function autopsy(D: Data) {
@@ -100,36 +103,38 @@ async function regime(ms: Mark[], cost: number) {
   return { regimes: reg, volAlvo15: { sharpe: r2(sharpe(vt)), semAlvoMesmosDias: r2(sharpe(b)) } };
 }
 
-// ── descoberta ──
-{
-  const from = Date.UTC(2020, 6, 1), to = HOLDOUT_FROM - 1;
+// ── dados de cada período ──
+async function perp(from: number, to: number): Promise<Data> {
   const U = await loadUniverseSeries({ fromMs: from, toMs: to, dyn: true, oi: false, cacheDir, log, warmupDays: 40, tailDays: 30 });
-  // a cauda nunca lê preços do período trancado
+  // a cauda nunca lê preços depois do fim do período
   const series = U.series.map((s) => ({ ...s, k60: s.k60.filter((b) => b.t <= to), funding: s.funding.filter((f) => f.t <= to) }));
-  const D: Data = { series, btc: series.find((s) => s.symbol === 'BTCUSDT') ?? null, member: U.member, from, to, cost: 0.17 };
-  const { ms, ...A } = autopsy(D); out.autopsia = A; log(JSON.stringify(A));
-  out.regime = await regime(ms, 0.17); log(JSON.stringify(out.regime));
-  out.horizontes = Object.fromEntries([1, 3, 7, 14, 28].map((n) => [n, r2(portStats(run(D, { ...XSM, rebalEvery: n }), 0.17, 0.15, 24, 1).sharpe)])); log(JSON.stringify(out.horizontes));
-  out.fases = phases(D); log(JSON.stringify((out.fases as { dividida: unknown }).dividida));
+  return { series, btc: series.find((s) => s.symbol === 'BTCUSDT') ?? null, member: U.member, from, to, cost: 0.17 };
 }
-// ── spot 2018–2020 ──
-{
-  const from = Date.UTC(2018, 0, 1), to = Date.UTC(2020, 5, 30, 23, 59, 59);
-  const S = await loadSpot(from, to, log, 30);
-  out.fasesSpot = phases({ ...S, from, to, cost: 0.30 }); log(JSON.stringify((out.fasesSpot as { dividida: unknown }).dividida));
+const disc = () => perp(Date.UTC(2020, 6, 1), HOLDOUT_FROM - 1), tranc = () => perp(HOLDOUT_FROM, Date.UTC(2026, 10, 30, 23, 59, 59));
+const spot = async (): Promise<Data> => { const from = Date.UTC(2018, 0, 1), to = Date.UTC(2020, 5, 30, 23, 59, 59); return { ...await loadSpot(from, to, log, 30), from, to, cost: 0.30 }; };
+const LOAD: Record<string, () => Promise<Data>> = { fases: disc, spot, trancado: tranc };
+const file = (p: string) => `${outDir}/autopsia-xsm.${p}.json`, rd = async (p: string) => JSON.parse(await Deno.readTextFile(file(p)));
+await Deno.mkdir(outDir, { recursive: true });
+if (part === 'juntar') {
+  out.autopsia = await rd('autopsia');
+  for (const p of ['fases', 'spot', 'trancado']) {
+    const F = await rd(p), rnd = (await Promise.all([0, 1, 2, 3].map((k) => rd(`rnd-${p}-${k}`)))).flat().sort((a: number, b: number) => a - b);
+    Object.assign(F.dividida, { percentil: rnd.filter((x: number) => x < F.dividida.exato).length, rndN: rnd.length, rndMediana: r2(rnd[50]), rndMax: r2(rnd.at(-1)) }); out[p] = F;
+  }
+  const A = out.autopsia;
+  out.veredicto = {
+    autopsia: Math.min(A['2_sem_saidas'].sharpe, A['4_zero_literal'].sharpe, A['4_zero_adversa'].sharpe) < 0.40 || A['3_sem_top10pct'].sharpe < 0.30 ? 'REJEITA' : 'não rejeita',
+    fases: out.fases.min < 0.40 || out.fases.beMin < 0.40 || out.spot.min < 0 ? 'REJEITA' : 'não rejeita',
+  };
+  await Deno.writeTextFile(`${outDir}/autopsia-xsm.json`, JSON.stringify(out, null, 1));
+  console.log(JSON.stringify(out.veredicto));
+} else if (part === 'dados') { await disc(); await tranc(); }
+else {
+  let res: unknown;
+  if (part === 'autopsia') {
+    const D = await disc(), { ms, ...A } = autopsy(D);
+    res = { ...A, ...await regime(ms, 0.17), horizontes: Object.fromEntries([1, 3, 7, 14, 28].map((n) => [n, r2(portStats(run(D, { ...XSM, rebalEvery: n }), 0.17, 0.15, 24, 1).sharpe)])) };
+  } else if (shard) res = randoms(await LOAD[part.split('-')[1]](), +shard);
+  else res = phases(await LOAD[part]());
+  await Deno.writeTextFile(file(part), JSON.stringify(res, null, 1)); log(`${part}: feito`);
 }
-// ── trancado (já gasto), descritivo ──
-{
-  const from = HOLDOUT_FROM, to = Date.UTC(2026, 10, 30, 23, 59, 59);
-  const U = await loadUniverseSeries({ fromMs: from, toMs: to, dyn: true, oi: false, cacheDir, log, warmupDays: 40, tailDays: 30 });
-  const D: Data = { series: U.series, btc: U.btc, member: U.member, from, to, cost: 0.17 };
-  out.fasesTrancado = phases(D);
-}
-const A = out.autopsia as Record<string, { sharpe: number }>, F = out.fases as { min: number; beMin: number }, FS = out.fasesSpot as { min: number };
-out.veredicto = {
-  autopsia: Math.min(A['2_sem_saidas'].sharpe, A['4_zero_literal'].sharpe, A['4_zero_adversa'].sharpe) < 0.40 || A['3_sem_top10pct'].sharpe < 0.30 ? 'REJEITA' : 'não rejeita',
-  fases: F.min < 0.40 || F.beMin < 0.40 || FS.min < 0 ? 'REJEITA' : 'não rejeita',
-};
-await Deno.mkdir(`${here}out`, { recursive: true });
-await Deno.writeTextFile(`${here}out/autopsia-xsm.json`, JSON.stringify(out, null, 1));
-console.log(JSON.stringify(out.veredicto));

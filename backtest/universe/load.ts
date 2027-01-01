@@ -2,7 +2,7 @@
 // Partilhado pelo scan de features e pelo backtest de carteiras, para os dois verem exatamente os mesmos dados.
 //   dyn  = universo point-in-time da Binance (RULE_V1: top 50 por liquidez, revisto à segunda, inclui retirados)
 //   core = lista fixa de hoje (referência; tem enviesamento de sobrevivência)
-import { loadSeriesBinance } from '../binance.ts';
+import { loadSeriesBinance, pool } from '../binance.ts';
 import { CORE } from '../universe.ts';
 import type { Series1h } from '../../supabase/functions/_shared/features/registry.ts';
 import { buildUniverse, loadDailyUniverse, memberFn, RULE_V1, type Membership } from './binance.ts';
@@ -45,13 +45,13 @@ export async function loadUniverseSeries(o: {
     note = `lista core (${symbols.length} moedas, a de hoje — referência)`;
   }
   log(note);
-  const series: Series1h[] = [];
-  for (const r of ranges) {
+  const loaded = await pool(ranges, 4, async (r): Promise<Series1h | null> => {   // 4 moedas de cada vez; a ordem mantém-se
     try {
       const x = await loadSeriesBinance(r.symbol, Math.max(o.fromMs, r.from) - warm, Math.min(o.toMs, r.to) + (o.tailDays ?? 2) * DAY, o.cacheDir, log, { k15: false, metrics: o.oi ?? false });
-      if (x.k60.length) series.push({ symbol: r.symbol, k60: x.k60, funding: x.funding, oi: x.oi });
-    } catch (e) { log(`${r.symbol}: falhou (${(e as Error).message})`); }
-  }
+      return x.k60.length ? { symbol: r.symbol, k60: x.k60, funding: x.funding, oi: x.oi } : null;
+    } catch (e) { log(`${r.symbol}: falhou (${(e as Error).message})`); return null; }
+  });
+  const series = loaded.filter((x): x is Series1h => x != null);
   return { series, btc: series.find((s) => s.symbol === 'BTCUSDT') ?? null, member, mem, note };
 }
 
