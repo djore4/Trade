@@ -74,7 +74,7 @@ O carregador cortava os preços 2 dias depois de uma moeda sair do universo. Com
 
 - Arefev (SSRN 7404139, 2026): momentum de 1 e 2 semanas em perpétuos da Binance não se distingue de zero depois de custos. Regra e universo diferentes.
 - Daru Finance: momentum de 4 semanas, moedas negociáveis, 0,77%/semana líquido (t = 1,51).
-- ayushk2s, «Survivorship Is the Strategy» (out/2026): a réplica pública mais próxima (28 dias, 20%, 1/σ, universo do momento, sete dias divididos). Sharpe 0,22 no top 30 e 0,41 no top 50; negativo de mar a out/2026. **Não foi citada por nenhum parecer e é o maior motivo de dúvida.** Falta explicar a diferença para o nosso 1,09 (sinal com 7/14/28 dias normalizado, revisão semanal do universo, início em 2020).
+- ayushk2s, «Survivorship Is the Strategy» (out/2026): a réplica pública mais próxima (28 dias, 20%, 1/σ, universo do momento, sete dias divididos). Sharpe 0,22 no top 30 e 0,41 no top 50; negativo de mar a out/2026. Não foi citada por nenhum parecer. **Diferença explicada** em `docs/preregisto-replica-publica.md`: vem quase toda do sinal (retorno simples de 28 dias), e a perda de 2026 vem das ações tokenizadas.
 - Diferencial de funding Binance–Bybit: dois estudos públicos dão-no positivo até 2025 e praticamente nulo ou negativo em 2026, depois de custos.
 
 ## 7. A regra de dinheiro real proposta no parecer B

@@ -2,7 +2,7 @@
 
 Documento autónomo, para ser lido por outra ferramenta de IA ou por uma pessoa sem contexto. Junta todas as hipóteses testadas, as regras exatas, os números, os erros cometidos e o que ficou por testar. Foi escrito para ser questionado.
 
-> **Errata (2027-01-01, depois da primeira versão):** o resultado do `xsm-w` em jun–nov/2026 (+2,9%/ano, Sharpe 0,13, percentil 66, −1,6% com custos altos) tinha um erro de dados. Corrigido: +15,0%/ano, Sharpe 0,62, percentil 73, +10,6% com custos altos. Os pontos 4, 6 e 7 da secção 9 já foram testados. Ver `docs/resultado-autopsia-xsm.md`.
+> **Errata (2027-01-01, depois da primeira versão):** o resultado do `xsm-w` em jun–nov/2026 (+2,9%/ano, Sharpe 0,13, percentil 66, −1,6% com custos altos) tinha um erro de dados. Corrigido: +15,0%/ano, Sharpe 0,62, percentil 73, +10,6% com custos altos. Os pontos 4, 6 e 7 da secção 9 já foram testados. Ver `docs/resultado-autopsia-xsm.md` e `docs/preregisto-replica-publica.md`.
 
 ## 0. Instruções para quem lê
 
